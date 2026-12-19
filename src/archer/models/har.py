@@ -6,7 +6,14 @@ from typing import Any
 import pandas as pd
 import statsmodels.api as sm
 
-from .dataset import VolDataset
+from .dataset import (
+    DEFAULT_HORIZON,
+    DEFAULT_MONTHLY_WINDOW,
+    DEFAULT_WEEKLY_WINDOW,
+    VolDataset,
+    add_vol_targets,
+    build_har_inputs,
+)
 from .fold import ForecastFold
 
 
@@ -62,8 +69,43 @@ class HARForecaster:
         HAC/Newey-West covariance changes standard errors and inference,
         not coefficient estimates or point forecasts.
         """
-        train_ds = fold.train_dataset(ds)
+        self.fit_supervised(fold.train_dataset(ds))
 
+    def forecast_as_of(
+        self,
+        *,
+        variance: pd.Series,
+        returns: pd.Series,
+        as_of: pd.Timestamp | str,
+        fit_cutoff: pd.Timestamp | str | None = None,
+        horizon: int = DEFAULT_HORIZON,
+        weekly_window: int = DEFAULT_WEEKLY_WINDOW,
+        monthly_window: int = DEFAULT_MONTHLY_WINDOW,
+    ) -> pd.Series:
+        """Refit and score one completed session without its future label.
+
+        The fit uses labels known by the close of fit_cutoff (default as_of).
+        Pass the previous refit date to reproduce a walk-forward forecast.
+        """
+        origin = pd.Timestamp(as_of)
+        cutoff = origin if fit_cutoff is None else pd.Timestamp(fit_cutoff)
+        if cutoff > origin:
+            raise ValueError("fit_cutoff must not be later than as_of.")
+
+        inputs = build_har_inputs(
+            variance=variance,
+            returns=returns,
+            as_of=origin,
+            weekly_window=weekly_window,
+            monthly_window=monthly_window,
+        )
+        # Truncate before attaching labels, so no label can cross the cutoff.
+        train = add_vol_targets(inputs.loc[:cutoff], horizon=horizon)
+        self.fit_supervised(train)
+        return self._predict_features(inputs.loc[[origin]])
+
+    def fit_supervised(self, train_ds: VolDataset) -> pd.Series:
+        """Fit eligible rows and return named coefficients for point forecasts."""
         self._validate_training_dataset(train_ds)
 
         X = train_ds.X.loc[:, list(self.feature_names)].astype(float)
@@ -90,6 +132,8 @@ class HARForecaster:
             cov_kwds={"maxlags": maxlags},
         )
 
+        return self.result_.params.copy()
+
     def predict(
         self,
         ds: VolDataset,
@@ -98,25 +142,34 @@ class HARForecaster:
         """
         Predict future average daily variance for the fold's test origins.
         """
+        return self._predict_features(fold.test_dataset(ds).X)
+
+    def _predict_features(self, features: pd.DataFrame) -> pd.Series:
         if self.result_ is None:
             raise RuntimeError("HARForecaster is not fitted.")
 
-        test_ds = fold.test_dataset(ds)
+        return self.predict_from_coefficients(features, self.result_.params)
 
-        self._validate_prediction_features(test_ds.X)
+    def predict_from_coefficients(
+        self, features: pd.DataFrame, coefficients: pd.Series
+    ) -> pd.Series:
+        """Score fresh features with the intercept and slopes from a prior fit."""
+        self._validate_prediction_features(features)
 
-        X = test_ds.X.loc[:, list(self.feature_names)].astype(float)
+        X = features.loc[:, list(self.feature_names)].astype(float)
 
         X_with_constant = sm.add_constant(
             X,
             has_constant="add",
         )
 
-        raw_prediction = self.result_.predict(X_with_constant)
+        if set(coefficients.index) != set(X_with_constant.columns):
+            raise ValueError("Unexpected HAR coefficients.")
+        raw_prediction = X_with_constant @ coefficients
 
         prediction = pd.Series(
             raw_prediction,
-            index=test_ds.X.index,
+            index=features.index,
             name=self.name,
             dtype=float,
         )

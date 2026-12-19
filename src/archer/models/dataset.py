@@ -4,6 +4,10 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+DEFAULT_WEEKLY_WINDOW = 5
+DEFAULT_MONTHLY_WINDOW = 22
+DEFAULT_HORIZON = 21
+
 
 @dataclass(frozen=True, slots=True)
 class VolDataset:
@@ -77,9 +81,9 @@ def build_vol_dataset(
     *,
     variance: pd.Series,
     returns: pd.Series,
-    horizon: int = 21,
-    weekly_window: int = 5,
-    monthly_window: int = 22,
+    horizon: int = DEFAULT_HORIZON,
+    weekly_window: int = DEFAULT_WEEKLY_WINDOW,
+    monthly_window: int = DEFAULT_MONTHLY_WINDOW,
 ) -> VolDataset:
     """
     Build a point-in-time volatility forecasting dataset.
@@ -101,9 +105,28 @@ def build_vol_dataset(
     Rows without sufficient historical features or a complete future target
     window are dropped rather than filled.
     """
-    if horizon < 1:
-        raise ValueError("horizon must be at least 1.")
+    inputs = build_har_inputs(
+        variance=variance,
+        returns=returns,
+        weekly_window=weekly_window,
+        monthly_window=monthly_window,
+    )
+    return add_vol_targets(inputs, horizon=horizon)
 
+
+def build_har_inputs(
+    *,
+    variance: pd.Series,
+    returns: pd.Series,
+    weekly_window: int = DEFAULT_WEEKLY_WINDOW,
+    monthly_window: int = DEFAULT_MONTHLY_WINDOW,
+    as_of: pd.Timestamp | None = None,
+) -> pd.DataFrame:
+    """Align observations and compute trailing features without future labels.
+
+    Keep warm-up rows so target windows count original observations. A caller
+    requesting a specific session must never silently fall back to an older one.
+    """
     if weekly_window < 1:
         raise ValueError("weekly_window must be at least 1.")
 
@@ -117,6 +140,12 @@ def build_vol_dataset(
 
     variance.index = pd.to_datetime(variance.index)
     returns.index = pd.to_datetime(returns.index)
+
+    if as_of is not None:
+        variance = variance.loc[variance.index <= as_of]
+        returns = returns.loc[returns.index <= as_of]
+        if as_of not in variance.index or as_of not in returns.index:
+            raise ValueError("Missing observations for the requested as_of session.")
 
     variance = variance.sort_index()
     returns = returns.sort_index()
@@ -149,6 +178,17 @@ def build_vol_dataset(
         min_periods=monthly_window,
     ).mean()
 
+    X["returns"] = returns
+    return X
+
+
+def add_vol_targets(inputs: pd.DataFrame, *, horizon: int) -> VolDataset:
+    """Attach forward labels to the aligned history from build_har_inputs."""
+    if horizon < 1:
+        raise ValueError("horizon must be at least 1.")
+
+    variance = inputs["har_d"]
+
     # At feature date t, this becomes:
     # mean(v_{t+1}, ..., v_{t+horizon})
     y = (
@@ -171,12 +211,7 @@ def build_vol_dataset(
 
     y_end = target_dates.shift(-horizon)
 
-    panel = (
-        X.join(y)
-        .join(y_end)
-        .join(returns.rename("returns"))
-        .dropna()
-    )
+    panel = inputs.join(y).join(y_end).dropna()
 
     X_out = panel[["har_d", "har_w", "har_m"]]
     y_out = panel[y.name]
