@@ -8,6 +8,7 @@ from tempfile import NamedTemporaryFile
 
 import pandas as pd
 
+from ..journal import load_object
 from .dataset import (
     DEFAULT_HORIZON,
     DEFAULT_MONTHLY_WINDOW,
@@ -79,7 +80,7 @@ def scheduled_har_forecast(
     model = HARForecaster()
     path = state_dir / f"har-{cutoff:%Y-%m-%d}.json"
     if path.exists():
-        state = json.loads(path.read_text(encoding="utf-8"))
+        state = load_object(path.read_text(encoding="utf-8"))
         if not isinstance(state, dict) or state.get("metadata") != metadata:
             raise ValueError(
                 "HAR checkpoint metadata mismatch. Check history or configuration."
@@ -104,4 +105,6 @@ def scheduled_har_forecast(
             tmp.write(payload)
         Path(tmp.name).replace(path)
 
-    return model.predict_from_coefficients(inputs.loc[[origin]], coefficients)
+    return model.predict_from_coefficients(
+        inputs.loc[[origin]], coefficients, for_decision=True
+    )

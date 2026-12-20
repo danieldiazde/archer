@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
@@ -102,7 +103,11 @@ class HARForecaster:
         # Truncate before attaching labels, so no label can cross the cutoff.
         train = add_vol_targets(inputs.loc[:cutoff], horizon=horizon)
         self.fit_supervised(train)
-        return self._predict_features(inputs.loc[[origin]])
+        if self.result_ is None:
+            raise RuntimeError("HAR fit missing.")
+        return self.predict_from_coefficients(
+            inputs.loc[[origin]], self.result_.params, for_decision=True
+        )
 
     def fit_supervised(self, train_ds: VolDataset) -> pd.Series:
         """Fit eligible rows and return named coefficients for point forecasts."""
@@ -151,7 +156,11 @@ class HARForecaster:
         return self.predict_from_coefficients(features, self.result_.params)
 
     def predict_from_coefficients(
-        self, features: pd.DataFrame, coefficients: pd.Series
+        self,
+        features: pd.DataFrame,
+        coefficients: pd.Series,
+        *,
+        for_decision: bool = False,
     ) -> pd.Series:
         """Score fresh features with the intercept and slopes from a prior fit."""
         self._validate_prediction_features(features)
@@ -174,6 +183,15 @@ class HARForecaster:
             dtype=float,
         )
 
+        if for_decision:
+            invalid = ~np.isfinite(prediction) | (prediction <= self.epsilon)
+            if invalid.any():
+                first = prediction[invalid].index[0]
+                raise ValueError(
+                    f"Unsafe HAR variance at {first}: {prediction.loc[first]!r}"
+                )
+            return prediction
+        # Historical QLIKE evaluation retains its numerical convention.
         return prediction.clip(lower=self.epsilon)
 
     def _validate_training_dataset(
