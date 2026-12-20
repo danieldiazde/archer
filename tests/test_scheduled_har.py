@@ -100,3 +100,25 @@ def test_changed_window_cannot_reuse_old_fit(inputs):
     scheduled_har_forecast(as_of=origin, **inputs)
     with pytest.raises(ValueError, match="metadata"):
         scheduled_har_forecast(as_of=origin, monthly_window=21, **inputs)
+
+
+@pytest.mark.parametrize("invalid", [-0.00005228, 0, 1e-12])
+def test_invalid_variance_blocks_paper_decisions_without_changing_historical_loss(
+    inputs, invalid
+):
+    origin = inputs["variance"].index[100]
+    scheduled_har_forecast(as_of=origin, **inputs)
+    file = next(inputs["state_dir"].glob("*.json"))
+    state = json.loads(file.read_text())
+    coefficients = {k: invalid if k == "const" else 0.0 for k in state["coefficients"]}
+    state["coefficients"] = coefficients
+    file.write_text(json.dumps(state))
+    with pytest.raises(ValueError, match="Unsafe HAR variance"):
+        scheduled_har_forecast(as_of=origin, **inputs)
+    features = pd.DataFrame({"har_d": [0.001], "har_w": [0.001], "har_m": [0.001]})
+    assert (
+        HARForecaster()
+        .predict_from_coefficients(features, pd.Series(coefficients))
+        .iloc[0]
+        == 1e-12
+    )
