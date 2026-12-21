@@ -10,7 +10,13 @@ from .journal import load_object
 
 WeightBP = Annotated[int, Field(ge=0, le=10_000)]
 Identifier = Annotated[str, StringConstraints(min_length=1, pattern=r"\S")]
-Evidence = Literal["current_weight_bp", "forecast_daily_variance"]
+Evidence = Literal[
+    "current_weight_bp",
+    "forecast_daily_variance",
+    "return_21",
+    "return_252",
+    "fixed_weight_bp",
+]
 
 
 class _Contract(BaseModel):
@@ -31,7 +37,10 @@ class Snapshot(_Contract):
     asset: Identifier
     current_weight_bp: WeightBP
     # The historical loss floor must never be a tradable variance estimate.
-    forecast_daily_variance: float = Field(gt=1e-12)
+    forecast_daily_variance: float | None = Field(default=None, gt=1e-12)
+    return_21: float | None = Field(default=None, gt=-1)
+    return_252: float | None = Field(default=None, gt=-1)
+    fixed_weight_bp: WeightBP | None = None
 
 
 class Target(_Contract):
@@ -78,6 +87,10 @@ def validate_decision(proposal: Decision, snapshot: Snapshot) -> Decision:
     decision = _DECISION.validate_python(proposal, strict=True)
     if decision.snapshot_id != snapshot.snapshot_id:
         raise ValueError("Decision refers to a different snapshot.")
+    if isinstance(decision, Target):
+        for field in decision.evidence:
+            if getattr(snapshot, field) is None:
+                raise ValueError(f"Decision cites absent input: {field}")
     return decision
 
 
