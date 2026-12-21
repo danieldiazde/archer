@@ -11,6 +11,7 @@ Archer runs offline studies. No service is scheduled, no AI agent is choosing po
 | Question | Working path | Current limit |
 | --- | --- | --- |
 | Can a strategy beat a simple alternative? | [Single asset](docs/comparison.md) or [fixed basket](docs/baskets.md) → close decision → next-open paper fill → daily wealth and benchmark comparison | Historical results use simplified fills and costs. |
+| Did it beat leaving the money outside? | [Peso accounting](docs/capital.md) compares each USD book with an external MXN account and buy-and-hold after FX fees and operating expenses. | Supply dated FX and outside index values or label a hypothetical scenario. |
 | Which assets could we have bought? | [Fixed catalog](docs/investable.md) screens 27 instruments in six baskets. [Changing membership](docs/point-in-time.md) replays dated evidence. | The fixed screen uses current eligibility. Historical stock membership and exit terms must be supplied separately. |
 | Did the daily feed arrive? | [Collection](docs/operations.md) checks Alpaca or Massive bars and records receipt times and missing symbols in SQLite. | Requests require credentials. Raw bars still need reconciliation with security identities and corporate actions before entering the stock replay. |
 | Can we estimate volatility? | The original study below compares four forecasts, with HAR parameters reused between refits. | The portfolio comparisons use their own signals. Forecast accuracy alone cannot establish trading profit. |
