@@ -1,0 +1,6 @@
+{
+  "experiment": "research_v1",
+  "seed": 41317,
+  "trials_per_world": 1000,
+  "budget": 6
+}

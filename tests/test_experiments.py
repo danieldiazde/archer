@@ -225,3 +225,18 @@ def test_documented_fee_reversal(tmp_path):
     assert [r["gap_bp"] for r in result["accounts"]] == pytest.approx(
         [-50.25, -10.25], abs=0.005
     )
+
+
+def test_synthetic_trials_never_count_as_market_evidence(tmp_path, panel):
+    benchmark = lab.BenchmarkPlan(
+        experiment="sim", seed=5, trials_per_world=2, budget=3
+    )
+    lab.register_benchmark(tmp_path, benchmark)
+    lab.run(tmp_path, "sim")
+    with pytest.raises(ValueError, match="evidence"):
+        lab.register(tmp_path, plan("retry", informed_by=["sim"]), panel)
+    lab.register(tmp_path, plan(), panel)
+    (trial,) = lab.history(tmp_path)
+    assert trial["family_attempt"] == 1 and trial["overlapping_windows"] == []
+    with pytest.raises(ValueError):
+        lab.register(tmp_path, plan("sim"), panel)
