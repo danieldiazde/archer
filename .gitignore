@@ -24,3 +24,11 @@ data/evals/
 !data/evals/.gitkeep
 !data/bronze/.gitkeep
 !data/silver/.gitkeep
+
+# Private operating state, credentials, and local exports
+.env
+.env.*
+!.env.example
+runs/
+*.sqlite*
+*.db
