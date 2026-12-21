@@ -12,7 +12,8 @@ from pathlib import Path
 from statistics import stdev
 
 from .allocation import EqualWeight, InverseVolatility, TopTwo
-from .compare import _history, _score, read_bars, write_comparisons
+from .capital import MxnAccount, capital_arguments, print_mxn
+from .compare import _history, read_bars, write_comparisons
 from .ledger import Bar
 from .portfolio import (
     AssetView,
@@ -95,7 +96,7 @@ def compare_baskets(
     *,
     first_fill: date,
     candidates: Mapping[str, BasketPlan],
-    capital: float = 100000,
+    capital: float | MxnAccount = 100000,
     cost_bp: float = 10,
     close_proxy: bool = False,
 ) -> dict[str, dict[str, float]]:
@@ -116,6 +117,11 @@ def compare_baskets(
     if start < 1 or len(panel) - start < 2:
         raise ValueError("Need an opening mark and at least two sessions.")
     levels = [_history(column) for column in zip(*panel, strict=True)]
+    sessions = dates[start - 1 :]
+    account = None
+    if isinstance(capital, MxnAccount):
+        account = capital
+        capital = account.fund(sessions, list(plans))
     initial = Portfolio(
         session=dates[start - 1],
         cash=capital,
@@ -172,7 +178,7 @@ def compare_baskets(
                 net = fill.after.nav - (day + 1) * plans[k].daily_expense
                 if net <= 0:
                     raise ValueError("Expenses exhausted economic wealth.")
-                wealth[k].append(net)
+                wealth[k].append(fill.after.nav)
                 log.write(
                     json.dumps(
                         {
@@ -184,12 +190,15 @@ def compare_baskets(
                     + "\n"
                 )
     n = len(panel) - start
-    scores = {
-        k: _score(wealth[k], fees[k], turnover[k], n * plans[k].daily_expense)
-        for k in plans
-    }
-    write_comparisons(
-        output, dates[start - 1 :], wealth, scores, ("cash", "buy_hold", "equal")
+    scores = write_comparisons(
+        output,
+        sessions,
+        wealth,
+        fees=fees,
+        turnover=turnover,
+        daily_usd={k: p.daily_expense for k, p in plans.items()},
+        references=("cash", "buy_hold", "equal"),
+        account=account,
     )
     digest = hashlib.sha256()
     for row in panel:
@@ -217,6 +226,8 @@ def compare_baskets(
         },
         scores=scores,
     )
+    if account is not None:
+        report["mxn_account"] = account.model_dump(mode="json")
     (output / "report.json").write_text(
         json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf8"
     )
@@ -228,7 +239,7 @@ def main() -> None:
     parser.add_argument("bars", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--first-fill", type=date.fromisoformat, required=True)
-    parser.add_argument("--capital", type=float, default=100000)
+    capital_arguments(parser)
     parser.add_argument("--cost-bp", type=float, default=10)
     parser.add_argument("--close-proxy", action="store_true")
     args = parser.parse_args()
@@ -236,7 +247,7 @@ def main() -> None:
         read_bars(args.bars),
         args.output,
         first_fill=args.first_fill,
-        capital=args.capital,
+        capital=args.capital if args.capital is not None else 100000,
         cost_bp=args.cost_bp,
         close_proxy=args.close_proxy,
         candidates={
@@ -244,6 +255,9 @@ def main() -> None:
             "inverse_vol": BasketPlan(InverseVolatility()),
         },
     )
+    if isinstance(args.capital, MxnAccount):
+        print_mxn(args.capital, scores)
+        return
     print("Book            Net profit    vs buy/hold       vs equal    Max drawdown")
     for k, s in scores.items():
         print(

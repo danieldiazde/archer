@@ -14,6 +14,7 @@ from pathlib import Path
 from statistics import mean, variance
 
 from .baselines import FixedWeight, Reversal, Trend
+from .capital import MxnAccount, capital_arguments, drawdown_pct, print_mxn, write_mxn
 from .ledger import Bar, Book, Ledger, Position
 from .risk import review
 from .sessions import advance
@@ -54,18 +55,13 @@ def _score(
     navs: list[float], fees: float, turnover: float, expense: float
 ) -> dict[str, float]:
     returns = [v / u - 1 for u, v in pairwise(navs)]
-    peak = navs[0]
-    worst = 0.0
-    for value in navs:
-        peak = max(peak, value)
-        worst = max(worst, 1 - value / peak)
     return {
         "ending_wealth": navs[-1],
         "net_profit": navs[-1] - navs[0],
         "fees": fees,
         "operating_expenses": expense,
         "traded_value": turnover,
-        "max_drawdown_pct": 100 * worst,
+        "max_drawdown_pct": drawdown_pct(navs),
         "cer_pct": 100 * 252 * (mean(returns) - 1.5 * variance(returns)),
     }
 
@@ -73,11 +69,23 @@ def _score(
 def write_comparisons(
     output: Path,
     sessions: Sequence[date],
-    navs: dict[str, list[float]],
-    scores: dict[str, dict[str, float]],
+    broker_navs: dict[str, list[float]],
+    *,
+    fees: dict[str, float],
+    turnover: dict[str, float],
+    daily_usd: dict[str, float],
     references: tuple[str, ...],
-) -> None:
-    """Add paired contrasts and export aligned economic wealth, including opening NAV."""
+    account: MxnAccount | None,
+) -> dict[str, dict[str, float]]:
+    """Keep broker NAV separate from externally paid expenses in either currency."""
+    navs = {
+        k: [v - i * daily_usd[k] for i, v in enumerate(path)]
+        for k, path in broker_navs.items()
+    }
+    scores = {
+        k: _score(path, fees[k], turnover[k], (len(sessions) - 1) * daily_usd[k])
+        for k, path in navs.items()
+    }
     for row in scores.values():
         for ref in references:
             row[f"vs_{ref}"] = row["ending_wealth"] - scores[ref]["ending_wealth"]
@@ -87,6 +95,9 @@ def write_comparisons(
         writer.writerow(["session", *navs])
         for j, session in enumerate(sessions):
             writer.writerow([session, *(navs[k][j] for k in navs)])
+    if account is not None:
+        write_mxn(output, account, sessions, broker_navs, daily_usd, scores)
+    return scores
 
 
 def compare(
@@ -95,7 +106,7 @@ def compare(
     *,
     first_fill: date,
     candidates: Mapping[str, Plan],
-    capital: float = 100000,
+    capital: float | MxnAccount = 100000,
     cost_bp: float = 10,
 ) -> dict[str, dict[str, float]]:
     """Freeze all books before each next bar. Reject incomplete comparisons."""
@@ -113,6 +124,11 @@ def compare(
     if start < 1 or len(tape) - start < 2:
         raise ValueError("Need an opening mark and at least two fills.")
     levels = _history(tape)
+    sessions = [b.session for b in tape[start - 1 :]]
+    account = None
+    if isinstance(capital, MxnAccount):
+        account = capital
+        capital = account.fund(sessions, list(plans))
     prior = tape[start - 1]
     opening = Position(session=prior.session, close=prior.close, shares=0, cash=capital)
     specs = {
@@ -148,24 +164,22 @@ def compare(
             book.lock(review(s, decision, cap_bp=book.book.cap_bp))
         for name, book in books.items():
             fill = book.settle(tape[i + 1])
-            # Expenses come from an external research budget. Subtract once from economic wealth.
             net = fill.after.nav - (day + 1) * plans[name].daily_expense
             if net <= 0:
                 raise ValueError("Expenses exhausted economic wealth.")
-            navs[name].append(net)
+            navs[name].append(fill.after.nav)
             fees[name] += fill.fee
             turnover[name] += abs(fill.traded_value)
     n = len(tape) - start
-    scores = {
-        k: _score(navs[k], fees[k], turnover[k], n * plans[k].daily_expense)
-        for k in plans
-    }
-    write_comparisons(
+    scores = write_comparisons(
         output,
-        [b.session for b in tape[start - 1 :]],
+        sessions,
         navs,
-        scores,
-        ("cash", "buy_hold", "fixed60"),
+        fees=fees,
+        turnover=turnover,
+        daily_usd={k: p.daily_expense for k, p in plans.items()},
+        references=("cash", "buy_hold", "fixed60"),
+        account=account,
     )
     digest = hashlib.sha256()
     for b in tape:
@@ -189,6 +203,8 @@ def compare(
         },
         scores=scores,
     )
+    if account is not None:
+        report["mxn_account"] = account.model_dump(mode="json")
     (output / "report.json").write_text(
         json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf8"
     )
@@ -231,7 +247,7 @@ def main() -> None:
     parser.add_argument("bars", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--first-fill", type=date.fromisoformat, required=True)
-    parser.add_argument("--capital", type=float, default=100000)
+    capital_arguments(parser)
     parser.add_argument("--cost-bp", type=float, default=10)
     args = parser.parse_args()
     bars = read_bars(args.bars)
@@ -241,10 +257,13 @@ def main() -> None:
         bars,
         args.output,
         first_fill=args.first_fill,
-        capital=args.capital,
+        capital=args.capital if args.capital is not None else 100000,
         cost_bp=args.cost_bp,
         candidates={"trend": Plan(Trend()), "reversal": Plan(Reversal())},
     )
+    if isinstance(args.capital, MxnAccount):
+        print_mxn(args.capital, scores)
+        return
     print("Book            Net profit    vs buy/hold     vs fixed60    Max drawdown")
     for name, row in scores.items():
         print(

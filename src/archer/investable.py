@@ -12,6 +12,7 @@ from pydantic import StringConstraints, model_validator
 
 from .allocation import InverseVolatility, TopTwo
 from .baskets import BasketPlan, compare_baskets
+from .capital import MxnAccount, capital_arguments, print_mxn
 from .data.daily import completed_sessions, download, to_bars, validate
 from .data.store import sha256_file, write_json_atomic, write_parquet_atomic
 from .journal import load_object
@@ -121,7 +122,7 @@ def compare_profile(
     *,
     first_fill: date,
     now: datetime,
-    capital: float = 100000,
+    capital: float | MxnAccount = 100000,
     cost_bp: float = 10,
 ) -> dict[str, dict[str, float]]:
     """Historical development run on a fixed profile. Never prune failures silently."""
@@ -181,7 +182,10 @@ def main() -> None:
     parser.add_argument("--compare")
     parser.add_argument("--first-fill", type=date.fromisoformat)
     parser.add_argument("--cost-bp", type=float, default=10)
+    capital_arguments(parser)
     args = parser.parse_args()
+    if args.compare is None and args.capital is not None:
+        parser.error("Capital settings require --compare.")
     universe = Universe.read(args.config)
     if (args.compare is None) != (args.first_fill is None) or (
         args.compare is not None and args.compare not in universe.profiles
@@ -215,7 +219,11 @@ def main() -> None:
             first_fill=args.first_fill,
             now=datetime.now(UTC),
             cost_bp=args.cost_bp,
+            capital=args.capital if args.capital is not None else 100000,
         )
+        if isinstance(args.capital, MxnAccount):
+            print_mxn(args.capital, scores)
+            return
         for key, row in scores.items():
             print(key, round(row["net_profit"], 2))
     elif not any(x["eligible"] for x in manifest["assets"].values()):
