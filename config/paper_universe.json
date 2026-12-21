@@ -1,0 +1,40 @@
+{
+  "version": "us-listed-v1",
+  "assets": {
+    "SPY": "US large-cap equities",
+    "IWM": "US small-cap equities",
+    "EFA": "Developed EAFE equities",
+    "EEM": "Emerging-market equities",
+    "SHY": "1-3 year US Treasuries",
+    "IEF": "7-10 year US Treasuries",
+    "TLT": "20+ year US Treasuries",
+    "TIP": "Inflation-protected US Treasuries",
+    "LQD": "Investment-grade corporate bonds",
+    "GLD": "Gold",
+    "DBC": "Diversified commodity futures exposure",
+    "XLB": "Materials",
+    "XLC": "Communication services",
+    "XLE": "Energy",
+    "XLF": "Financials",
+    "XLI": "Industrials",
+    "XLK": "Technology",
+    "XLP": "Consumer staples",
+    "XLRE": "Real estate",
+    "XLU": "Utilities",
+    "XLV": "Health care",
+    "XLY": "Consumer discretionary",
+    "MTUM": "US momentum",
+    "QUAL": "US quality",
+    "SIZE": "US size",
+    "USMV": "US minimum volatility",
+    "VLUE": "US value"
+  },
+  "profiles": {
+    "core": ["SPY", "EFA", "EEM", "IEF", "GLD", "DBC"],
+    "equities": ["SPY", "IWM", "EFA", "EEM"],
+    "bonds": ["SHY", "IEF", "TLT", "TIP", "LQD"],
+    "commodities": ["GLD", "DBC"],
+    "sectors": ["XLB", "XLC", "XLE", "XLF", "XLI", "XLK", "XLP", "XLRE", "XLU", "XLV", "XLY"],
+    "factors": ["MTUM", "QUAL", "SIZE", "USMV", "VLUE"]
+  }
+}
