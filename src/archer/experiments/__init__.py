@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
 
+from .research import BenchmarkPlan, benchmark
 from .study import Plan, evaluate
 
 
@@ -101,7 +102,11 @@ def _memory(db, before: str | None = None) -> dict[str, dict]:
 
 
 def history(
-    root: Path, *, family: str | None = None, before: str | None = None
+    root: Path,
+    *,
+    family: str | None = None,
+    before: str | None = None,
+    synthetic: bool = False,
 ) -> list[dict]:
     """Research-only history, optionally frozen just before a registration."""
     with _transaction(root) as db:
@@ -109,8 +114,28 @@ def history(
         return [
             t
             for t in trials.values()
-            if family is None or t["plan"]["family"] == family
+            if t.get("synthetic", False) == synthetic
+            and (family is None or t["plan"]["family"] == family)
         ]
+
+
+def register_benchmark(root: Path, plan: BenchmarkPlan) -> str:
+    """Store one paired comparison of research policies, never a market observation."""
+    plan = BenchmarkPlan.model_validate(plan)
+    with _transaction(root) as db:
+        trials = _memory(db)
+        if plan.experiment in trials:
+            raise ValueError("Already registered. Use a new ID for a revision.")
+        return _append(
+            db,
+            plan.experiment,
+            "register",
+            synthetic=True,
+            plan=plan.model_dump(mode="json"),
+            engine_sha256=_engine(),
+            primary="mean_simple_regret_bp_by_world",
+            family_attempt=1 + sum(t.get("synthetic", False) for t in trials.values()),
+        )
 
 
 def register(root: Path, plan: Plan, panel: Path) -> str:
@@ -122,6 +147,7 @@ def register(root: Path, plan: Plan, panel: Path) -> str:
         trials = _memory(db)
         if plan.experiment in trials:
             raise ValueError("Already registered. Use a new ID for a revision.")
+        trials = {k: t for k, t in trials.items() if not t.get("synthetic", False)}
         for key in plan.informed_by:
             if key not in trials or trials[key]["state"] not in ("completed", "failed"):
                 raise ValueError("Cited evidence must already have an outcome.")
@@ -156,17 +182,24 @@ def run(root: Path, experiment: str) -> dict:
             raise ValueError("Expected a registered, unstarted experiment.")
         if trial["engine_sha256"] != _engine():
             raise ValueError("Restore the registered engine before starting.")
-        plan = Plan.model_validate_json(json.dumps(trial["plan"]))
-        row = db.execute(
-            "SELECT raw FROM panels WHERE digest=?", (trial["panel_sha256"],)
-        ).fetchone()
-        if not row or _digest(row[0]) != trial["panel_sha256"]:
-            raise ValueError("Missing or damaged frozen panel.")
+        raw = json.dumps(trial["plan"])
+        if trial.get("synthetic", False):
+            plan = BenchmarkPlan.model_validate_json(raw)
+        else:
+            plan = Plan.model_validate_json(raw)
+            row = db.execute(
+                "SELECT raw FROM panels WHERE digest=?", (trial["panel_sha256"],)
+            ).fetchone()
+            if not row or _digest(row[0]) != trial["panel_sha256"]:
+                raise ValueError("Missing or damaged frozen panel.")
         _append(db, experiment, "start")
     try:
         output = root / "runs" / experiment
         output.mkdir(parents=True, exist_ok=False)
-        result = evaluate(plan, row[0], output)
+        if isinstance(plan, BenchmarkPlan):
+            result = benchmark(plan, output)
+        else:
+            result = evaluate(plan, row[0], output)
     except Exception as exc:
         with _transaction(root) as db:
             _append(
