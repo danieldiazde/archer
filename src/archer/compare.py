@@ -6,7 +6,7 @@ import hashlib
 import json
 import math
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from itertools import pairwise
@@ -212,6 +212,11 @@ def compare(
 
 
 def read_bars(path: Path) -> list[Bar]:
+    with path.open(encoding="utf8", newline="") as stream:
+        return parse_bars(stream)
+
+
+def parse_bars(stream: Iterable[str]) -> list[Bar]:
     fields = [
         "asset",
         "session",
@@ -221,25 +226,24 @@ def read_bars(path: Path) -> list[Bar]:
         "dividend_per_old_share",
         "cash_return_bp",
     ]
-    with path.open(encoding="utf8", newline="") as stream:
-        reader = csv.reader(stream)
-        if next(reader, None) != fields:
-            raise ValueError(f"Expected columns {fields}")
-        bars = []
-        for row in reader:
-            asset, day, op, close, split, dividend, cash = row
-            bars.append(
-                Bar(
-                    asset=asset,
-                    session=date.fromisoformat(day),
-                    open=float(op),
-                    close=float(close),
-                    split=float(split),
-                    dividend_per_old_share=float(dividend),
-                    cash_return_bp=float(cash),
-                )
+    reader = csv.reader(stream)
+    if next(reader, None) != fields:
+        raise ValueError(f"Expected columns {fields}")
+    bars = []
+    for row in reader:
+        asset, day, op, close, split, dividend, cash = row
+        bars.append(
+            Bar(
+                asset=asset,
+                session=date.fromisoformat(day),
+                open=float(op),
+                close=float(close),
+                split=float(split),
+                dividend_per_old_share=float(dividend),
+                cash_return_bp=float(cash),
             )
-        return bars
+        )
+    return bars
 
 
 def main() -> None:
