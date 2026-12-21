@@ -2,13 +2,23 @@
 
 [![CI](https://github.com/danieldiazde/archer/actions/workflows/ci.yml/badge.svg)](https://github.com/danieldiazde/archer/actions/workflows/ci.yml)
 
-Archer is a leakage-safe volatility forecasting research system for the S&P 500. It builds auditable market-data snapshots, estimates realized variance, generates 21-day forecasts from four competing models, and evaluates them through a purged expanding-window walk-forward experiment.
+Archer is a paper trading research system. It measures how much a strategy earns after costs, what it loses in drawdowns, and whether a simpler portfolio would have done better.
+
+## Compare portfolios
+
+[Run the comparison](docs/comparison.md) to evaluate cash, buy-and-hold, a 60% asset / 40% cash mix and two simple trading rules. Each starts with the same capital on the same date. All use the [paper ledger](docs/paper-ledger.md). The comparison records every decision and fill, daily wealth and differences against each reference. No broker or model service is required.
+
+The strategy interface accepts optional forecasts. A model earns a place in a portfolio experiment by improving decisions after costs. A lower forecasting loss by itself establishes only forecast accuracy.
+
+## Volatility research · v0.2
+
+The original S&P 500 study builds auditable market-data snapshots, estimates realized variance, generates 21-day forecasts from four competing models, and evaluates them through a purged expanding-window walk-forward experiment.
 
 Across **3,129 out-of-sample forecasts from January 2014 through June 2026**, the HAR-RV model reduced mean QLIKE loss by **25.7%** relative to a trailing-month benchmark. The difference was statistically significant under a HAC-adjusted Diebold–Mariano test with `p = 0.0039`.
 
 ![Out-of-sample volatility forecasts](reports/forecasts_vs_realized.png)
 
-## Results
+## Forecast results
 
 Archer forecasts the S&P 500’s average daily variance over the next 21 trading days.
 
@@ -286,25 +296,15 @@ src/archer/analytics/   Walk-forward evaluation and statistical inference
 tests/                  Unit, invariant, and synthetic-data tests
 ```
 
-## Limitations
+## Limitations of the forecast study
 
-* Archer evaluates statistical volatility forecasts, not a tradable strategy.
+* The v0.2 study evaluates statistical volatility forecasts. The separate portfolio comparison uses its own execution inputs.
 * VIX is used as an implied-variance benchmark; VIX itself is not directly investable.
 * GARCH currently uses Gaussian innovations.
 * The primary experiment uses one 21-day horizon and an expanding training window.
 * Cash returns, execution costs, volatility-product mechanics, and portfolio constraints are outside the scope of this release.
 * Results are based on public historical data and do not imply future investment performance.
 
-## Roadmap
+## Research direction
 
-The `v0.2-forecast` release is intentionally frozen as a volatility forecasting research artifact.
-
-Possible future extensions are scoped separately:
-
-* consume the certified prediction panel in a point-in-time strategy simulator
-* compare forecast-conditioned volatility exposure with unconditional risk-premium harvesting
-* add next-open execution, turnover costs, volatility targeting, and drawdown controls
-* test forecast combinations and regime-dependent weighting
-* extend the research layer to volatility term structure and option-surface data
-
-These extensions are not required to reproduce or interpret the forecasting results in this release.
+Preserve the frozen `v0.2-forecast` study. Compare new signals, sizing rules and agent interventions against a fixed portfolio reference with the same capital, execution assumptions and risk limits. Keep historical development results separate from prospective paper decisions.
