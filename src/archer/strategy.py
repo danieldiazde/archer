@@ -63,8 +63,14 @@ Decision = Annotated[Target | Abstain, Field(discriminator="kind")]
 _DECISION = TypeAdapter(Decision)
 
 
-class Strategy(Protocol):
-    def decide(self, snapshot: Snapshot) -> Decision: ...
+class Policy[View, Choice](Protocol):
+    """All strategies consume a frozen observation and produce a typed proposal."""
+
+    def decide(self, snapshot: View) -> Choice: ...
+
+
+class Strategy(Policy[Snapshot, Decision], Protocol):
+    """Single-asset specialization."""
 
 
 def parse_decision(raw: str | bytes) -> Decision:
