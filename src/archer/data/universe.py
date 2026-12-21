@@ -187,7 +187,7 @@ def _parse_instrument(raw: dict[Any, Any], asset_class: str) -> Instrument:
 def load_universe(path: str) -> list[Instrument]:
     config_path = Path(path)
 
-    logging.info("Loading universe from %s", config_path)
+    logger.info("Loading universe from %s", config_path)
 
     if not config_path.exists():
         raise FileNotFoundError(f"Universe config not found: {config_path}")

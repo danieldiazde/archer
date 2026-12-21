@@ -65,6 +65,8 @@ dependencies = [
     { name = "pyarrow" },
     { name = "pydantic" },
     { name = "pyyaml" },
+    { name = "requests" },
+    { name = "scipy" },
     { name = "statsmodels" },
     { name = "yfinance" },
 ]
@@ -85,6 +87,8 @@ requires-dist = [
     { name = "pyarrow", specifier = ">=24.0.0" },
     { name = "pydantic", specifier = ">=2.10,<3" },
     { name = "pyyaml", specifier = ">=6.0.3" },
+    { name = "requests", specifier = ">=2.32" },
+    { name = "scipy", specifier = ">=1.14" },
     { name = "statsmodels", specifier = ">=0.14.6" },
     { name = "yfinance", specifier = ">=1.5.1" },
 ]

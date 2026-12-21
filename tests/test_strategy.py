@@ -97,7 +97,7 @@ def test_stale_snapshot_rejected_even_for_a_typed_strategy() -> None:
 
 def test_snapshot_is_immutable() -> None:
     with pytest.raises(ValidationError):
-        setattr(SNAPSHOT, "current_weight_bp", 0)
+        SNAPSHOT.current_weight_bp = 0
 
 
 def test_invalid_output_is_never_an_abstention() -> None:

@@ -4,6 +4,8 @@ import argparse
 import logging
 import sys
 
+import yaml
+
 from archer.data import ingest
 from archer.errors import ArcherError
 
@@ -41,13 +43,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     ingest_parser.add_argument(
         "--universe",
-        default="config/universe.yaml",
-        help="Path to universe config YAML.",
+        default=None,
+        help="Override the universe path from the data configuration.",
     )
 
     ingest_parser.add_argument(
         "--symbols",
-        nargs="*",
+        nargs="+",
         help="Optional subset of symbols to ingest, e.g. --symbols VXX SVXY.",
     )
 
@@ -72,7 +74,11 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
 
     print(_render_report(reports))
 
-    return 0 if all(report.status in ("ok", "flagged") for report in reports) else 1
+    return (
+        0
+        if reports and all(report.status in ("ok", "flagged") for report in reports)
+        else 1
+    )
 
 
 def _render_report(reports: list[ingest.SymbolReport]) -> str:
@@ -94,7 +100,7 @@ def _render_report(reports: list[ingest.SymbolReport]) -> str:
 
         if report.error:
             lines.append(f"  error: {report.error}")
-        
+
         for result in report.gate_results:
             if result.status in ("failed", "flagged"):
                 detail = f": {result.detail}" if result.detail else ""
@@ -103,9 +109,7 @@ def _render_report(reports: list[ingest.SymbolReport]) -> str:
                 if result.bad_rows is not None:
                     rows = f" | bad_rows={len(result.bad_rows)}"
 
-                lines.append(
-                    f"  {result.status}: {result.gate}{detail}{rows}"
-                )
+                lines.append(f"  {result.status}: {result.gate}{detail}{rows}")
 
     return "\n".join(lines)
 
@@ -130,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
         return args.func(args)
     except KeyboardInterrupt:
         return 130
-    except ArcherError as exc:
+    except (ArcherError, OSError, ValueError, yaml.YAMLError) as exc:
         logger.error("%s", exc)
         return 2
 

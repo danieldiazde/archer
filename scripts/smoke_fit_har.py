@@ -26,18 +26,7 @@ def main() -> None:
     # ------------------------------------------------------------
     # 1. Load the complete clean SPX history
     # ------------------------------------------------------------
-    spx = store.read_silver("^GSPC").copy()
-
-    spx["date"] = (
-        pd.to_datetime(spx["date"], utc=True)
-        .dt.tz_convert(None)
-        .dt.normalize()
-    )
-
-    spx = (
-        spx.sort_values("date")
-        .reset_index(drop=True)
-    )
+    spx = store.load_prices(["^GSPC"])
 
     # ------------------------------------------------------------
     # 2. Estimate daily total realized variance

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from itertools import pairwise
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -230,7 +232,7 @@ def test_expanding_fold_cutoffs_chain_without_overlap() -> None:
         # Forecast origins occur strictly after the fit cutoff.
         assert (test_ds.X.index > fold.cutoff).all()
 
-    for previous, current in zip(folds, folds[1:]):
+    for previous, current in pairwise(folds):
         # The next parameter refit occurs after the previous prediction block.
         assert current.cutoff == previous.test_end
 

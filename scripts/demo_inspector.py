@@ -77,7 +77,7 @@ def demo(folder: Path, output: Path) -> None:
         "os.environ", APCA_API_KEY_ID="fixture", APCA_API_SECRET_KEY="fixture"
     ):
         for stamp in (END - timedelta(days=1), END):
-            refresh(folder, "alpaca", spec, get=fake, clock=lambda: stamp)
+            refresh(folder, "alpaca", spec, get=fake, clock=lambda stamp=stamp: stamp)
     render(output, inspect(folder, "alpaca", spec, END), basket, demo=True)
 
 

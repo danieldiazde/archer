@@ -8,22 +8,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal, Any
 import pandas as pd
+
+from ..errors import IntegrityError, MissingDataError, StoreError
 from .universe import Instrument
-import logging
-
-logger = logging.getLogger(__name__)
-
-
-class StoreError(Exception):
-    """Base error for storage-layer failures."""
-
-
-class MissingDataError(StoreError):
-    """Raised when expected data or manifest files are missing."""
-
-
-class IntegrityError(StoreError):
-    """Raised when a file does not match its manifest hash."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -327,7 +314,12 @@ class ParquetStore:
                 f"Loaded silver data is missing required columns: {sorted(missing_cols)}"
             )
 
-        prices["date"] = pd.to_datetime(prices["date"], errors="coerce")
+        # Use one canonical trading date in both forecasting entry points.
+        prices["date"] = (
+            pd.to_datetime(prices["date"], errors="coerce", utc=True)
+            .dt.tz_convert(None)
+            .dt.normalize()
+        )
 
         bad_dates = prices["date"].isna()
         if bad_dates.any():

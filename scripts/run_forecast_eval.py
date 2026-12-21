@@ -116,18 +116,7 @@ def main() -> None:
     # ------------------------------------------------------------
     # 1. Load and normalize SPX data
     # ------------------------------------------------------------
-    spx = store.read_silver(SPX_SYMBOL).copy()
-
-    spx["date"] = (
-        pd.to_datetime(spx["date"], utc=True)
-        .dt.tz_convert(None)
-        .dt.normalize()
-    )
-
-    spx = (
-        spx.sort_values("date")
-        .reset_index(drop=True)
-    )
+    spx = store.load_prices([SPX_SYMBOL])
 
     # ------------------------------------------------------------
     # 2. Build realized-variance and return series
@@ -160,18 +149,7 @@ def main() -> None:
     # ------------------------------------------------------------
     # 4. Load and convert the VIX-implied forecast
     # ------------------------------------------------------------
-    vix = store.read_silver(VIX_SYMBOL).copy()
-
-    vix["date"] = (
-        pd.to_datetime(vix["date"], utc=True)
-        .dt.tz_convert(None)
-        .dt.normalize()
-    )
-
-    vix = (
-        vix.sort_values("date")
-        .reset_index(drop=True)
-    )
+    vix = store.load_prices([VIX_SYMBOL])
 
     vix_levels = make_price_matrix(
         vix,

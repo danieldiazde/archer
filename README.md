@@ -4,17 +4,22 @@
 
 Archer is a paper trading research system. It measures how much a strategy earns after costs, what it loses in drawdowns, and whether a simpler portfolio would have done better.
 
-## Compare portfolios
+## What works today
 
-[Screen a changing stock universe](docs/point-in-time.md) from dated evidence. Separate announcement time from membership changes, track persistent security IDs and block incomplete comparisons. Includes a synthetic walkthrough. Historical constituent data is supplied separately.
+Archer runs offline studies. No service is scheduled, no AI agent is choosing positions, and no money is connected.
 
-[Refresh the paper universe](docs/investable.md) from Yahoo Finance through the most recent completed US session. Check the coverage and liquidity of 27 US-listed candidates across six fixed baskets. The command can run a historical comparison on a complete basket without a separate CSV conversion step.
+| Question | Working path | Current limit |
+| --- | --- | --- |
+| Can a strategy beat a simple alternative? | [Single asset](docs/comparison.md) or [fixed basket](docs/baskets.md) → close decision → next-open paper fill → daily wealth and benchmark comparison | Historical results use simplified fills and costs. |
+| Which assets could we have bought? | [Fixed catalog](docs/investable.md) screens 27 instruments in six baskets. [Changing membership](docs/point-in-time.md) replays dated evidence. | The fixed screen uses current eligibility. Historical stock membership and exit terms must be supplied separately. |
+| Did the daily feed arrive? | [Collection](docs/operations.md) checks Alpaca or Massive bars and records receipt times and missing symbols in SQLite. | Requests require credentials. Raw bars still need reconciliation with security identities and corporate actions before entering the stock replay. |
+| Can we estimate volatility? | The original study below compares four forecasts, with HAR parameters reused between refits. | The portfolio comparisons use their own signals. Forecast accuracy alone cannot establish trading profit. |
 
-[Compare a basket of assets](docs/baskets.md) with a shared cash balance, explicit turnover costs and one investment budget. Test rotation and inverse volatility against holding the starting basket and periodically restoring equal weights.
+## Next research decision
 
-[Compare one asset with cash](docs/comparison.md) to evaluate cash, buy-and-hold, a 60% asset / 40% cash mix and two simple trading rules. Each starts with the same capital on the same date. All use the [paper ledger](docs/paper-ledger.md). The comparison records every decision and fill, daily wealth and differences against each reference. No broker or model service is required.
+Test whether more frequent reviews improve net portfolio returns. Keep the signals and risk budget fixed, compare multiple review intervals, and count the full cost of acting. A daily review can end without a trade. Separate the model refit schedule from the trading schedule.
 
-The strategy interface accepts optional forecasts. A model earns a place in a portfolio experiment by improving decisions after costs. A lower forecasting loss by itself establishes only forecast accuracy.
+Before committing capital, run a prospective paper book using the intended account size. Record each input when it actually arrives, lock the decision before the outcome, reconcile fills, and compare net returns against simpler portfolios. Include standing costs such as market data and model calls. Report drawdown and failures alongside returns.
 
 ## Volatility research · v0.2
 
