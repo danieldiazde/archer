@@ -81,7 +81,7 @@ def test_random_portfolios_are_self_financing() -> None:
         assert fill.fee == pytest.approx(
             sum(map(abs, fill.traded_values)) * rate / 10000
         )
-        for h, w in zip(closing.holdings, (a, b)):
+        for h, w in zip(closing.holdings, (a, b), strict=True):
             assert h.shares * h.close == pytest.approx(closing.nav * w / 10000)
 
 
@@ -139,7 +139,7 @@ def sample() -> PortfolioSnapshot:
             AssetView(
                 asset=name, current_weight_bp=0, return_252=0.05, volatility_63=vol
             )
-            for name, vol in zip(("Z", "B", "A"), (0.02, 0.02, 0.01))
+            for name, vol in zip(("Z", "B", "A"), (0.02, 0.02, 0.01), strict=True)
         ),
     )
 
@@ -166,8 +166,11 @@ def test_reject_bad_strategy_output() -> None:
     s = sample()
 
     class Broken:
+        def __init__(self, order: Allocation):
+            self.order = order
+
         def decide(self, snapshot: PortfolioSnapshot) -> Allocation:
-            return wrong
+            return self.order
 
     good = target(Z=0, B=0, A=10000)
     for wrong in (
@@ -177,7 +180,7 @@ def test_reject_bad_strategy_output() -> None:
         good.model_copy(update={"weights": (good.weights[0],) * 3}),
     ):
         with pytest.raises(ValueError):
-            decide(Broken(), s)
+            decide(Broken(wrong), s)
 
 
 @pytest.mark.parametrize(

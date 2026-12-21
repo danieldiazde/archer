@@ -220,7 +220,7 @@ def test_cli_runs_with_synthetic_feed(tmp_path, monkeypatch, tape, dates):
 
     class Clock:
         @staticmethod
-        def now(zone):
+        def now(_zone):
             return NOW
 
     monkeypatch.setattr(investable, "datetime", Clock)

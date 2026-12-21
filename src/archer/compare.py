@@ -9,6 +9,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
+from itertools import pairwise
 from pathlib import Path
 from statistics import mean, variance
 
@@ -39,7 +40,7 @@ class Plan:
 def _history(bars: Sequence[Bar]) -> list[float]:
     """Wealth index for signals only. Reinvest cash distributions at the close."""
     levels = [1.0]
-    for prev, bar in zip(bars, bars[1:]):
+    for prev, bar in pairwise(bars):
         if bar.asset != prev.asset or bar.session != advance(prev.session, 1):
             raise ValueError("Expected consecutive sessions of the same asset.")
         levels.append(
@@ -52,7 +53,7 @@ def _history(bars: Sequence[Bar]) -> list[float]:
 def _score(
     navs: list[float], fees: float, turnover: float, expense: float
 ) -> dict[str, float]:
-    returns = [v / u - 1 for u, v in zip(navs, navs[1:])]
+    returns = [v / u - 1 for u, v in pairwise(navs)]
     peak = navs[0]
     worst = 0.0
     for value in navs:

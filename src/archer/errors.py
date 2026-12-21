@@ -2,17 +2,13 @@ class ArcherError(Exception):
     """Base class for expected Archer errors."""
 
 
-class ConfigError(ArcherError):
-    """Raised when configuration is invalid."""
+class StoreError(ArcherError):
+    """Base error for storage-layer failures."""
 
 
-class FetchError(ArcherError):
-    """Raised when all data sources fail."""
+class MissingDataError(StoreError):
+    """Raised when expected data or manifest files are missing."""
 
 
-class MissingDataError(ArcherError):
-    """Raised when expected data is missing."""
-
-
-class IntegrityError(ArcherError):
-    """Raised when stored data fails integrity verification."""
+class IntegrityError(StoreError):
+    """Raised when a file does not match its manifest hash."""

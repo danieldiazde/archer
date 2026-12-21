@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -333,16 +333,7 @@ def run_from_config(
     cfg = load_ingest_config(data_config_path)
 
     if universe_config_path is not None:
-        cfg = IngestConfig(
-            universe_path=Path(universe_config_path),
-            bronze_dir=cfg.bronze_dir,
-            silver_dir=cfg.silver_dir,
-            start_date=cfg.start_date,
-            end_date=cfg.end_date,
-            calendar=cfg.calendar,
-            events_whitelist=cfg.events_whitelist,
-            outlier_abs_log_return=cfg.outlier_abs_log_return,
-        )
+        cfg = replace(cfg, universe_path=Path(universe_config_path))
 
     universe = load_universe(str(cfg.universe_path))
     assert_unique_slugs(universe)
@@ -378,43 +369,6 @@ def summarize_gate_results(results: tuple[GateResult, ...] | list[GateResult]) -
             parts.append(f"{count} {status}")
 
     return " · ".join(parts) if parts else "no gates"
-
-
-def ingest_exit_code(reports: list[SymbolReport]) -> int:
-    """
-    Exit-code convention:
-        0 -> all symbols ok or flagged
-        1 -> at least one failed or fetch_error
-    """
-    bad_statuses = {"failed", "fetch_error"}
-
-    return 1 if any(report.status in bad_statuses for report in reports) else 0
-
-
-def format_reports(reports: list[SymbolReport]) -> str:
-    """
-    Render a compact terminal report.
-    """
-    lines = [
-        f"{'symbol':<8} {'status':<12} {'source':<12} {'rows':>8} "
-        f"{'range':<24} {'gates':<24} {'silver':<8}"
-    ]
-
-    for report in reports:
-        date_range = _format_range(report.retrieved_start, report.retrieved_end)
-        gate_summary = summarize_gate_results(report.gate_results)
-        source = report.source or "-"
-        silver = "written" if report.silver_written else "-"
-
-        lines.append(
-            f"{report.symbol:<8} {report.status:<12} {source:<12} "
-            f"{report.rows:>8} {date_range:<24} {gate_summary:<24} {silver:<8}"
-        )
-
-        if report.error:
-            lines.append(f"  error: {report.error}")
-
-    return "\n".join(lines)
 
 
 def _select_symbols(
@@ -482,13 +436,6 @@ def _parse_optional_date(value: Any, field_name: str) -> date | None:
             raise ValueError(f"{field_name} must be YYYY-MM-DD.") from exc
 
     raise ValueError(f"{field_name} must be a date, YYYY-MM-DD string, or null.")
-
-
-def _format_range(start: str | None, end: str | None) -> str:
-    if start is None or end is None:
-        return "-"
-
-    return f"{start}..{end}"
 
 
 def _safe_date_range(df: pd.DataFrame) -> tuple[str | None, str | None]:
