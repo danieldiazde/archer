@@ -11,6 +11,7 @@ from ..portfolio import (
     Portfolio,
     PortfolioSnapshot,
     PortfolioStrategy,
+    Proposal,
     Weight,
     decide,
     settle,
@@ -48,15 +49,18 @@ def identity(view: Screen, account: Account) -> str:
 
 def propose(
     view: Screen, account: Account, policy: PortfolioStrategy, due: bool
-) -> Allocation | Abstain | None:
-    """None directs a move to cash when there is no eligible security."""
+) -> Proposal:
+    """A liquidation is an explicit, account-bound order, even with no candidates."""
     if not view.complete:
         raise ValueError("Incomplete universe coverage.")
     stamp = identity(view, account)
-    if account.nav == 0 or not due:
+    if account.nav == 0 or not due or (not view.eligible and not account.holdings):
         return Abstain(kind="abstain", snapshot_id=stamp)
     if not view.eligible:
-        return None
+        return Allocation(
+            snapshot_id=stamp,
+            weights=tuple(Weight(asset=h.asset, bp=0) for h in account.holdings),
+        )
     weights = {
         h.asset: 10000 * (h.shares * h.close / account.nav) for h in account.holdings
     }
@@ -80,28 +84,32 @@ def execute(
     tape: Tape,
     account: Account,
     view: Screen,
-    order: Allocation | Abstain | None,
+    order: Proposal,
     cost_bp: float,
 ) -> Mark:
     """Only a locked decision can reach the following session. Stop on unpriceable exposure."""
-    if order is not None and order.snapshot_id != identity(view, account):
+    if not view.complete:
+        raise ValueError("Incomplete universe coverage.")
+    if order.snapshot_id != identity(view, account):
         raise ValueError("Stale decision.")
-    if order is None and view.eligible:
-        raise ValueError("Missing decision.")
-    targets = (
-        {w.asset: w.bp for w in order.weights} if isinstance(order, Allocation) else {}
-    )
-    if isinstance(order, Allocation) and set(targets) != set(view.eligible):
-        raise ValueError("Unmatched eligibility.")
+    held = {h.asset: h for h in account.holdings}
+    eligible = set(view.eligible)
+    targets: dict[str, int] = {}
+    if isinstance(order, Allocation):
+        targets = {w.asset: w.bp for w in Allocation.model_validate(order).weights}
+        if eligible:
+            if set(targets) != eligible:
+                raise ValueError("Unmatched eligibility.")
+        elif set(targets) != set(held) or any(targets.values()):
+            raise ValueError("Expected zero targets for all remaining holdings.")
+    elif held.keys() - eligible:
+        raise ValueError("Abstention conflicts with a required exit.")
     for row in view.rows:
-        if row.reason in ("history_gap", "missing_quote", "zero_volume") and any(
-            h.asset == row.listing.sid for h in account.holdings
-        ):
+        if row.reason == "zero_volume" and row.listing.sid in held:
             raise ValueError(
                 f"{row.listing.sid}: held security lacks a valid observation."
             )
     tape.observe(view.trade_on)
-    held = {h.asset: h for h in account.holdings}
     proceeds: dict[str, float] = {}
     prior = []
     bars = []
@@ -136,7 +144,7 @@ def execute(
         order
         if isinstance(order, Abstain)
         else Allocation(
-            snapshot_id=identity(view, account),
+            snapshot_id=order.snapshot_id,
             weights=tuple(
                 Weight(asset=h.asset, bp=targets.get(h.asset, 0)) for h in prior
             ),

@@ -1,6 +1,7 @@
 """Apply membership, trading status, history and liquidity before the next open."""
 
 from datetime import date, datetime
+from itertools import pairwise
 from math import prod
 from statistics import median, stdev
 from typing import Literal
@@ -95,7 +96,7 @@ def _screen(
             reason="illiquid",
             median_usd=liquidity,
         )
-    returns = [(b.close * b.split + b.dividend) / a.close - 1 for a, b in zip(q, q[1:])]
+    returns = [(b.close * b.split + b.dividend) / a.close - 1 for a, b in pairwise(q)]
     facts = tuple(
         f
         for name in sorted(h.facts)

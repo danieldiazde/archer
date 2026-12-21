@@ -149,3 +149,49 @@ def test_no_known_catalog_does_not_score_as_cash(tmp_path):
     with pytest.raises(ValueError, match="Incomplete universe"):
         replay(tmp_path, [event(24, state="active")])
     assert not (tmp_path / "paper/report.json").exists()
+
+
+def test_cash_exit_is_a_bound_decision():
+    from archer.portfolio import Allocation, Holding
+
+    left = Membership(
+        **(evidence(21) | {"available_at": cutoff(D[19])}), included=False
+    )
+    tape = Tape(series() + [left])
+    view = screen(tape, D[20], R)
+    account = Account(0.0, (Holding(asset="s", shares=100, close=10),))
+    order = propose(view, account, EqualWeight(), True)
+    assert isinstance(order, Allocation)
+    assert [(w.asset, w.bp) for w in order.weights] == [("s", 0)]
+    with pytest.raises(ValueError, match="Stale"):
+        execute(tape, Account(5.0, account.holdings), view, order, 10)
+    result = execute(tape, account, view, order, 10)
+    assert result.account.cash == pytest.approx(999, abs=1e-10)
+    assert not result.account.holdings
+    assert result.fee == 1
+
+
+def test_empty_cash_book_needs_no_order(tmp_path):
+    left = Membership(**evidence(18), included=False)
+    report, log = replay(tmp_path, series() + [left])
+    assert log[0]["order"]["kind"] == "abstain"
+    assert report["ending_wealth"] == 1000
+
+
+def test_abstention_cannot_ignore_required_exit():
+    from archer.portfolio import Holding
+    from archer.strategy import Abstain
+
+    class Skip:
+        def decide(self, snapshot):
+            return Abstain(kind="abstain", snapshot_id=snapshot.snapshot_id)
+
+    left = Membership(
+        **(evidence(21) | {"available_at": cutoff(D[19])}), included=False
+    )
+    tape = Tape(series() + series("other", "B") + [left])
+    view = screen(tape, D[20], R)
+    account = Account(0.0, (Holding(asset="s", shares=100, close=10),))
+    order = propose(view, account, Skip(), True)
+    with pytest.raises(ValueError, match="required exit"):
+        execute(tape, account, view, order, 10)

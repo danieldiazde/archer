@@ -75,9 +75,7 @@ def run(
                 {
                     "screen": view.model_dump(mode="json"),
                     "rebalance": due,
-                    "order": order.model_dump(mode="json")
-                    if order is not None
-                    else "cash",
+                    "order": order.model_dump(mode="json"),
                 }
             )
             try:
