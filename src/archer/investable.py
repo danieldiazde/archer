@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Annotated, Self
 
 import pandas as pd
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import StringConstraints, model_validator
 
 from .allocation import InverseVolatility, TopTwo
 from .baskets import BasketPlan, compare_baskets
