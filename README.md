@@ -6,6 +6,8 @@ Archer is a paper trading research system. It measures how much a strategy earns
 
 ## Compare portfolios
 
+[Screen a changing stock universe](docs/point-in-time.md) from dated evidence. Separate announcement time from membership changes, track persistent security IDs and block incomplete comparisons. Includes a synthetic walkthrough. Historical constituent data is supplied separately.
+
 [Refresh the paper universe](docs/investable.md) from Yahoo Finance through the most recent completed US session. Check the coverage and liquidity of 27 US-listed candidates across six fixed baskets. The command can run a historical comparison on a complete basket without a separate CSV conversion step.
 
 [Compare a basket of assets](docs/baskets.md) with a shared cash balance, explicit turnover costs and one investment budget. Test rotation and inverse volatility against holding the starting basket and periodically restoring equal weights.
