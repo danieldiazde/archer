@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Archer · Decision inspector</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142c36;--muted:#536978;--teal:#007366;--rule:#d9e2e3;--paper:#fff;--orange:#a14219}
+body{margin:0;background:#f2f5f4;color:var(--ink);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{max-width:1190px;margin:auto;padding:0 4%}
+header{background:#102e37;color:#fff}
+header>div,.row,nav,.pair,.inputs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header>div,.row{justify-content:space-between}
+header>div{min-height:68px;padding-block:12px}
+.logo{font-size:22px;letter-spacing:-1px;font-weight:750;display:flex;align-items:center;gap:9px}
+.kicker,small,th,label{font:600 11px/1.5 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+header small{color:#b7d6d2}
+#mode{background:#f5db95;color:#523b0a;padding:4px 9px;border-radius:4px}
+nav{gap:24px;border-bottom:1px solid #cad7d7;margin-bottom:23px}
+button,select{color:inherit;font:600 14px system-ui;border-radius:6px;border:1px solid #cdd9da;background:white;padding:9px 12px;cursor:pointer;max-width:100%}
+button:hover:enabled,select:hover{background:#e8f5f0}
+button:disabled{opacity:.42;cursor:default}
+nav button{padding:18px 0 13px;border:0;border-radius:0;color:var(--muted);background:transparent;border-bottom:3px solid transparent}
+nav button[aria-pressed=true]{color:var(--teal);border-color:var(--teal)}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,3vw,35px);letter-spacing:-1.3px;font-weight:650}
+h2{font-size:18px;letter-spacing:-.4px}
+p,footer{color:var(--muted);font-size:14px}
+label{display:grid;gap:3px}
+select{text-transform:none;letter-spacing:0}
+.panel{background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:20px;margin-top:17px}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}
+.grid>*{min-width:0}
+#chart{display:block;width:100%;height:122px}
+.big{font-size:29px;letter-spacing:-.8px;font-weight:640}
+#scrub{width:100%;accent-color:var(--teal);cursor:pointer;margin:8px 0}
+.key{display:inline-block;width:16px;height:3px;background:var(--teal);vertical-align:middle;margin:0 5px 2px 0}
+.key.base{background:#8799b0}
+#points{font-size:12px;color:var(--muted)}
+#steps{margin:12px 0 0;padding:0;list-style:none}
+#steps li{display:flex;gap:12px;padding-block:7px}
+#steps li:before{content:attr(data-index);font:650 12px/24px ui-monospace,monospace;border-radius:50%;background:#dff2ed;text-align:center;width:24px;height:24px;flex-shrink:0;color:var(--teal)}
+#steps b{font-size:14px}
+.pos{color:var(--teal)}.neg{color:var(--orange)}
+.scroller{overflow:auto}
+table{border-collapse:collapse;width:100%;text-align:right;font-size:14px;white-space:nowrap;margin:12px 0}
+th,td{padding:10px 8px;border-bottom:1px solid #e2e9e9}
+th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:650}
+th:last-child,td:last-child{padding-right:0}
+th{background:#f6f8f8}
+tr:last-child td{border:0}
+aside{border-left:3px solid var(--teal);background:#e8f4ef;padding:11px 15px;margin:15px 0 0;color:#154e44;font-size:14px;overflow-wrap:anywhere}
+aside.issue{border-color:var(--orange);color:#7e3e20;background:#fff3e5}
+details{margin-top:16px}summary{cursor:pointer;color:var(--teal);font-size:14px;font-weight:600}
+pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:380px;overflow:auto;background:#f3f6f7;padding:12px}
+footer{padding:23px 0 30px;font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:780px){.grid{grid-template-columns:1fr;gap:0}.panel{padding:15px}nav{gap:14px}nav button{font-size:13px}header small{font-size:10px}.pair{gap:7px}.big{font-size:24px}button,select{font-size:13px}h1{margin-bottom:3px}}
+</style>
+<header><div><div class="logo"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 24L14 4L25 24M9 18H19" stroke="#73e0bc" stroke-width="3" fill="none"/></svg>Archer</div>
+<div class="pair"><small id="mode"></small><small id="stamp"></small></div></div></header>
+<main>
+<nav><button id="paperTab">Decision replay</button><button id="marketTab">Data collection</button></nav>
+<section id="paper" hidden>
+<div class="row">
+<div><div class="kicker">Paper portfolio · completed basket study</div><h1>Follow a decision</h1></div>
+<div class="inputs"><label>Strategy<select id="book"></select></label><label>Compare with<select id="baseline"></select></label></div>
+</div>
+<div class="grid"><article class="panel">
+<div class="row"><div><small>Net value · USD</small><div id="nav" class="big"></div><p id="return"></p></div><div style="text-align:right"><small>Difference vs. comparison</small><h2 id="gap"></h2><p id="pp"></p></div></div>
+<svg id="chart" role="img" aria-label="Portfolio values over the full study, with a marker at the selected session" viewBox="0 0 540 122" preserveAspectRatio="none"></svg>
+<div class="row"><p id="points"></p><small id="date"></small></div>
+<input id="scrub" type="range" min="0" aria-label="Paper settlement date">
+<div class="row"><p id="span"></p></div>
+<div class="row" style="margin-top:12px"><button id="prev">‹ Previous decision</button><button id="next">Next decision ›</button></div>
+</article>
+<article class="panel"><small id="cadence"></small><h2 id="action"></h2><ol id="steps"></ol></article></div>
+<article class="panel"><div class="row"><h2>Evidence and execution</h2><small id="cost"></small></div>
+<aside id="why"></aside><div class="scroller"><table id="trades"></table></div>
+<p id="explanation"></p><details><summary>Inspect recorded inputs, proposal and settlement</summary><pre id="trace"></pre></details></article>
+</section>
+<section id="market" hidden>
+<div class="kicker" id="source"></div><h1>Daily collection</h1>
+<p>This check covers the configured list. It does not submit a strategy decision or feed the separate historical replay.</p>
+<div class="panel"><div class="row"><div><small>Expected session</small><h2 id="due"></h2></div><div><small>Bars received</small><h2 id="count"></h2></div><div><small>Last complete</small><h2 id="last"></h2></div></div>
+<aside id="health"></aside><div class="scroller"><table id="bars"></table></div>
+<p>Raw USD prices and share volume. Splits, dividends and historical membership still require independent checks.</p></div>
+<div class="panel"><h2>Recent collection attempts</h2><div class="scroller"><table id="history"></table></div>
+<details><summary>Inspect source record and checksums</summary><pre id="info"></pre></details></div>
+</section>
+<footer id="foot"></footer></main>
+<script type="application/json" id="data">__ARCHER_DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const {status:statusData,replay:r,demo}=JSON.parse($("data").textContent);
+const put=(id,value)=>$(id).textContent=value;
+const cash=n=>n.toLocaleString("en-US",{style:"currency",currency:"USD"});
+const pct=n=>n==null?"—":(100*n).toFixed(2)+"%";
+const tone=n=>n>0?"pos":n<0?"neg":"";
+const day=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+const local=d=>new Date(d).toLocaleString("en-US",{timeZone:"America/Mexico_City",dateStyle:"medium",timeStyle:"short"});
+function table(id,head,rows){
+  const sheet=$(id);
+  sheet.replaceChildren();
+  for(const [i,values] of [head,...rows].entries()){
+    const row=sheet.insertRow();
+    values.forEach(value=>{
+      const cell=document.createElement(i?"td":"th");
+      cell.textContent=value;
+      row.append(cell);
+    });
+  }
+}
+function tab(paper){
+  $("market").hidden=paper;
+  $("paper").hidden=!paper;
+  $("paperTab").setAttribute("aria-pressed",paper);
+  $("marketTab").setAttribute("aria-pressed",!paper);
+}
+function market(s){
+  put("source",s.source+"  /  "+s.version);
+  put("due",day(s.due));
+  const c=s.current;
+  put("count",c?Object.keys(c.bars).length+" / "+s.total:"— / "+s.total);
+  put("last",s.last_complete?day(s.last_complete):"None");
+  const messages={
+    complete:"All configured bars passed the intake checks.",
+    partial:"Incomplete feed. Missing "+(c?.missing||[]).join(", ")+". Downstream use blocked.",
+    failed:"Request failed · "+c?.error+". Check credentials, service access or provider limits.",
+    missed:"No receipt for the expected session. Check the job and retry collection.",
+    not_started:"No recorded attempt for this source and catalog. Collection has not been verified."
+  };
+  put("health",messages[s.state]);
+  $("health").className=s.state==="complete"?"":"issue";
+  table("bars",["Symbol","Open","High","Low","Close","Volume"],Object.values(c?.bars||{}).map(b=>[b.symbol,...[b.open,b.high,b.low,b.close].map(cash),b.volume.toLocaleString("en-US")]));
+  table("history",["Session","Receipt · Mexico City","Result","Issue"],s.history.map(x=>[x.session,local(x.received_at),x.state,x.error||"—"]));
+  put("info",JSON.stringify(s,null,2));
+}
+if(statusData.state!=="complete")put("marketTab","Data collection · "+statusData.state.replace("_"," "));
+put("mode",demo?"Synthetic demo":"Private offline export");
+put("stamp","As of "+local(statusData.as_of)+" · CDMX");
+put("foot",(demo?"Illustrative prices and feed events. ":"")+"Static export · No live connection or order controls. Re-export for updated records.");
+market(statusData);
+$("marketTab").onclick=()=>tab(false);
+$("paperTab").onclick=()=>tab(true);
+$("paperTab").disabled=!r;
+if(!r)put("paperTab","No study attached");
+tab(Boolean(r));
+
+const labels=new Map([["top_two","Top two"],["inverse_vol","Inverse volatility"],["equal","Equal weight"],["cash","Cash"],["buy_hold","Buy and hold"]]);
+const label=k=>labels.get(k)||k;
+function chart(key,base,index){
+  const svg=$("chart");
+  svg.replaceChildren();
+  const series=k=>[r.capital,...r.days.map(x=>x.books[k].wealth)];
+  const a=series(key),b=series(base),all=a.concat(b);
+  const low=Math.min(...all),range=Math.max(...all)-low||1;
+  const X=i=>5+i*530/(a.length-1),Y=v=>112-(v-low)*98/range;
+  function draw(tag,attrs){
+    const node=document.createElementNS("http://www.w3.org/2000/svg",tag);
+    for(const [k,v] of Object.entries(attrs)) node.setAttribute(k,v);
+    svg.append(node);
+  }
+  [14,63,112].forEach(y=>draw("line",{x1:5,x2:535,y1:y,y2:y,stroke:"#e1e8e9"}));
+  for(const [values,color] of [[b,"#8799b0"],[a,"#007366"]]){
+    draw("polyline",{points:values.map((v,i)=>X(i)+","+Y(v)).join(" "),stroke:color,"stroke-width":2.3,fill:"none"});
+  }
+  const x=X(index+1);
+  draw("line",{x1:x,x2:x,y1:4,y2:120,stroke:"#6c8385","stroke-dasharray":"3 3"});
+  draw("circle",{cx:x,cy:Y(a[index+1]),r:4.6,fill:"#007366",stroke:"white"});
+  $("points").replaceChildren();
+  for(const k of [key,base]){
+    const swatch=document.createElement("i");
+    swatch.className=k===key?"key":"key base";
+    swatch.style.marginLeft=k===base?"14px":"0";
+    $("points").append(swatch,label(k));
+  }
+}
+function step(index,title,message){
+  const li=document.createElement("li"),div=document.createElement("div"),b=document.createElement("b"),p=document.createElement("p");
+  li.dataset.index=index;
+  b.textContent=title;p.textContent=message;
+  div.append(b,p);li.append(div);$("steps").append(li);
+}
+function display(){
+  const key=$("book").value,base=$("baseline").value,i=Number($("scrub").value);
+  const d=r.days[i],x=d.books[key],plan=r.plans[key],gap=x.wealth-d.books[base].wealth;
+  const weights=new Map((x.order?.weights||[]).map(w=>[w.asset,w.bp/10000]));
+  const trades=x.trades.filter(n=>Math.abs(n)>1e-7);
+  const proxy=r.execution==="next_adjusted_close_proxy";
+  put("date",day(d.session));put("nav",cash(x.wealth));put("gap",cash(gap));
+  put("return",pct(x.wealth/r.capital-1)+" since start");
+  put("pp",(100*gap/r.capital).toFixed(2)+" percentage points");
+  put("span",day(r.days[0].decision)+" – "+day(r.days.at(-1).session)+" · Session "+(i+1)+" of "+r.days.length);
+  $("gap").className=tone(gap);chart(key,base,i);
+  put("cadence",plan.interval?"Review every "+plan.interval+" sessions":"Initial allocation only");
+  put("action",!x.signal?"No scheduled review":x.order.kind==="abstain"?"Strategy abstained":trades.length?"Rebalance":"Targets already met");
+  $("steps").replaceChildren();
+  step(1,day(d.decision)+" · Close",x.signal?"Strategy received "+r.assets.length+" asset records.":"No strategy call. Existing shares carried forward.");
+  step(2,x.signal?"Proposal":"Between reviews",weights.size?"Allocated "+pct([...weights.values()].reduce((a,b)=>a+b,0))+" of the budget.":"No new targets.");
+  step(3,day(d.session)+(proxy?" · Close proxy":" · Open"),trades.length+" trades · "+cash(x.fee)+" in fees.");
+  step(4,"Closing mark",cash(x.cash)+" cash · "+cash(x.expense)+" cumulative operating costs.");
+  let reason="Consult the recorded proposal for this policy.";
+  if(!x.signal)reason="No review was scheduled. A price change can still move the portfolio’s value.";
+  else if(!weights.size)reason="The strategy explicitly abstained. The ledger retained the position.";
+  else if(plan.strategy==="TopTwo")reason="Rank the trailing 252-session returns and split the budget between the two highest. Selected "+[...weights].filter(a=>a[1]>0).map(a=>a[0]).join(" and ")+".";
+  else if(plan.strategy==="InverseVolatility")reason="Lower 63-session daily volatility earns a larger target. Targets are proportional to reciprocal volatility.";
+  else if(plan.strategy==="EqualWeight")reason=plan.budget_bp===0?"The cash control assigns zero to every asset.":"Divide the investment budget equally. Spare basis points follow the allocation rounding rule.";
+  put("why",reason);put("cost",r.cost_bp+" bp per leg");
+  table("trades",["Asset","252d return","63d vol.","Before","Target",proxy?"Proxy":"Open","Trade","Close"],r.assets.map((asset,j)=>{
+    const v=x.signal?.assets[j];
+    return [asset,pct(v?.return_252),pct(v?.volatility_63),v?pct(v.current_weight_bp/10000):"—",pct(weights.get(asset)),cash(d.opens[j]),cash(x.trades[j]),cash(d.closes[j])];
+  }));
+  put("explanation","Positive trades are purchases. Negative trades are sales. Signals stop at the decision close. The chart includes the rest of the study for retrospective comparison.");
+  put("trace",JSON.stringify({bar_sha256:r.bar_sha256,plan,decision:d.decision,execution:d.session,assets:r.assets,opens:d.opens,closes:d.closes,...x},null,2));
+  for(const [id,dir] of [["prev",-1],["next",1]]){
+    let j=i+dir;
+    while(r.days[j]&&!r.days[j].books[key].signal)j+=dir;
+    $(id).disabled=!r.days[j];
+    $(id).onclick=()=>{$("scrub").value=j;display()};
+  }
+}
+if(r){
+  const names=Object.keys(r.plans);
+  for(const id of ["book","baseline"]){
+    for(const k of names)$(id).add(new Option(label(k),k));
+    $(id).onchange=()=>{
+      if($("book").value===$("baseline").value)$(id==="book"?"baseline":"book").value=names.find(k=>k!==$(id).value);
+      display();
+    };
+  }
+  $("book").value=names.includes("top_two")?"top_two":names.at(-1);
+  $("baseline").value=$("book").value==="equal"?"buy_hold":"equal";
+  $("scrub").max=r.days.length-1;
+  $("scrub").value=r.days.findLastIndex(d=>d.books[$("book").value].signal);
+  $("scrub").oninput=display;
+  display();
+}
+</script>
+</html>

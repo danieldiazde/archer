@@ -312,3 +312,7 @@ tests/                  Unit, invariant, and synthetic-data tests
 ## Research direction
 
 Preserve the frozen `v0.2-forecast` study. Compare new signals, sizing rules and agent interventions against a fixed portfolio reference with the same capital, execution assumptions and risk limits. Keep historical development results separate from prospective paper decisions.
+
+## Inspect a paper decision
+
+[Open the decision inspector](docs/operations.md) to explore a recorded basket study, compare net returns and check daily collection health. Run `uv run --frozen python scripts/demo_inspector.py` to generate a synthetic offline example under `runs/`. No market account is needed for the example.
