@@ -6,7 +6,9 @@ Archer is a paper trading research system. It measures how much a strategy earns
 
 ## Compare portfolios
 
-[Run the comparison](docs/comparison.md) to evaluate cash, buy-and-hold, a 60% asset / 40% cash mix and two simple trading rules. Each starts with the same capital on the same date. All use the [paper ledger](docs/paper-ledger.md). The comparison records every decision and fill, daily wealth and differences against each reference. No broker or model service is required.
+[Compare a basket of assets](docs/baskets.md) with a shared cash balance, explicit turnover costs and one investment budget. Test rotation and inverse volatility against holding the starting basket and periodically restoring equal weights.
+
+[Compare one asset with cash](docs/comparison.md) to evaluate cash, buy-and-hold, a 60% asset / 40% cash mix and two simple trading rules. Each starts with the same capital on the same date. All use the [paper ledger](docs/paper-ledger.md). The comparison records every decision and fill, daily wealth and differences against each reference. No broker or model service is required.
 
 The strategy interface accepts optional forecasts. A model earns a place in a portfolio experiment by improving decisions after costs. A lower forecasting loss by itself establishes only forecast accuracy.
 

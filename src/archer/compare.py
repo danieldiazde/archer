@@ -69,6 +69,25 @@ def _score(
     }
 
 
+def write_comparisons(
+    output: Path,
+    sessions: Sequence[date],
+    navs: dict[str, list[float]],
+    scores: dict[str, dict[str, float]],
+    references: tuple[str, ...],
+) -> None:
+    """Add paired contrasts and export aligned economic wealth, including opening NAV."""
+    for row in scores.values():
+        for ref in references:
+            row[f"vs_{ref}"] = row["ending_wealth"] - scores[ref]["ending_wealth"]
+            row[f"cer_vs_{ref}_bp"] = 100 * (row["cer_pct"] - scores[ref]["cer_pct"])
+    with (output / "wealth.csv").open("w", newline="", encoding="utf8") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["session", *navs])
+        for j, session in enumerate(sessions):
+            writer.writerow([session, *(navs[k][j] for k in navs)])
+
+
 def compare(
     bars: Sequence[Bar],
     output: Path,
@@ -140,15 +159,13 @@ def compare(
         k: _score(navs[k], fees[k], turnover[k], n * plans[k].daily_expense)
         for k in plans
     }
-    for row in scores.values():
-        for ref in ("cash", "buy_hold", "fixed60"):
-            row[f"vs_{ref}"] = row["ending_wealth"] - scores[ref]["ending_wealth"]
-            row[f"cer_vs_{ref}_bp"] = 100 * (row["cer_pct"] - scores[ref]["cer_pct"])
-    with (output / "wealth.csv").open("w", newline="", encoding="utf8") as stream:
-        writer = csv.writer(stream)
-        writer.writerow(["session", *plans])
-        for j, bar in enumerate(tape[start - 1 :]):
-            writer.writerow([bar.session, *(navs[k][j] for k in plans)])
+    write_comparisons(
+        output,
+        [b.session for b in tape[start - 1 :]],
+        navs,
+        scores,
+        ("cash", "buy_hold", "fixed60"),
+    )
     digest = hashlib.sha256()
     for b in tape:
         digest.update((b.model_dump_json() + "\n").encode())
