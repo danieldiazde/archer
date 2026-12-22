@@ -53,8 +53,14 @@ Keep credentials, holdings, employer material, licensed feeds and private run st
 | Stale or revised inputs, failed digest, leakage, broken accounting or risk breach | Stop the affected decision or analysis. Preserve evidence, report the last valid state and reconcile before resuming. Continue independent checks safely. |
 | Missed decision window | Preserve the gap. Never backdate a decision. Start a separately identified series if continuity is lost. |
 
+## Repository health
+
+- Prefer clear names and small functions. Comment only to explain a non-obvious reason, invariant or hazard, such as why a label is unavailable at a cutoff. Remove stale comments, narration, commented-out code and temporary debugging. Keep useful public contracts and research assumptions documented.
+- Reuse existing paths. Remove code, imports, dependencies, flags and fixtures made obsolete by this change. Check callers, tests and reproducibility first. Preserve frozen studies, evidence and unrelated work. Avoid speculative abstractions and broad cleanup in a focused PR.
+- Use one short-lived branch and one open PR per change. Reuse them for follow-ups while open. After merge, follow the [branch cleanup rules](CONTRIBUTING.md). Keep active work intact and report leftovers.
+
 ## Finish the handoff
 
-Reuse existing contracts. Keep changes focused, remove displaced dead code and add regression coverage. Follow the [checks and documentation update rules](CONTRIBUTING.md). Inspect the staged diff. Keep one open PR per change, verify the PR is still open before pushing follow-ups and check the exact head and CI before merging. Report results, limitations and the next verifiable step.
+Add regression coverage for changed behavior. Follow the [checks and documentation update rules](CONTRIBUTING.md). Inspect the staged diff, confirm the exact head and passing CI before merging, then verify the result on main. Report results, limitations and the next verifiable step.
 
 **No self-attribution.** Use neutral branch names. Never add an assistant or tool as an author, contributor, co-author, signer, reviewer or generator in commits, trailers, pull requests, code, documents or artifacts. Verify the configured identity and outgoing metadata. If an automatic signature or identity would violate this, use an authorized clean path or stop before publishing. Never impersonate anyone or remove legitimate human credit. Experimental model identifiers belong in research provenance when required.

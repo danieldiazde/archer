@@ -32,6 +32,15 @@ Tests and synthetic examples use no paid credentials. Only the optional [collect
 4. Inspect `git diff --cached` and run `git diff --cached --check`. Keep private state and unrelated files out of the commit. Use neutral names and authorized identities. Omit all assistant signatures, generated-by labels, credits and co-author trailers from work products and publication metadata. Preserve real human attribution.
 5. Keep one open pull request per change. Fetch the latest refs and confirm the PR is still open before pushing follow-ups. Include evidence, limitations and rollback steps when applicable. Confirm the intended head, base and passing CI before merging. Prefer a squash merge for a single coherent change.
 
+## Repository health and branch cleanup
+
+Review the diff for redundant comments, abandoned experiments in source files, unused dependencies, debug output and generated files. Keep comments that explain constraints a future change could violate. Remove obsolete code when replacing it after checking callers, tests and frozen study requirements. Keep experiment history in the registry.
+
+- Keep one short-lived topic branch per change. Check existing branches and open PRs before creating a new one. Push follow-ups to the same open PR. Start new work from current main.
+- After merging, confirm the PR was merged into main, its merge commit is in main and the branch tip still equals the reviewed head. Check for dependent PRs, protection, active worktrees and local changes. A squash merge can give main a different commit ID.
+- Clean up authorized, inactive branches promptly. Use a deletion guarded by the verified tip to avoid racing another push. Switch off the branch before local cleanup. Never bulk-delete by prefix or age, force-delete uncertain work, or remove main, protected branches, tags or active work. If authority or status is unclear, leave the branch intact and report why.
+- Refresh remote tracking refs and verify the final branch list. Pruning stale tracking refs alone leaves branches on the server.
+
 ## Keep the project resumable
 
 | When this changes | Update in the same pull request |
