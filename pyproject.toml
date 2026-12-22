@@ -7,7 +7,7 @@ license = "MIT"
 authors = [
     { name = "Daniel Díaz de León Morales" },
 ]
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
     "arch>=8.0.0",
     "matplotlib>=3.11.0",
@@ -38,7 +38,7 @@ dev = [
 ]
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py314"
 line-length = 88
 
 [tool.ruff.lint]

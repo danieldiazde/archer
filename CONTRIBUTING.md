@@ -4,7 +4,7 @@ Use the [operating modes and failure rules](AGENTS.md) to distinguish code chang
 
 ## Set up and verify
 
-Use [uv](https://docs.astral.sh/uv/) from the repository root. Respect `.python-version` and `uv.lock`. CI also runs the suite on Python 3.12.
+Use [uv](https://docs.astral.sh/uv/) from the repository root. Archer needs Python 3.14. Your machine and CI both take the version from `.python-version`. Respect it and `uv.lock`.
 
 ```sh
 uv sync --locked --all-extras --dev

@@ -4,7 +4,7 @@ Start with net profit. Compare it with the dollars earned by cash and passive ex
 
 ## Run
 
-From the repository root with Python 3.12 and uv, provide a historical CSV and a fresh destination directory. Replace the example date with the first execution date in your study.
+From the repository root with Python 3.14 and uv, provide a historical CSV and a fresh destination directory. Replace the example date with the first execution date in your study.
 
     uv run --frozen python -m archer.compare bars.csv runs/study01 --first-fill 2017-01-03 --capital 100000 --cost-bp 10
 

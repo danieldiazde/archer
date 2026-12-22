@@ -24,10 +24,6 @@ concurrency:
   group: verification-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # Otherwise .python-version wins over the installed interpreter.
-  UV_PYTHON: "3.12"
-
 jobs:
   planted-bugs:
     runs-on: ubuntu-latest
@@ -43,7 +39,7 @@ jobs:
           enable-cache: true
 
       - name: Set up Python
-        run: uv python install 3.12
+        run: uv python install
 
       - name: Install dependencies
         run: uv sync --locked --all-extras --dev
