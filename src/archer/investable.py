@@ -16,6 +16,7 @@ from .capital import MxnAccount, capital_arguments, print_mxn
 from .data.daily import completed_sessions, download, to_bars, validate
 from .data.store import sha256_file, write_json_atomic, write_parquet_atomic
 from .journal import load_object
+from .ledger import Bar
 from .strategy import Identifier, _Contract
 
 Symbol = Annotated[str, StringConstraints(pattern=r"^[A-Z]{1,5}$")]
@@ -115,17 +116,10 @@ def freeze(
     return manifest
 
 
-def compare_profile(
-    directory: Path,
-    universe: Universe,
-    profile: str,
-    *,
-    first_fill: date,
-    now: datetime,
-    capital: float | MxnAccount = 100000,
-    cost_bp: float = 10,
-) -> dict[str, dict[str, float]]:
-    """Historical development run on a fixed profile. Never prune failures silently."""
+def profile_bars(
+    directory: Path, universe: Universe, profile: str, *, now: datetime
+) -> list[Bar]:
+    """Read the complete, verified profile from a fresh snapshot."""
     manifest = load_object((directory / "manifest.json").read_bytes())
     if (
         manifest["config_sha256"]
@@ -157,6 +151,21 @@ def compare_profile(
         if manifest["order_usd"] > median * manifest["participation_bp"] / 10000:
             raise ValueError(f"Liquidity check failed for {symbol}.")
         panel.extend(to_bars(symbol, frame))
+    return panel
+
+
+def compare_profile(
+    directory: Path,
+    universe: Universe,
+    profile: str,
+    *,
+    first_fill: date,
+    now: datetime,
+    capital: float | MxnAccount = 100000,
+    cost_bp: float = 10,
+) -> dict[str, dict[str, float]]:
+    """Historical development run on a fixed profile. Never prune failures silently."""
+    panel = profile_bars(directory, universe, profile, now=now)
     return compare_baskets(
         panel,
         directory / profile,

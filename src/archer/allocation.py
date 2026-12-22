@@ -53,3 +53,18 @@ class InverseVolatility:
                 raise ValueError("Need positive 63-session volatility.")
             scores.append(1 / view.volatility_63)
         return _allocate(snapshot, scores)
+
+
+class TrendToCash:
+    """Leave each nonpositive 252-session position in cash without redistributing it."""
+
+    def decide(self, snapshot: PortfolioSnapshot) -> Allocation:
+        base = EqualWeight().decide(snapshot)
+        weights = []
+        for slot, view in zip(base.weights, snapshot.assets, strict=True):
+            if view.return_252 is None:
+                raise ValueError("Missing 252-session return.")
+            weights.append(
+                slot if view.return_252 > 0 else Weight(asset=slot.asset, bp=0)
+            )
+        return Allocation(snapshot_id=snapshot.snapshot_id, weights=tuple(weights))
