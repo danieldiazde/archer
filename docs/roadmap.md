@@ -41,8 +41,12 @@ The first checkpoint records five USD 1,000 simulated books at the December 21 c
 | 1. [Forecast log](forecast-log.md) and scorer | Built. Needs a first run on live data |
 | 2. Daily schedule with backup and an alert | Built in a [private repository](decisions/0014-forecast-host.md). Done after three sessions in a row without help. The outside monitor is not connected |
 | 3. More assets, starting with liquid stocks | A checked list with a written survivorship limitation |
-| 4. Event forecasts, rule first and AI second | The [first study](studies/ceo-departures.md) is registered and not run. Then both answer the same dated events and are scored on the same days |
+| 4. Event forecasts, rule first and AI second | The [earnings study](studies/earnings-drift.md) is the main one. It and [departures](studies/ceo-departures.md) are registered and not run. Then both answer the same dated events and are scored on the same days |
 | 5. One allocator with portfolio limits | Forecasts from promoted arms become capped paper positions |
+
+**Stopping rule.** If no registered signal survives its costs in a historical test by December 31, 2027, drop the profit goal and keep Archer as a research project ([decision 0015](decisions/0015-stopping-rule.md)).
+
+**Candidates after earnings, not agreed yet.** Purchases by company insiders, and stocks crowded by small investors on social media. Each needs its own registered plan.
 
 Freeze the changing-universe screener, the synthetic research benchmark and the HTML inspector meanwhile. The five core paper books are a rehearsal.
 

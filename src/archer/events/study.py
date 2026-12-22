@@ -15,6 +15,7 @@ import pandas as pd
 from ..data.daily import completed_sessions, download, validate
 from .departures import VERSION, departure
 from .edgar import Edgar, Filing, available, decision_session
+from .files import gather, read_rows
 
 START = date(2015, 1, 2)
 SPLIT = date(2021, 1, 1)
@@ -29,49 +30,20 @@ MARKET = "SPY"
 
 def collect(edgar: Edgar, root: Path, *, count: int) -> dict:
     """Save every item 5.02 filing with the rule's verdict. Safe to resume."""
-    root.mkdir(parents=True, exist_ok=True)
-    path = root / "filings.jsonl"
-    seen = {row["accession"] for row in _read(path)}
-    done_path = root / "companies.jsonl"
-    done = {row["cik"] for row in _read(done_path)}
-    used = len([r for r in _read(done_path) if r["used"]])
-    recent = (datetime.now(UTC) - timedelta(days=730)).date().isoformat()
-    for company in edgar.companies():
-        if used >= count:
-            break
-        cik, ticker = company["cik_str"], company["ticker"]
-        if cik in done:
-            continue
-        filings = list(edgar.filings(cik, ticker))
-        # Foreign issuers use another form, and funds file few of these.
-        active = any(f.accepted[:10] >= recent for f in filings)
-        for f in filings if active else []:
-            if "5.02" not in f.items or f.accepted[:10] < START.isoformat():
-                continue
-            if f.accession in seen:
-                continue
-            row = json.loads(f.model_dump_json())
-            row |= {"rule": VERSION, "departure": departure(edgar.text(f))}
-            _append(path, row)
-        used += active
-        _append(done_path, {"cik": cik, "ticker": ticker, "used": active})
-    rows = _read(path)
+    used = gather(
+        edgar,
+        root,
+        item="5.02",
+        start=START,
+        count=count,
+        extra=lambda f: {"rule": VERSION, "departure": departure(edgar.text(f))},
+    )
+    rows = read_rows(root / "filings.jsonl")
     return {
         "companies": used,
         "filings": len(rows),
         "departures": sum(r["departure"] is not None for r in rows),
     }
-
-
-def _read(path: Path) -> list[dict]:
-    if not path.is_file():
-        return []
-    return [json.loads(x) for x in path.read_text(encoding="utf8").splitlines()]
-
-
-def _append(path: Path, row: dict) -> None:
-    with path.open("a", encoding="utf8") as out:
-        out.write(json.dumps(row) + "\n")
 
 
 def events(rows: Iterable[dict], sessions: tuple[date, ...]) -> dict[str, list[date]]:
@@ -115,9 +87,11 @@ def excess(
     return hit - quiet.mean() if len(quiet) >= 252 else hit.iloc[:0]
 
 
-def interval(values: pd.Series, *, draws: int = 5000) -> tuple[float, float]:
-    """95% range, resampling whole months because nearby windows overlap."""
-    groups = [g.to_numpy() for _, g in values.groupby(values.index.to_period("M"))]
+def interval(
+    values: pd.Series, period: str = "M", *, draws: int = 5000
+) -> tuple[float, float]:
+    """95% range, resampling whole periods because nearby windows overlap."""
+    groups = [g.to_numpy() for _, g in values.groupby(values.index.to_period(period))]
     rng = np.random.default_rng(20261222)
     sums = np.array([g.sum() for g in groups])
     sizes = np.array([len(g) for g in groups])
@@ -127,11 +101,11 @@ def interval(values: pd.Series, *, draws: int = 5000) -> tuple[float, float]:
     return float(low), float(high)
 
 
-def summarize(values: pd.Series) -> dict:
+def summarize(values: pd.Series, period: str = "M") -> dict:
     result: dict = {"events": len(values)}
     if len(values) < 30:
         return result | {"note": "Too few events."}
-    low, high = interval(values)
+    low, high = interval(values, period)
     return result | {
         "mean_bp": round(1e4 * float(values.mean()), 1),
         "low_bp": round(1e4 * low, 1),
@@ -160,7 +134,7 @@ def measure(
     root: Path, *, clock: Callable[[], datetime] = lambda: datetime.now(UTC)
 ) -> dict:
     sessions = completed_sessions(START, clock())
-    found = events(_read(root / "filings.jsonl"), sessions)
+    found = events(read_rows(root / "filings.jsonl"), sessions)
     frames = download((MARKET, *sorted(found)), sessions)
     market = frames[MARKET]
     validate(market, sessions)

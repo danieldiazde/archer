@@ -275,6 +275,43 @@ BUGS = (
         "if edge > COST_BP and",
         "if edge > 0 and",
     ),
+    # Earnings study
+    Bug(
+        "buys-before-the-reaction-is-known",
+        "events/earnings.py",
+        "line[str(h)] = later[h][after]",
+        "line[str(h)] = later[h][after - 1]",
+    ),
+    Bug(
+        "ranks-against-later-announcements",
+        "events/earnings.py",
+        "last = np.searchsorted(at, at)",
+        "last = np.full(len(at), len(at))",
+    ),
+    Bug(
+        "ranks-against-the-same-day",
+        "events/earnings.py",
+        "last = np.searchsorted(at, at)",
+        'last = np.searchsorted(at, at, side="right")',
+    ),
+    Bug(
+        "group-uses-later-trading",
+        "events/earnings.py",
+        "np.median(dollars[before - PAST + 1 : before + 1])",
+        "np.median(dollars[before - PAST + 1 : before + 40])",
+    ),
+    Bug(
+        "earnings-study-forgets-costs",
+        "events/earnings.py",
+        '"net": (gross - cost).to_numpy()',
+        '"net": gross.to_numpy()',
+    ),
+    Bug(
+        "stopped-prices-look-complete",
+        "events/earnings.py",
+        "if len(whole) == h and not whole.all():",
+        "if False:",
+    ),
     # Single-asset risk limit
     Bug(
         "cap-ignored",
