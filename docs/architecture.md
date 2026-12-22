@@ -17,7 +17,7 @@ flowchart TD
     E --> I["Wealth paths and comparisons"]
 ```
 
-Start with [core.py](../src/archer/core.py) and its [parity and failure tests](../tests/test_core.py). The historical runner draws decisions from prefixes of the frozen panel. The forward runner rebuilds the most recent 253 sessions, checks overlapping bars, updates each book and records its next decision before the next open. Initialization starts in cash. The ledger applies the next opening price only after the decision is fixed.
+Start with [core.py](../src/archer/core.py) and its [parity and failure tests](../tests/test_core.py). The historical runner draws decisions from prefixes of the frozen panel. The forward runner rebuilds the most recent 253 sessions, [reconciles overlapping bars](decisions/0010-revisions.md), updates each book and records its next decision before the next open. Initialization starts in cash. The ledger applies the next opening price only after the decision is fixed.
 
 | Responsibility | Code | Boundary |
 | --- | --- | --- |

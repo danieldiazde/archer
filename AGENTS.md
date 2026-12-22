@@ -50,7 +50,7 @@ Keep credentials, holdings, employer material, licensed feeds and private run st
 | --- | --- |
 | Transient timeout or partial feed | Check the receipt first. Retry only a safe, repeatable action within its budget and deadline. Preserve the source and cutoff. |
 | Uncertain write or interrupted trial | Inspect committed state before acting. Never reset a running experiment, duplicate a fill or overwrite a receipt. |
-| Stale or revised inputs, failed digest, leakage, broken accounting or risk breach | Stop the affected decision or analysis. Preserve evidence, report the last valid state and reconcile before resuming. Continue independent checks safely. |
+| Stale or revised inputs, failed digest, leakage, broken accounting or risk breach | Stop the affected decision or analysis. Preserve evidence, report the last valid state and reconcile before resuming. Continue independent checks safely. The core paper series may continue after logging a price revision within the limit in [decision 0010](docs/decisions/0010-revisions.md). |
 | Missed decision window | Preserve the gap. Never backdate a decision. Start a separately identified series if continuity is lost. |
 
 ## Repository health

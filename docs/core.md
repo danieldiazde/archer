@@ -15,8 +15,27 @@ The two commands work independently.
 
 - Run `study` once in a fresh directory. It checks the full core profile, saves the data in `core_snapshot/`, registers all three plans in `experiments.sqlite` before scoring any of them, then writes results to `runs/<experiment>/` inside that directory. Use a new directory for a replication and keep the original evidence.
 - Run `forward` after each NYSE close once the bars are available and before the next opening bell. Keep the same directory across sessions. This command reads the latest completed session, settles the preceding paper decisions using that session's open, marks positions at the close and locks the next decisions. At initiation there are no fills. Each of five independent books starts with USD 1,000 in simulated cash.
-- Inspect `core.sqlite`, table `closes`. Each row stores a JSON record and its SHA-256 digest. The record includes the last 253 sessions of inputs, views, orders, fills, balances and lock time. A repeat on the same session returns the existing record. A missed session, late new decision, changed schedule or costs, or revision in overlapping bars stops the run. Investigate discrepancies. If continuity is lost, preserve the old record and start a separate series with the gap disclosed.
+- Inspect `core.sqlite`, table `closes`. Each row stores a JSON record and its SHA-256 digest. The record includes the last 253 sessions of inputs, views, orders, fills, balances and lock time. A repeat on the same session returns the existing record. A missed session, late new decision, or changed schedule or costs stops the run. [Vendor revisions](#when-the-vendor-changes-a-recorded-bar) in overlapping bars are logged or held for review. If continuity is lost, preserve the old record and start a separate series with the gap disclosed.
 - Keep the code version fixed within a series. Local timestamps and digests help audit mistakes. They cannot independently prove when a decision was made. No scheduler, broker or order routing is installed.
+
+## When the vendor changes a recorded bar
+
+Each run compares the downloaded history with the bars saved at the previous close. Sizes below are relative to the recorded close. The limit is `LIMIT_BP` in [revisions.py](../src/archer/revisions.py).
+
+| Change | What happens |
+| --- | --- |
+| Up to 0.0001% | Treated as number formatting. Continue without a log entry. |
+| Price change up to 0.10% | Continue. Save the old and new values under `revisions`. |
+| Larger price change, or any distribution change | Stop without recording. Print every change and a token. |
+| Rescaled history, or a split, membership or session change | Stop. It cannot be accepted because recorded shares may no longer match. |
+
+To accept a held revision, check the printed values against a second source and rerun before the next open.
+
+```sh
+uv run --frozen python -m archer.core runs/core forward --accept TOKEN
+```
+
+The token covers only the values shown. A different download needs another review. Earlier decisions, fills and balances are never rewritten. New signals use the revised history. A late distribution pays each book for the shares it held going into that date. The cash arrives at the current session, so a book that rebalanced in between can differ from one with a timely report. The payment appears under `late_distributions_usd`.
 
 ## What the first study tested
 

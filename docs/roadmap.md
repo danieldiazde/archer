@@ -42,7 +42,7 @@ The first checkpoint records five USD 1,000 simulated books at the December 21 c
 - Freeze capital, eligible dates, risk tolerance, costs, minimum improvement, review date and failure rules. The [registry](experiments.md) varies one supported rule or interval per comparison. Extend and test it if a new control needs sizing parameters. No new plan has been registered for this question.
 - Report all attempts, achieved risk and uncertainty. Keep the incumbent if risk differs materially or evidence is inconclusive. The original 2017–2025 window is development history. Excluding 2026 returns from that study does not certify an untouched holdout.
 
-**Parallel operational priority.** Choose a persistent host and an independent health check before relying on daily continuity. Demonstrate idempotent retries, restore from backup, a missed-session stop and one alert plus recovery per incident. [Deployment notes](operations.md) describe a proposal. There is no scheduled runner or notification delivery.
+**Parallel operational priority.** Choose a persistent host and an independent health check before relying on daily continuity. [Vendor revisions](decisions/0010-revisions.md) no longer end a series by default. Missed sessions still do. Demonstrate idempotent retries, restore from backup, a missed-session stop and one alert plus recovery per incident. [Deployment notes](operations.md) describe a proposal. There is no scheduled runner or notification delivery.
 
 ## Capability map
 
