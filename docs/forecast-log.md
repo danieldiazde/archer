@@ -16,7 +16,7 @@ The official record runs on a schedule in a [private repository](decisions/0014-
 
 ## What it asks
 
-A question names an asset, a horizon, a session and one of two targets.
+A daily question names an asset, a horizon, a session and one of two targets.
 
 | Target | Definition | Why |
 | --- | --- | --- |
@@ -40,7 +40,32 @@ An arm is one way of answering, with a version. Change the version whenever its 
 
 `momentum` is a first challenger with no evidence behind it yet. The VIX describes the S&P 500, so its value for the other five ETFs is an open question that this log will answer.
 
-An analyst that reads filings or news would be another arm. It can abstain. Its `evidence` field lists the documents it used, and `cost_usd` records what the answer cost.
+An analyst that reads filings or news is another arm, as described below. It can abstain. Its `evidence` field lists the documents it used, and `cost_usd` records what the answer cost.
+
+## Earnings releases
+
+A separate log asks one question per release: **how will this company do over the next month, compared with the others that reported?**
+
+```sh
+export SEC_CONTACT="Your Name you@example.com" ANTHROPIC_API_KEY="..."
+uv run --frozen python -m archer.forecasts runs/earnings earnings
+uv run --frozen python -m archer.forecasts runs/earnings rank surprise@1 ai_checklist@SERIES
+```
+
+| Arm | Answer |
+| --- | --- |
+| `surprise` | How unusual the price reaction was. The rule from the [earnings study](studies/earnings-drift.md) |
+| `ai_checklist` | Average of the [reader's](decisions/0016-release-reader.md) twelve scores |
+| `ai_direct` | The reader's single overall answer |
+| `rule_and_ai` | Half the surprise, limited to three times its usual size, and half the checklist |
+
+The target is `rank`: only the order of the answers matters. The outcome is the return from the next open to the close 21 sessions later, minus SPY.
+
+- **Companies.** The first run fixes a list of 1,000 and saves it. The list does not change afterwards.
+- **Timing.** A release is answered after the two sessions around its filing, at the same moment as in the historical study. Live and historical code are the same.
+- **Failures.** The rule is recorded even if the AI fails. Failed answers can be filled in until the open. A release that cannot be read is an abstention.
+- **Score.** Companies are ranked within a quarter and among stocks with similar trading costs. The report shows the rank correlation, and what the top fifth earned over the group after costs. It counts only releases that both arms answered, and gives no range before six months of outcomes.
+- **Cases.** Every reading is saved with its answers and quotes. These are the cases a later version with memory could look up.
 
 ## How scoring works
 

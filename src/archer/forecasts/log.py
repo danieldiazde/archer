@@ -23,7 +23,9 @@ Key = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
 # variance: mean daily variance over the sessions after as_of, overnight gaps included.
 # return: log total return from the next open to the last close. A price jump before
 # that open could not have been captured, so it earns no credit.
-Target = Literal["variance", "return"]
+# rank: any number, where only the order matters. The outcome is the return from the
+# next open to the last close, minus SPY over the same time.
+Target = Literal["variance", "return", "rank"]
 
 
 class Question(_Contract):

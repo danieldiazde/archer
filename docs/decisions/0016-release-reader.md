@@ -1,6 +1,6 @@
 # 0016 · Start the AI reader as a checklist, without memory
 
-Accepted as a design · First model Claude Haiku 5.5, not connected · Budget not agreed · [Decision log](README.md)
+Accepted · Claude Haiku 5.5 · USD 5 a month · [Decision log](README.md)
 
 ## Context
 
@@ -25,7 +25,7 @@ These are mostly recent working papers, read in part. They guide the design and 
 - **Quotes.** Every score needs a passage copied from the release. If the passage is not there, the score is dropped and counted.
 - **Untrusted text.** Text hidden from people is removed and measured. A release that speaks to a model is refused. The reader has no tools and returns only scores, so the worst result is a wrong score.
 - **No old news.** A release from on or before the model's training date is refused.
-- **Money.** Every call is written down first at its highest estimated cost and counts toward a monthly limit. The same release is never paid for twice. A bad reply is retried once.
+- **Money.** Every call is written down first at its highest estimated cost and counts toward a limit of USD 5 per calendar month. Expect about USD 11–16 a year. Set the same limit at the provider, because a run that dies before saving cannot remember what it spent. The same release is never paid for twice. A bad reply is retried once.
 - **Fair comparisons.** Every answer carries a full [description of the model](../../src/archer/reader/models.py): provider, exact name, training date, settings and output limit. That description and a fingerprint of the questions, instructions and limits form one **series**. Any change starts a new one, except a price. A saved answer is never reused across series. An answer is refused if the provider reports a different model. A test fails if the questions or instructions change without a new version.
 
 ## Alternatives
@@ -38,4 +38,14 @@ These are mostly recent working papers, read in part. They guide the design and 
 
 Equal weights are crude. Weights may be learned later from recorded answers, as a new version. White text on a white background is not detected as hidden, though instructions in it are still refused. The way attachments are found has been tested on made-up listings and not yet on a real filing.
 
-Next, connect the reader and the simple rule to the forecast log, with a score based on ranking. Compare two series only on releases that both answered. Then the owner sets a monthly limit. A provider can still change a model behind the same name. A small set of releases read again each month would reveal that, and does not exist yet. Add memory only as a rival version, next to one given random cases.
+The first real season will be a trial of the machinery as much as of the idea. Add memory only as a rival version, next to one given random cases.
+
+**Checking the model.** The provider [states](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions) that a model name always means the same weights, and that updates get a new name. Its serving software can still change. So the check is small:
+
+| When | What |
+| --- | --- |
+| Every call | The provider must report the requested model |
+| Once, after the first ten releases | Read them five times each. This measures how much answers vary by themselves |
+| Once a quarter | Read the same ten again. Raise an alert if they moved more than that variation explains, with about a 0.2% chance of a false alarm |
+
+After a real change, raise `revision` in the model description. That starts a new series and a new baseline. A weekly check would cost little and add nothing, because results are judged by season. The model will not be retired before October 7, 2027. Choose its successor before the July season ends, and run both on the same releases for one season.

@@ -1,5 +1,4 @@
 import json
-import sqlite3
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
@@ -16,7 +15,7 @@ from archer.reader.earnings import (
     recipe,
     series,
 )
-from archer.reader.models import HAIKU
+from archer.reader.models import HAIKU, MONTHLY_USD
 from archer.reader.release import Release, clean
 
 NOW = datetime(2027, 1, 28, 22, tzinfo=UTC)
@@ -43,19 +42,25 @@ class Fake:
 
     def __init__(self, *replies, spec=SPEC):
         self.spec, self.replies, self.prompts = spec, list(replies), []
-        self.served = spec.name
+        self.served, self.finished = spec.name, True
 
     def __call__(self, system, user):
         self.prompts.append((system, user))
         item = self.replies.pop(0)
         if isinstance(item, BaseException):
             raise item
-        return Reply(text=item, model=self.served, tokens_in=1000, tokens_out=200)
+        return Reply(
+            text=item,
+            model=self.served,
+            finished=self.finished,
+            tokens_in=1000,
+            tokens_out=200,
+        )
 
 
 @pytest.fixture
 def calls(tmp_path):
-    return Calls(tmp_path / "calls.sqlite", monthly_usd=1.0, clock=lambda: NOW)
+    return Calls(tmp_path / "calls.jsonl", monthly_usd=1.0, clock=lambda: NOW)
 
 
 def test_reading_averages_supported_answers(calls):
@@ -159,19 +164,20 @@ def test_questions_cannot_change_without_a_new_version():
 def test_first_model_is_fully_described():
     assert HAIKU.name == "claude-haiku-5-5"
     assert HAIKU.trained_through == date(2026, 6, 30)
-    assert HAIKU.settings == {"effort": "medium"}
+    assert HAIKU.settings == {"effort": "medium", "api_version": "2026-10-21"}
+    assert MONTHLY_USD == 5.0, "Only the owner raises this."
 
 
 def test_limit_is_checked_before_the_call(tmp_path):
     worst = SPEC.worst(SYSTEM + BODY)
     now = [NOW]
-    calls = Calls(tmp_path / "c.sqlite", monthly_usd=worst / 2, clock=lambda: now[0])
+    calls = Calls(tmp_path / "c.jsonl", monthly_usd=worst / 2, clock=lambda: now[0])
     model = Fake(reply())
     with pytest.raises(BudgetReached):
         read(RELEASE, NOW, model, calls)
     assert model.prompts == [] and calls.spent() == 0
     # Spending resets with the calendar month.
-    calls = Calls(tmp_path / "d.sqlite", monthly_usd=worst * 1.05, clock=lambda: now[0])
+    calls = Calls(tmp_path / "d.jsonl", monthly_usd=worst * 1.05, clock=lambda: now[0])
     read(RELEASE, NOW, Fake(reply()), calls)
     other = Release(text=BODY + "More.", hidden=0, orders=False)
     calls.monthly_usd = worst
@@ -192,9 +198,7 @@ def test_crash_during_a_call_counts_as_spent(calls):
 def test_failed_connection_is_recorded(calls):
     model = Fake(TimeoutError("slow"), reply())
     assert read(RELEASE, NOW, model, calls).cost_usd > 0.015
-    with sqlite3.connect(calls.path) as db:
-        found = db.execute("SELECT problem FROM calls ORDER BY id").fetchall()
-    assert found == [("TimeoutError: slow",), (None,)]
+    assert [r["problem"] for r in calls.rows] == ["TimeoutError: slow", None]
 
 
 def test_reader_refuses_what_the_model_may_remember(calls):

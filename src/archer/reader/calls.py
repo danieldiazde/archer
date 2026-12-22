@@ -2,9 +2,9 @@
 
 import hashlib
 import json
-import sqlite3
+import os
+import threading
 from collections.abc import Callable
-from contextlib import closing
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Protocol
@@ -27,6 +27,8 @@ class ModelSpec(_Contract):
     trained_through: date
     # Anything else sent to the provider, such as thinking effort or temperature.
     settings: dict[Identifier, str | int | float]
+    # Raise this if a check shows that the same model now answers differently.
+    revision: int = Field(default=1, ge=1)
     input_usd: float = Field(gt=0)
     output_usd: float = Field(gt=0)
     max_output: int = Field(default=3000, gt=0)
@@ -50,6 +52,8 @@ class Reply(_Contract):
     text: str
     # The model that the provider says it used. It must be the one requested.
     model: Identifier
+    # False if the answer was cut off or refused.
+    finished: bool
     tokens_in: int = Field(ge=0)
     tokens_out: int = Field(ge=0)
 
@@ -64,10 +68,15 @@ class BudgetReached(ValueError):
     pass
 
 
+class NotCharged(Exception):
+    """The provider turned the call away. It costs nothing and can be tried later."""
+
+
 class Calls:
     """Every call is written down before it is made, at its highest possible cost.
 
-    A crash in the middle therefore counts as spent.
+    A crash in the middle therefore counts as spent. The file only grows, so it can be
+    kept in version control. One process may write to it, from several threads.
     """
 
     def __init__(
@@ -77,68 +86,94 @@ class Calls:
         monthly_usd: float,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        path.parent.mkdir(parents=True, exist_ok=True)
         self.path, self.monthly_usd, self.clock = path, monthly_usd, clock
-        with closing(sqlite3.connect(path)) as db, db:
-            db.execute(
-                "CREATE TABLE IF NOT EXISTS calls (id INTEGER PRIMARY KEY, "
-                "key TEXT NOT NULL, at TEXT NOT NULL, model TEXT NOT NULL, "
-                "usd REAL NOT NULL, reply TEXT, problem TEXT)"
-            )
+        self.lock = threading.Lock()
+        self.rows: list[dict] = []
+        if path.is_file():
+            for line in path.read_text(encoding="utf8").splitlines():
+                row = json.loads(line)
+                if "key" in row:
+                    self.rows.append(row)
+                else:
+                    self.rows[row["call"]] |= row
+
+    def _write(self, row: dict) -> None:
+        with self.path.open("a", encoding="utf8") as out:
+            out.write(json.dumps(row) + "\n")
+            out.flush()
+            os.fsync(out.fileno())
 
     def spent(self) -> float:
         """Dollars used in the current calendar month, in UTC."""
-        with closing(sqlite3.connect(self.path)) as db:
-            return self._spent(db, self.clock())
+        month = self.clock().astimezone(UTC).strftime("%Y-%m")
+        return sum(r["usd"] for r in self.rows if r["at"].startswith(month))
 
-    @staticmethod
-    def _spent(db: sqlite3.Connection, now: datetime) -> float:
-        month = now.astimezone(UTC).strftime("%Y-%m")
-        found = db.execute(
-            "SELECT COALESCE(SUM(usd), 0) FROM calls WHERE substr(at, 1, 7) = ?",
-            (month,),
-        )
-        return float(found.fetchone()[0])
+    def _start(self, key: str, spec: ModelSpec, prompt: str) -> str | int:
+        """Return a saved reply, or the number of a newly reserved call."""
+        with self.lock:
+            earlier = [r for r in self.rows if r["key"] == key]
+            for row in earlier:
+                if row.get("reply") is not None and row["problem"] is None:
+                    return row["reply"]
+            tried = [r for r in earlier if r["usd"] > 0]
+            if len(tried) >= ATTEMPTS:
+                problem = tried[-1].get("problem") or "interrupted"
+                raise ValueError(f"No usable reply: {problem}")
+            worst = spec.worst(prompt)
+            if self.spent() + worst > self.monthly_usd:
+                raise BudgetReached("The monthly limit would be exceeded.")
+            row = {
+                "call": len(self.rows),
+                "key": key,
+                "at": self.clock().astimezone(UTC).isoformat(),
+                "model": spec.identity(),
+                "usd": worst,
+            }
+            self._write(row)
+            self.rows.append(row)
+            return row["call"]
+
+    def _finish(self, call: int, usd: float, reply: str | None, problem: str | None):
+        with self.lock:
+            row = {"call": call, "usd": usd, "reply": reply, "problem": problem}
+            self._write(row)
+            self.rows[call] |= row
 
     def ask(
-        self, model: Model, system: str, user: str, check: Callable[[str], object]
+        self,
+        model: Model,
+        system: str,
+        user: str,
+        check: Callable[[str], object],
+        occasion: str = "",
     ) -> tuple[str, float]:
-        """Return a reply that passes the check, and what this request cost now."""
+        """Return a reply that passes the check, and what this request cost now.
+
+        Name an occasion to ask the same thing again on purpose.
+        """
         spec = model.spec
-        prompt = "\0".join((spec.identity(), system, user))
+        prompt = "\0".join((spec.identity(), system, user, occasion))
         key = hashlib.sha256(prompt.encode()).hexdigest()
         paid = 0.0
         while True:
-            with closing(sqlite3.connect(self.path)) as db, db:
-                db.execute("BEGIN IMMEDIATE")
-                rows = db.execute(
-                    "SELECT reply, problem FROM calls WHERE key = ? ORDER BY id", (key,)
-                ).fetchall()
-                for reply, problem in rows:
-                    if reply is not None and problem is None:
-                        return reply, paid
-                if len(rows) >= ATTEMPTS:
-                    raise ValueError(f"No usable reply: {rows[-1][1] or 'interrupted'}")
-                now = self.clock()
-                worst = spec.worst(system + user)
-                if self._spent(db, now) + worst > self.monthly_usd:
-                    raise BudgetReached("The monthly limit would be exceeded.")
-                row = db.execute(
-                    "INSERT INTO calls(key, at, model, usd) VALUES(?,?,?,?)",
-                    (key, now.astimezone(UTC).isoformat(), spec.identity(), worst),
-                ).lastrowid
-            answer, problem, usd = None, None, worst
+            started = self._start(key, spec, system + user)
+            if isinstance(started, str):
+                return started, paid
+            text, problem, usd = None, None, spec.worst(system + user)
             try:
                 answer = model(system, user)
+                text = answer.text
                 usd = spec.cost(answer.tokens_in, answer.tokens_out)
                 if answer.model != spec.name:
                     raise ValueError(f"Another model answered: {answer.model}")
-                check(answer.text)
+                if not answer.finished:
+                    raise ValueError("The answer was cut off or refused.")
+                check(text)
+            except NotCharged as exc:
+                self._finish(started, 0.0, None, str(exc)[:300])
+                raise
             except Exception as exc:
-                problem = f"{type(exc).__name__}: {exc}"[:500]
-            with closing(sqlite3.connect(self.path)) as db, db:
-                db.execute(
-                    "UPDATE calls SET usd = ?, reply = ?, problem = ? WHERE id = ?",
-                    (usd, answer.text if answer else None, problem, row),
-                )
+                problem = f"{type(exc).__name__}: {exc}"[:300]
+            self._finish(started, usd, text, problem)
             paid += usd

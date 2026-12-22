@@ -5,6 +5,7 @@ The model fills in a checklist. It never names a trade, a size or a price.
 
 import hashlib
 import json
+import re
 from datetime import datetime
 
 from pydantic import Field, model_validator
@@ -94,7 +95,8 @@ def series(spec: ModelSpec) -> str:
 
 
 def parse(raw: str) -> dict[str, Answer]:
-    found = load_object(raw)
+    # Some models wrap JSON in a code block.
+    found = load_object(re.sub(r"^\s*```(json)?\s*|\s*```\s*$", "", raw))
     expected = {*QUESTIONS, OVERALL}
     if set(found) != expected:
         raise ValueError(f"Wrong questions: {sorted(expected ^ set(found))}")
@@ -121,7 +123,13 @@ def supported(answer: Answer, text: str) -> bool:
     return len(quote) >= 10 and quote in _plain(text)
 
 
-def read(release: Release, published: datetime, model: Model, calls: Calls) -> Reading:
+def read(
+    release: Release,
+    published: datetime,
+    model: Model,
+    calls: Calls,
+    occasion: str = "",
+) -> Reading:
     """Raise ValueError when there is no answer worth recording. Say why."""
     if published.date() <= model.spec.trained_through:
         raise ValueError("The model may already know what happened next.")
@@ -132,7 +140,7 @@ def read(release: Release, published: datetime, model: Model, calls: Calls) -> R
         raise ValueError("The release is too short.")
     # The release must not be able to close its own frame.
     framed = f"<release>\n{text.replace('</release', '')}\n</release>"
-    raw, cost = calls.ask(model, SYSTEM, framed, parse)
+    raw, cost = calls.ask(model, SYSTEM, framed, parse, occasion)
     answers = parse(raw)
     given = {key: a for key, a in answers.items() if a.score is not None}
     unsupported = tuple(k for k, a in given.items() if not supported(a, text))

@@ -62,12 +62,15 @@ class Edgar:
             found.setdefault(row["cik_str"], row)
         return list(found.values())
 
-    def filings(self, cik: int, ticker: str, form: str = "8-K") -> Iterator[Filing]:
-        """Every filing of one form, including the archived pages of a long history."""
+    def filings(
+        self, cik: int, ticker: str, form: str = "8-K", *, archive: bool = True
+    ) -> Iterator[Filing]:
+        """Every filing of one form. The first page holds at least the last year."""
         base = "https://data.sec.gov/submissions/"
         page = self._get(f"{base}CIK{cik:010d}.json").json()["filings"]
         tables = [page["recent"]]
-        tables += [self._get(base + f["name"]).json() for f in page["files"]]
+        if archive:
+            tables += [self._get(base + f["name"]).json() for f in page["files"]]
         for table in tables:
             for i, kind in enumerate(table["form"]):
                 if kind != form or not table["primaryDocument"][i]:
