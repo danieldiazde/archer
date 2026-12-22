@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
 
+env:
+  # Otherwise .python-version wins over the installed interpreter.
+  UV_PYTHON: "3.12"
+
 jobs:
   quality:
     runs-on: ubuntu-latest

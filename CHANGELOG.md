@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- CI now runs on Python 3.12 as documented. It previously installed 3.12 and used 3.14.
 - The core paper series logs small vendor price revisions and holds material ones for explicit review. It previously stopped on any difference ([decision 0010](docs/decisions/0010-revisions.md)).
 - Expanded the [working instructions](AGENTS.md) with task-specific sources, operating modes, failure handling and repository health rules for comments, dead code and merged branches.
 - Consolidated ingestion and forecast loading and clarified operating boundaries ([#9](https://github.com/danieldiazde/archer/pull/9)).

@@ -24,6 +24,10 @@ concurrency:
   group: verification-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Otherwise .python-version wins over the installed interpreter.
+  UV_PYTHON: "3.12"
+
 jobs:
   planted-bugs:
     runs-on: ubuntu-latest
