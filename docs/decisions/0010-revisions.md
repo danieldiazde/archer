@@ -1,6 +1,6 @@
 # 0010 · Log small vendor revisions and review material ones
 
-Proposed · [Decision log](README.md)
+Accepted · [Decision log](README.md)
 
 ## Context
 
