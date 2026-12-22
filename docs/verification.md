@@ -48,4 +48,4 @@ The author of a change should not be its only reviewer. Ask a separate reviewer 
 - The planted list contains bugs we already know about, so a perfect score is expected. It protects against losing coverage and does not estimate how many unknown bugs would be caught.
 - On December 21, 2026, two batches of random small edits to eight modules gave a rough outside check. The first caught 27 of 30 and led to three new tests. A second, different batch caught 26 of 29 usable edits. The three misses were two input limits and one rounding tie. These were small samples of simple edits.
 - A wrong goal passes every check. Neither a passing suite nor a profitable result shows that a strategy is sound.
-- Live data, scheduling and alerts are not covered. No scheduled paper run exists yet.
+- Live data and alerts are not covered. The scheduled forecast log has its own tests in its [private repository](decisions/0014-forecast-host.md). No scheduled paper-book run exists.

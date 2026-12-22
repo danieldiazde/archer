@@ -38,7 +38,7 @@ Choose the mode from the requested action. A task can span modes when its scope 
 | Operations | Inspect receipts, freshness and pending decisions. | Treat collection, `forward` and the forecast log as writes. Only run them for an authorized source or book after checking the root, session and last committed state. Keep one writer. |
 | Live trading | Disabled. | Never submit brokerage orders or handle trading keys. |
 
-Keep credentials, holdings, employer material, licensed feeds and private run state out of Git and public reports. New spending, hosting, scheduling, risk policy changes and promotion require an explicit owner decision.
+Keep credentials, holdings, employer material and licensed feeds out of Git and public reports. Private run state stays out of this public repository. The scheduled forecast log lives in the private `archer-runs` repository ([decision 0014](docs/decisions/0014-forecast-host.md)). New spending, hosting, scheduling, risk policy changes and promotion require an explicit owner decision.
 
 ## Protect the evidence
 

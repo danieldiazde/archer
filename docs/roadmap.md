@@ -39,7 +39,7 @@ The first checkpoint records five USD 1,000 simulated books at the December 21 c
 | Step | Done when |
 | --- | --- |
 | 1. [Forecast log](forecast-log.md) and scorer | Built. Needs a first run on live data |
-| 2. Daily schedule with backup and an alert | Three sessions in a row without help. Needs the owner's choice of host |
+| 2. Daily schedule with backup and an alert | Built in a [private repository](decisions/0014-forecast-host.md). Done after three sessions in a row without help. The outside monitor is not connected |
 | 3. More assets, starting with liquid stocks | A checked list with a written survivorship limitation |
 | 4. Event forecasts, rule first and AI second | Both answer the same dated events and are scored on the same days |
 | 5. One allocator with portfolio limits | Forecasts from promoted arms become capped paper positions |
@@ -54,7 +54,7 @@ Freeze the changing-universe screener, the synthetic research benchmark and the 
 - Freeze capital, eligible dates, risk tolerance, costs, minimum improvement, review date and failure rules. The [registry](experiments.md) varies one supported rule or interval per comparison. Extend and test it if a new control needs sizing parameters. No new plan has been registered for this question.
 - Report all attempts, achieved risk and uncertainty. Keep the incumbent if risk differs materially or evidence is inconclusive. The original 2017–2025 window is development history. Excluding 2026 returns from that study does not certify an untouched holdout.
 
-**Parallel operational priority.** Choose a persistent host and an independent health check before relying on daily continuity. [Vendor revisions](decisions/0010-revisions.md) no longer end a series by default. Missed sessions still do. Demonstrate idempotent retries, restore from backup, a missed-session stop and one alert plus recovery per incident. [Deployment notes](operations.md) describe a proposal. There is no scheduled runner or notification delivery.
+**Paper books.** They have no scheduled runner. Choose a persistent host and an independent health check before relying on their daily continuity. [Vendor revisions](decisions/0010-revisions.md) no longer end a series by default. Missed sessions still do. Demonstrate idempotent retries, restore from backup, a missed-session stop and one alert plus recovery per incident. [Deployment notes](operations.md) describe a proposal.
 
 ## Capability map
 
