@@ -53,6 +53,7 @@ The first checkpoint records five USD 1,000 simulated books at the December 21 c
 | [Forecasts](forecast.md) | Frozen volatility study, scheduled HAR refits and reusable parameters. | Test guarded sizing against a trailing estimate. Core allocations currently use their own inputs. |
 | [Paper accounting](architecture.md) | Single-asset reviews, basket settlement and on-demand core books. [Peso accounting](capital.md) supports alternatives and expenses. | Broker-specific fills, funding flows, calibrated costs, live risk controls and independent reconciliation. |
 | [Research](experiments.md) | Registered paired historical comparisons and a [synthetic search benchmark](research-benchmark.md). | Prospective component evaluation, independent confirmation and version-transfer studies. |
+| [Verification](verification.md) | Generated accounting cases, an independent settlement calculation and planted bugs, weekly and on money-code changes. | Live data, scheduling and alerts. No independent reviewer runs automatically. |
 | [Inspection](operations.md) | Local HTML for recorded basket studies and feed status. | Live decision tracing, alerts and owner approval are future work. |
 | Intelligence | Typed policies and deterministic controls can support future experiments. | No running LLM trader, news pipeline, trading memory, learned allocator or automatic promotion. |
 

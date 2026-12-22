@@ -15,9 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [Registered comparisons](docs/experiments.md) with local research history, cost scenarios and a separate [synthetic research benchmark](docs/research-benchmark.md).
 - [Core ETF study](docs/core.md) and on-demand prospective decisions for five paper portfolios.
 - [Project vision](docs/vision.md), [current handoff](docs/roadmap.md), [research protocol](docs/research-principles.md), [decision records](docs/decisions/README.md) and contribution checks.
+- [Verification checks](docs/verification.md) that compare settlement with a second calculation on generated portfolios and confirm that tests catch planted bugs, weekly and when money code changes.
 
 ### Changed
 
+- Archer now requires Python 3.14. CI takes its version from `.python-version`, which already selected 3.14 locally. The frozen [v0.2-forecast](https://github.com/danieldiazde/archer/tree/v0.2-forecast) study keeps its original environment.
 - The core paper series logs small vendor price revisions and holds material ones for explicit review. It previously stopped on any difference ([decision 0010](docs/decisions/0010-revisions.md)).
 - Expanded the [working instructions](AGENTS.md) with task-specific sources, operating modes, failure handling and repository health rules for comments, dead code and merged branches.
 - Consolidated ingestion and forecast loading and clarified operating boundaries ([#9](https://github.com/danieldiazde/archer/pull/9)).

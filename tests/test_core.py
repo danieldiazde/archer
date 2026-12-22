@@ -1,3 +1,4 @@
+import csv
 import hashlib
 import json
 import sqlite3
@@ -258,6 +259,139 @@ def test_record_written_before_revision_logging_can_continue(tmp_path, monkeypat
     assert core.forward(tmp_path, clock=lambda: at(3))["step"] == 1
 
 
+def test_decision_at_the_opening_bell_is_too_late(tmp_path, monkeypatch):
+    before, bell = at(2), datetime(2025, 1, 3, 14, 30, tzinfo=UTC)
+    calls = []
+
+    def download(symbols, sessions):
+        calls.append(sessions)
+        return feed(symbols, sessions)
+
+    monkeypatch.setattr(investable, "download", download)
+    with pytest.raises(ValueError, match="Next open has passed"):
+        core.forward(tmp_path, clock=lambda: bell)
+    assert calls == []
+    # The download can also outlast the window.
+    tick = iter((before, bell))
+    with pytest.raises(ValueError, match="missed next open"):
+        core.forward(tmp_path, clock=lambda: next(tick))
+    assert len(calls) == 1
+    assert core.forward(tmp_path, clock=lambda: before)["step"] == 0
+
+
+def test_each_book_reviews_on_its_published_schedule():
+    sessions = completed_sessions(at(2).date() - timedelta(days=400), at(2))[-253:]
+    sessions += tuple(advance(at(2).date(), n) for n in range(1, 24))
+    market = feed(("A", "B", "C", "D", "E", "F"), sessions)
+    bars = [b for symbol, frame in market.items() for b in to_bars(symbol, frame)]
+    panel = _panel(bars, False)
+    reviewed = {key: [] for key in core._BOOKS}
+    state = None
+    for i in range(252, len(sessions)):
+        state = core._mark(
+            [bar for row in panel[i - 252 : i + 1] for bar in row], state, sessions[i]
+        )
+        for key, order in state["orders"].items():
+            if "weights" in order:
+                reviewed[key].append(state["step"])
+    # Intervals from docs/core.md, written out rather than read from the runner.
+    assert reviewed == {
+        "buy_hold": [0],
+        "equal": [0, 21],
+        "trend": [0, 21],
+        "trend_5": [0, 5, 10, 15, 20],
+        "trend_1": list(range(24)),
+    }
+
+
+@pytest.mark.parametrize(
+    ("percent", "held"), [(0.05, False), (0.099, False), (0.101, True), (0.15, True)]
+)
+def test_price_review_starts_at_a_tenth_of_a_percent(
+    tmp_path, monkeypatch, percent, held
+):
+    monkeypatch.setattr(investable, "download", feed)
+    first = core.forward(tmp_path, clock=lambda: at(2))
+    close = first["panel"][-1][-1]["close"]
+    assert first["panel"][-1][-1]["asset"] == "SPY"
+    monkeypatch.setattr(
+        investable, "download", changed(-2, "Close", close * percent / 100)
+    )
+    if held:
+        with pytest.raises(ReviewRequired):
+            core.forward(tmp_path, clock=lambda: at(3))
+    else:
+        assert len(core.forward(tmp_path, clock=lambda: at(3))["revisions"]) == 2
+
+
+def test_even_a_tiny_distribution_change_needs_review(tmp_path, monkeypatch):
+    monkeypatch.setattr(investable, "download", feed)
+    core.forward(tmp_path, clock=lambda: at(2))
+    # About 0.02% of the price, well inside the limit for ordinary prices.
+    monkeypatch.setattr(investable, "download", changed(-2, "Dividends", 0.02))
+    with pytest.raises(ReviewRequired, match="dividend"):
+        core.forward(tmp_path, clock=lambda: at(3))
+
+
+def test_late_distribution_uses_shares_held_before_a_rebalance(tmp_path, monkeypatch):
+    monkeypatch.setattr(investable, "download", feed)
+    core.forward(tmp_path, clock=lambda: at(2))
+    third = core.forward(tmp_path, clock=lambda: at(3))
+    sixth = core.forward(tmp_path, clock=lambda: at(6))
+    late = changed(-2, "Dividends", 0.5, symbol=1)
+    monkeypatch.setattr(investable, "download", late)
+    with pytest.raises(ReviewRequired) as stop:
+        core.forward(tmp_path, clock=lambda: at(7))
+    record = core.forward(tmp_path, clock=lambda: at(7), accept=stop.value.token)
+    asset = record["revisions"][0]["asset"]
+
+    def shares(state):
+        holdings = state["books"]["trend_1"]["holdings"]
+        return next(h["shares"] for h in holdings if h["asset"] == asset)
+
+    # The daily book traded on January 6, so the two dates give different answers.
+    assert shares(third) != pytest.approx(shares(sixth), rel=1e-6)
+    assert record["late_distributions_usd"]["trend_1"] == pytest.approx(
+        0.5 * shares(third), rel=1e-9
+    )
+
+
+def test_withdrawn_distribution_cannot_overdraw_a_book():
+    sessions = completed_sessions(at(2).date() - timedelta(days=400), at(2))[-253:]
+    sessions += tuple(advance(at(2).date(), n) for n in range(1, 4))
+    symbols = ("A", "B", "C", "D", "E", "F")
+    paid, withdrawn = feed(symbols, sessions), feed(symbols, sessions)
+    for symbol in symbols:
+        for market in (paid, withdrawn):
+            # Every asset rises, so the daily book is fully invested.
+            for column in ("Open", "Close"):
+                market[symbol][column] = [100 + 0.1 * i for i in range(len(sessions))]
+    paid["A"].iloc[-2, 6] = 5.0
+
+    def rows(market):
+        return _panel(
+            [b for s, frame in market.items() for b in to_bars(s, frame)], False
+        )
+
+    state, states = None, {}
+    for i in range(252, 255):
+        bars = [bar for row in rows(paid)[i - 252 : i + 1] for bar in row]
+        state = core._mark(bars, state, sessions[i])
+        states[sessions[i]] = state
+    assert state["books"]["trend_1"]["cash"] == pytest.approx(0, abs=1e-6)
+    bars = [bar for row in rows(withdrawn)[3:256] for bar in row]
+    with pytest.raises(ReviewRequired) as stop:
+        core._mark(bars, state, sessions[255])
+    with pytest.raises(ValueError, match="trend_1 cannot repay"):
+        core._mark(
+            bars,
+            state,
+            sessions[255],
+            accept=stop.value.token,
+            books_before=lambda day: states[sessions[sessions.index(day) - 1]]["books"],
+        )
+
+
 def test_study_registers_same_panel_before_run(tmp_path, monkeypatch):
     monkeypatch.setattr(investable, "download", feed)
     keys = core.register_study(tmp_path, datetime(2026, 1, 6, 22, tzinfo=UTC))
@@ -271,6 +405,10 @@ def test_study_registers_same_panel_before_run(tmp_path, monkeypatch):
     assert len({t["panel_sha256"] for t in trials}) == 1
     assert [t["plan"]["candidate"]["interval"] for t in trials] == [21, 5, 1]
     assert all(t["plan"]["last_mark"] == "2025-12-31" for t in trials)
+    with sqlite3.connect(tmp_path / "experiments.sqlite") as db:
+        raw = db.execute("SELECT raw FROM panels").fetchone()[0]
+    sessions = {row["session"] for row in csv.DictReader(raw.decode().splitlines())}
+    assert (min(sessions), max(sessions)) == ("2015-01-02", "2025-12-31")
 
 
 def test_forward_matches_historical_ledger_over_two_rebalances(tmp_path):
