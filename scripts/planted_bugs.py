@@ -322,13 +322,25 @@ BUGS = (
     Bug(
         "crashed-call-looks-free",
         "reader/calls.py",
-        "(key, now.astimezone(UTC).isoformat(), spec.name, worst),",
-        "(key, now.astimezone(UTC).isoformat(), spec.name, 0.0),",
+        "(key, now.astimezone(UTC).isoformat(), spec.identity(), worst),",
+        "(key, now.astimezone(UTC).isoformat(), spec.identity(), 0.0),",
     ),
     Bug(
         "same-release-paid-twice",
         "reader/calls.py",
         "if reply is not None and problem is None:",
+        "if False:",
+    ),
+    Bug(
+        "changed-setting-reuses-old-answer",
+        "reader/calls.py",
+        '"\\0".join((spec.identity(), system, user))',
+        '"\\0".join((spec.name, system, user))',
+    ),
+    Bug(
+        "another-model-answers-unnoticed",
+        "reader/calls.py",
+        "if answer.model != spec.name:",
         "if False:",
     ),
     Bug(

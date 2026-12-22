@@ -7,12 +7,26 @@ import pytest
 from archer.events import edgar as sec
 from archer.events.edgar import Edgar, Filing
 from archer.reader.calls import BudgetReached, Calls, ModelSpec, Reply
-from archer.reader.earnings import OVERALL, QUESTIONS, SYSTEM, read
+from archer.reader.earnings import (
+    OVERALL,
+    QUESTIONS,
+    SYSTEM,
+    VERSION,
+    read,
+    recipe,
+    series,
+)
+from archer.reader.models import HAIKU
 from archer.reader.release import Release, clean
 
 NOW = datetime(2027, 1, 28, 22, tzinfo=UTC)
 SPEC = ModelSpec(
-    name="fake-1", trained_through=date(2026, 6, 30), input_usd=1.0, output_usd=5.0
+    provider="fake",
+    name="fake-1",
+    trained_through=date(2026, 6, 30),
+    settings={"effort": "low"},
+    input_usd=1.0,
+    output_usd=5.0,
 )
 BODY = "Revenue grew 12% to $410 million. We raised our outlook for the year.\n" * 10
 RELEASE = Release(text=BODY, hidden=0, orders=False)
@@ -29,13 +43,14 @@ class Fake:
 
     def __init__(self, *replies, spec=SPEC):
         self.spec, self.replies, self.prompts = spec, list(replies), []
+        self.served = spec.name
 
     def __call__(self, system, user):
         self.prompts.append((system, user))
         item = self.replies.pop(0)
         if isinstance(item, BaseException):
             raise item
-        return Reply(text=item, tokens_in=1000, tokens_out=200)
+        return Reply(text=item, model=self.served, tokens_in=1000, tokens_out=200)
 
 
 @pytest.fixture
@@ -52,7 +67,7 @@ def test_reading_averages_supported_answers(calls):
     assert got.direct == -0.5
     assert got.unsupported == ()
     assert got.cost_usd == pytest.approx(0.002) == calls.spent()
-    assert got.model == "fake-1"
+    assert got.model == SPEC and got.series == series(SPEC)
 
 
 def test_invented_quotes_do_not_count(calls):
@@ -100,9 +115,51 @@ def test_same_release_is_paid_once(calls):
     again = read(RELEASE, NOW, Fake(), calls)
     assert again.answers == first.answers
     assert again.cost_usd == 0
-    # Another model version is another reader.
-    newer = SPEC.model_copy(update={"name": "fake-2"})
-    assert read(RELEASE, NOW, Fake(reply(), spec=newer), calls).cost_usd > 0
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"name": "fake-2"},
+        {"provider": "other"},
+        {"settings": {"effort": "high"}},
+        {"max_output": 4000},
+        {"trained_through": date(2026, 7, 31)},
+    ],
+)
+def test_any_changed_setting_is_a_new_experiment(calls, change):
+    first = read(RELEASE, NOW, Fake(reply()), calls)
+    changed = SPEC.model_copy(update=change)
+    second = read(RELEASE, NOW, Fake(reply(overall=NONE), spec=changed), calls)
+    assert second.series != first.series
+    assert second.cost_usd > 0 and second.direct is None
+
+
+def test_price_change_continues_the_series(calls):
+    first = read(RELEASE, NOW, Fake(reply()), calls)
+    cheaper = SPEC.model_copy(update={"input_usd": 0.5})
+    again = read(RELEASE, NOW, Fake(spec=cheaper), calls)
+    assert again.series == first.series and again.cost_usd == 0
+
+
+def test_substituted_model_is_refused(calls):
+    model = Fake(reply(), reply())
+    model.served = "fake-1-turbo"
+    with pytest.raises(ValueError, match="Another model answered"):
+        read(RELEASE, NOW, model, calls)
+
+
+def test_questions_cannot_change_without_a_new_version():
+    # If this fails, raise VERSION and add a line. Never edit an existing line.
+    assert {"1": "95a521f30c3568c1e17f340c36f051378390619a0b95967c12a4dbf43209dcdf"}[
+        VERSION
+    ] == recipe()
+
+
+def test_first_model_is_fully_described():
+    assert HAIKU.name == "claude-haiku-5-5"
+    assert HAIKU.trained_through == date(2026, 6, 30)
+    assert HAIKU.settings == {"effort": "medium"}
 
 
 def test_limit_is_checked_before_the_call(tmp_path):

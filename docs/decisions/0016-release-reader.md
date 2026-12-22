@@ -1,6 +1,6 @@
 # 0016 · Start the AI reader as a checklist, without memory
 
-Accepted as a design · No model or budget chosen · [Decision log](README.md)
+Accepted as a design · First model Claude Haiku 5.5, not connected · Budget not agreed · [Decision log](README.md)
 
 ## Context
 
@@ -26,7 +26,7 @@ These are mostly recent working papers, read in part. They guide the design and 
 - **Untrusted text.** Text hidden from people is removed and measured. A release that speaks to a model is refused. The reader has no tools and returns only scores, so the worst result is a wrong score.
 - **No old news.** A release from on or before the model's training date is refused.
 - **Money.** Every call is written down first at its highest estimated cost and counts toward a monthly limit. The same release is never paid for twice. A bad reply is retried once.
-- **Versions.** Any change to the questions, instructions, scoring or model starts a new series.
+- **Fair comparisons.** Every answer carries a full [description of the model](../../src/archer/reader/models.py): provider, exact name, training date, settings and output limit. That description and a fingerprint of the questions, instructions and limits form one **series**. Any change starts a new one, except a price. A saved answer is never reused across series. An answer is refused if the provider reports a different model. A test fails if the questions or instructions change without a new version.
 
 ## Alternatives
 
@@ -38,4 +38,4 @@ These are mostly recent working papers, read in part. They guide the design and 
 
 Equal weights are crude. Weights may be learned later from recorded answers, as a new version. White text on a white background is not detected as hidden, though instructions in it are still refused. The way attachments are found has been tested on made-up listings and not yet on a real filing.
 
-Next, connect the reader and the simple rule to the forecast log, with a score based on ranking. Then the owner chooses a model and a monthly limit. Add memory only as a rival version, next to one given random cases.
+Next, connect the reader and the simple rule to the forecast log, with a score based on ranking. Compare two series only on releases that both answered. Then the owner sets a monthly limit. A provider can still change a model behind the same name. A small set of releases read again each month would reveal that, and does not exist yet. Add memory only as a rival version, next to one given random cases.

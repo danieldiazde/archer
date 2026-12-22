@@ -19,6 +19,6 @@ These records reconstruct material choices through [#13](https://github.com/dani
 | [0013 · Risk baseline](0013-risk-baseline.md) | Baseline accepted, replacement rule proposed |
 | [0014 · Host for the daily forecasts](0014-forecast-host.md) | Accepted |
 | [0015 · Stopping rule and main study](0015-stopping-rule.md) | Accepted |
-| [0016 · First AI reader](0016-release-reader.md) | Accepted as a design, no model chosen |
+| [0016 · First AI reader](0016-release-reader.md) | Accepted as a design, no model connected |
 
 Create a numbered record for a consequential choice that a future contributor might reasonably reverse. Include status, context, alternatives, decision, trade-offs, supporting evidence and the condition for reconsideration. Mark a proposal as proposed until accepted. If a decision changes, link the replacement from the original and mark it superseded. Preserve the reasoning. Use the registry for trial-specific receipts and the change log for delivered behavior.

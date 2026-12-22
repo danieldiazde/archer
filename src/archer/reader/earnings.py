@@ -3,6 +3,7 @@
 The model fills in a checklist. It never names a trade, a size or a price.
 """
 
+import hashlib
 import json
 from datetime import datetime
 
@@ -10,7 +11,7 @@ from pydantic import Field, model_validator
 
 from ..journal import load_object
 from ..strategy import Identifier, _Contract
-from .calls import Calls, Model
+from .calls import Calls, Model, ModelSpec
 from .release import Release
 
 VERSION = "1"
@@ -70,7 +71,8 @@ class Reading(_Contract):
     """What one version of the reader said about one release."""
 
     version: Identifier
-    model: Identifier
+    series: Identifier
+    model: ModelSpec
     answers: dict[str, Answer]
     unsupported: tuple[str, ...]
     checklist: float | None
@@ -78,6 +80,17 @@ class Reading(_Contract):
     cut: bool
     hidden: int
     cost_usd: float
+
+
+def recipe() -> str:
+    """Fingerprint of the questions, instructions and scoring limits."""
+    parts = [VERSION, SYSTEM, ENOUGH, MAX_CHARACTERS]
+    return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
+
+
+def series(spec: ModelSpec) -> str:
+    """One name for one experiment. Never pool answers from different series."""
+    return hashlib.sha256((recipe() + spec.identity()).encode()).hexdigest()[:16]
 
 
 def parse(raw: str) -> dict[str, Answer]:
@@ -127,7 +140,8 @@ def read(release: Release, published: datetime, model: Model, calls: Calls) -> R
     direct = kept.pop(OVERALL, None)
     return Reading(
         version=VERSION,
-        model=model.spec.name,
+        series=series(model.spec),
+        model=model.spec,
         answers=answers,
         unsupported=unsupported,
         checklist=sum(kept.values()) / len(kept) if len(kept) >= ENOUGH else None,

@@ -1,6 +1,7 @@
 """Pay for each model call at most once, and never beyond a monthly limit."""
 
 import hashlib
+import json
 import sqlite3
 from collections.abc import Callable
 from contextlib import closing
@@ -16,13 +17,26 @@ ATTEMPTS = 2
 
 
 class ModelSpec(_Contract):
-    """One exact model version. Prices are dollars per million tokens."""
+    """Everything about a model that can change its answers, and what it costs.
 
+    Prices are dollars per million tokens.
+    """
+
+    provider: Identifier
     name: Identifier
     trained_through: date
+    # Anything else sent to the provider, such as thinking effort or temperature.
+    settings: dict[Identifier, str | int | float]
     input_usd: float = Field(gt=0)
     output_usd: float = Field(gt=0)
     max_output: int = Field(default=3000, gt=0)
+
+    def identity(self) -> str:
+        """Two calls are comparable only if this is equal. Prices do not matter."""
+        return json.dumps(
+            self.model_dump(mode="json", exclude={"input_usd", "output_usd"}),
+            sort_keys=True,
+        )
 
     def cost(self, tokens_in: int, tokens_out: int) -> float:
         return (tokens_in * self.input_usd + tokens_out * self.output_usd) / 1e6
@@ -34,6 +48,8 @@ class ModelSpec(_Contract):
 
 class Reply(_Contract):
     text: str
+    # The model that the provider says it used. It must be the one requested.
+    model: Identifier
     tokens_in: int = Field(ge=0)
     tokens_out: int = Field(ge=0)
 
@@ -89,7 +105,7 @@ class Calls:
     ) -> tuple[str, float]:
         """Return a reply that passes the check, and what this request cost now."""
         spec = model.spec
-        prompt = "\0".join((spec.name, system, user))
+        prompt = "\0".join((spec.identity(), system, user))
         key = hashlib.sha256(prompt.encode()).hexdigest()
         paid = 0.0
         while True:
@@ -109,12 +125,14 @@ class Calls:
                     raise BudgetReached("The monthly limit would be exceeded.")
                 row = db.execute(
                     "INSERT INTO calls(key, at, model, usd) VALUES(?,?,?,?)",
-                    (key, now.astimezone(UTC).isoformat(), spec.name, worst),
+                    (key, now.astimezone(UTC).isoformat(), spec.identity(), worst),
                 ).lastrowid
             answer, problem, usd = None, None, worst
             try:
                 answer = model(system, user)
                 usd = spec.cost(answer.tokens_in, answer.tokens_out)
+                if answer.model != spec.name:
+                    raise ValueError(f"Another model answered: {answer.model}")
                 check(answer.text)
             except Exception as exc:
                 problem = f"{type(exc).__name__}: {exc}"[:500]
