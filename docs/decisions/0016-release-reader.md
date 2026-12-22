@@ -1,0 +1,41 @@
+# 0016 · Start the AI reader as a checklist, without memory
+
+Accepted as a design · No model or budget chosen · [Decision log](README.md)
+
+## Context
+
+An AI earns a place in Archer only where it beats a simple rule on the same new events ([decision 0009](0009-intelligence.md)). The first task is reading earnings releases, next to the [earnings study](../studies/earnings-drift.md).
+
+## What the research suggests
+
+| Source | Finding | What it means here |
+| --- | --- | --- |
+| [Expected Returns and Large Language Models](https://arxiv.org/pdf/2612.17923) | Fixed multiple-choice questions about earnings releases predicted later returns beyond the size of the surprise, also after the model's training date. Costs were not reported for this part | Ask fixed questions. The paper also trains weights on past releases, which version 1 does not |
+| [Fast Numbers, Slow Language](https://arxiv.org/pdf/2606.29734) | Text and numeric signals did better apart than merged. Hiding the numbers hurt | Keep the reader and the rule separate. Leave numbers in the text |
+| [The Memorization Problem](https://arxiv.org/pdf/2504.14765) | Models recall events from before their training date. Hiding names does not reliably stop it | Judge only on releases published after that date |
+| [CHAIN](https://arxiv.org/pdf/2609.36689) | Averaging five answers instead of one helped only slightly | Ask once |
+| [MemTrial](https://arxiv.org/pdf/2610.11732) and [a 2026 trading notebook](https://ceur-ws.org/Vol-4283/paper196.pdf) | Memory often added nothing, or made decisions worse. Outcomes mostly reflect the whole market | Start without memory. Later, credit a case only for its return compared with others from the same dates |
+
+These are mostly recent working papers, read in part. They guide the design and prove nothing about Archer.
+
+## Decision
+
+- **Checklist.** Twelve fixed questions, each scored from −2 to 2 or left empty. The checklist score is their plain average. At least four answers are needed.
+- **Direct answer.** One overall question in the same call. It is scored as a second reader, to show whether the checklist helps.
+- **Quotes.** Every score needs a passage copied from the release. If the passage is not there, the score is dropped and counted.
+- **Untrusted text.** Text hidden from people is removed and measured. A release that speaks to a model is refused. The reader has no tools and returns only scores, so the worst result is a wrong score.
+- **No old news.** A release from on or before the model's training date is refused.
+- **Money.** Every call is written down first at its highest estimated cost and counts toward a monthly limit. The same release is never paid for twice. A bad reply is retried once.
+- **Versions.** Any change to the questions, instructions, scoring or model starts a new series.
+
+## Alternatives
+
+- One score for "good or bad news". Simple, and kept as the direct answer for comparison.
+- An agent that trades. It mixes reading, sizing and luck, so a result explains little.
+- Memory from the start. It has nothing to remember yet and would blur what helped.
+
+## Consequences and review
+
+Equal weights are crude. Weights may be learned later from recorded answers, as a new version. White text on a white background is not detected as hidden, though instructions in it are still refused. The way attachments are found has been tested on made-up listings and not yet on a real filing.
+
+Next, connect the reader and the simple rule to the forecast log, with a score based on ranking. Then the owner chooses a model and a monthly limit. Add memory only as a rival version, next to one given random cases.

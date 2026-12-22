@@ -87,10 +87,22 @@ class Edgar:
     def text(self, filing: Filing) -> str:
         return plain_text(self._get(filing.url).text)
 
+    def _headers(self, filing: Filing) -> str:
+        folder = filing.url.rsplit("/", 1)[0]
+        return self._get(f"{folder}/{filing.accession}-index-headers.html").text
+
+    def exhibit(self, filing: Filing, kind: str = "EX-99") -> str | None:
+        """The page of the first attachment of one kind, such as a press release."""
+        listing = re.sub(r"(?i)</?a\b[^>]*>", "", html.unescape(self._headers(filing)))
+        parts = re.findall(r"<TYPE>([^\s<]+).*?<FILENAME>([^\s<]+)", listing, re.S)
+        for found, name in parts:
+            if found == kind or found.startswith(f"{kind}."):
+                return self._get(f"{filing.url.rsplit('/', 1)[0]}/{name}").text
+        return None
+
     def header_time(self, filing: Filing) -> datetime:
         """The acceptance time printed in the filing itself, in New York time."""
-        folder = filing.url.rsplit("/", 1)[0]
-        page = self._get(f"{folder}/{filing.accession}-index-headers.html").text
+        page = self._headers(filing)
         found = re.search(r"ACCEPTANCE-DATETIME(?:&gt;|>)(\d{14})", page)
         if not found:
             raise ValueError("No acceptance time in the filing header.")

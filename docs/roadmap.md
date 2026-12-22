@@ -41,7 +41,7 @@ The first checkpoint records five USD 1,000 simulated books at the December 21 c
 | 1. [Forecast log](forecast-log.md) and scorer | Built. Needs a first run on live data |
 | 2. Daily schedule with backup and an alert | Built in a [private repository](decisions/0014-forecast-host.md). Done after three sessions in a row without help. The outside monitor is not connected |
 | 3. More assets, starting with liquid stocks | A checked list with a written survivorship limitation |
-| 4. Event forecasts, rule first and AI second | The [earnings study](studies/earnings-drift.md) is the main one. It and [departures](studies/ceo-departures.md) are registered and not run. Then both answer the same dated events and are scored on the same days |
+| 4. Event forecasts, rule first and AI second | The [earnings study](studies/earnings-drift.md) is the main one. It and [departures](studies/ceo-departures.md) are registered and not run. The [AI reader](decisions/0016-release-reader.md) is built without a model. Then both answer the same dated events and are scored on the same days |
 | 5. One allocator with portfolio limits | Forecasts from promoted arms become capped paper positions |
 
 **Stopping rule.** If no registered signal survives its costs in a historical test by December 31, 2027, drop the profit goal and keep Archer as a research project ([decision 0015](decisions/0015-stopping-rule.md)).
@@ -71,7 +71,7 @@ Freeze the changing-universe screener, the synthetic research benchmark and the 
 | [Research](experiments.md) | Registered paired historical comparisons and a [synthetic search benchmark](research-benchmark.md). | Prospective component evaluation, independent confirmation and version-transfer studies. |
 | [Verification](verification.md) | Generated accounting cases, an independent settlement calculation and planted bugs, weekly and on money-code changes. | Live data, scheduling and alerts. No independent reviewer runs automatically. |
 | [Inspection](operations.md) | Local HTML for recorded basket studies and feed status. | Live decision tracing, alerts and owner approval are future work. |
-| Intelligence | Typed policies and deterministic controls can support future experiments. | No running LLM trader, news pipeline, trading memory, learned allocator or automatic promotion. |
+| Intelligence | Typed policies and deterministic controls can support future experiments. | The [release reader](decisions/0016-release-reader.md) has no model connected. No running LLM trader, news pipeline, trading memory, learned allocator or automatic promotion. |
 
 ## Earlier work worth remembering
 

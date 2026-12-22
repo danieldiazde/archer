@@ -312,6 +312,43 @@ BUGS = (
         "if len(whole) == h and not whole.all():",
         "if False:",
     ),
+    # Release reader
+    Bug(
+        "spending-limit-checked-too-late",
+        "reader/calls.py",
+        "if self._spent(db, now) + worst > self.monthly_usd:",
+        "if self._spent(db, now) > self.monthly_usd:",
+    ),
+    Bug(
+        "crashed-call-looks-free",
+        "reader/calls.py",
+        "(key, now.astimezone(UTC).isoformat(), spec.name, worst),",
+        "(key, now.astimezone(UTC).isoformat(), spec.name, 0.0),",
+    ),
+    Bug(
+        "same-release-paid-twice",
+        "reader/calls.py",
+        "if reply is not None and problem is None:",
+        "if False:",
+    ),
+    Bug(
+        "reader-sees-hidden-text",
+        "reader/release.py",
+        "(self.unseen if hidden else self.seen).append(data)",
+        "self.seen.append(data)",
+    ),
+    Bug(
+        "invented-quotes-count",
+        "reader/earnings.py",
+        "if k not in unsupported}",
+        "}",
+    ),
+    Bug(
+        "reads-releases-the-model-remembers",
+        "reader/earnings.py",
+        "if published.date() <= model.spec.trained_through:",
+        "if False:",
+    ),
     # Single-asset risk limit
     Bug(
         "cap-ignored",

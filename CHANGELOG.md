@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The forecast log has a scheduled runner in a private repository ([decision 0014](docs/decisions/0014-forecast-host.md)).
 - A reader for dated SEC filings, and a [registered study](docs/studies/ceo-departures.md) of returns after chief executive departures. No result yet.
 - A [registered study](docs/studies/earnings-drift.md) of price drift after earnings, now the main one, and a [stopping rule](docs/decisions/0015-stopping-rule.md) for the end of 2027. No result yet.
+- A [reader for earnings releases](docs/decisions/0016-release-reader.md) that fills in a fixed checklist, checks its quotes and keeps to a monthly spending limit. It is tested with a fake model and connected to none.
 
 ### Changed
 
