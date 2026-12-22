@@ -6,10 +6,11 @@ Archer is a paper trading research system. It measures how much a strategy earns
 
 ## What works today
 
-Archer runs offline studies. No service is scheduled, no AI agent is choosing positions, and no money is connected.
+Archer runs historical studies and records paper decisions on demand. No service is scheduled, no AI agent is choosing positions, and no money is connected.
 
 | Question | Working path | Current limit |
 | --- | --- | --- |
+| What would we do at the next open? | [Core allocation](docs/core.md) records five paper portfolios after each close and settles the previous orders. | Run once per exchange session. Missing decisions stop the comparison. |
 | Can a strategy beat a simple alternative? | [Single asset](docs/comparison.md) or [fixed basket](docs/baskets.md) → close decision → next-open paper fill → daily wealth and benchmark comparison | Historical results use simplified fills and costs. |
 | What did we decide before seeing results? | [Experiment registry](docs/experiments.md) freezes a basket comparison, costs and earlier research, then compares percentage returns at several account sizes. | Historical development studies only. No inference or automatic deployment. |
 | Can a researcher choose good experiments? | [Synthetic benchmark](docs/research-benchmark.md) tests nine search policies with a fixed budget, hidden answers and stale-memory cases. | Simulated evidence only. No AI or market performance claims. |
@@ -20,7 +21,7 @@ Archer runs offline studies. No service is scheduled, no AI agent is choosing po
 
 ## Next research decision
 
-Test whether more frequent reviews improve net portfolio returns. Keep the signals and risk budget fixed, compare multiple review intervals, and count the full cost of acting. A daily review can end without a trade. Separate the model refit schedule from the trading schedule.
+The [first core study](docs/core.md) found that trading costs changed which review schedule performed best. Both fully invested benchmarks exceeded the study's 20% drawdown budget. Next, compare the five-session trend rule against a simple allocation with similar risk and a dated cash yield. Register the comparison before using fresh observations.
 
 Before committing capital, run a prospective paper book using the intended account size. Record each input when it actually arrives, lock the decision before the outcome, reconcile fills, and compare net returns against simpler portfolios. Include standing costs such as market data and model calls. Report drawdown and failures alongside returns.
 

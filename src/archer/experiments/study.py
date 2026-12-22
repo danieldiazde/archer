@@ -7,7 +7,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, StringConstraints, model_validator
 
-from ..allocation import EqualWeight, InverseVolatility, TopTwo
+from ..allocation import EqualWeight, InverseVolatility, TopTwo, TrendToCash
 from ..baskets import BasketPlan, compare_baskets
 from ..capital import MxnAccount
 from ..compare import parse_bars
@@ -17,7 +17,7 @@ Key = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_-]{0,63}$")]
 
 
 class Arm(_Contract):
-    rule: Literal["equal", "top_two", "inverse_vol"]
+    rule: Literal["equal", "top_two", "inverse_vol", "trend_cash"]
     interval: int = Field(gt=0)
 
     def build(self) -> BasketPlan:
@@ -25,6 +25,7 @@ class Arm(_Contract):
             "equal": EqualWeight,
             "top_two": TopTwo,
             "inverse_vol": InverseVolatility,
+            "trend_cash": TrendToCash,
         }
         return BasketPlan(rules[self.rule](), self.interval)
 
