@@ -1,3 +1,5 @@
+import hashlib
+import json
 import sqlite3
 from datetime import UTC, date, datetime, timedelta
 
@@ -10,6 +12,7 @@ from archer.baskets import _panel, compare_baskets
 from archer.data.daily import completed_sessions, to_bars
 from archer.experiments import history
 from archer.portfolio import AssetView, PortfolioSnapshot
+from archer.revisions import ReviewRequired
 from archer.sessions import advance
 
 
@@ -114,8 +117,145 @@ def test_no_retroactive_signal_or_revised_price(tmp_path, monkeypatch):
         return prices
 
     monkeypatch.setattr(investable, "download", revised)
-    with pytest.raises(ValueError, match="revision"):
+    with pytest.raises(ReviewRequired, match="Market revision"):
         core.forward(tmp_path, clock=lambda: at(3))
+    assert core.forward(tmp_path, clock=lambda: at(2)) == first
+
+
+def changed(row, column, amount, scale=1.0, symbol=0):
+    """The same feed after the vendor edits one bar, or rescales a history."""
+
+    def download(symbols, sessions):
+        data = feed(symbols, sessions)
+        frame = data[symbols[symbol]]
+        prices = ["Open", "High", "Low", "Close", "Adj Close"]
+        frame[prices] *= scale
+        if column == "Dividends":
+            # Yahoo lowers earlier adjusted closes when a distribution appears.
+            i = len(frame) + row
+            frame.iloc[i, frame.columns.get_loc("Dividends")] = amount
+            factor = 1 - amount / frame.Close.iloc[i - 1]
+            frame.iloc[:i, frame.columns.get_loc("Adj Close")] *= factor
+        else:
+            frame.iloc[row, frame.columns.get_indexer(prices)] += amount
+        return data
+
+    return download
+
+
+@pytest.mark.parametrize(("amount", "logged"), [(1e-6, 0), (0.05, 2)])
+def test_small_revision_continues_without_touching_the_past(
+    tmp_path, monkeypatch, amount, logged
+):
+    monkeypatch.setattr(investable, "download", feed)
+    clean = core.forward(tmp_path / "clean", clock=lambda: at(2))
+    clean = core.forward(tmp_path / "clean", clock=lambda: at(3))
+    first = core.forward(tmp_path / "paper", clock=lambda: at(2))
+    monkeypatch.setattr(investable, "download", changed(-2, "Close", amount))
+    second = core.forward(tmp_path / "paper", clock=lambda: at(3))
+    assert [r["field"] for r in second["revisions"]] == ["open", "close"][:logged]
+    assert second["accepted_revision"] is None
+    if logged:
+        change = second["revisions"][1]
+        assert change["session"] == "2025-01-02"
+        assert change["now"] - change["was"] == pytest.approx(amount)
+        assert second["views"]["trend"] != clean["views"]["trend"]
+    # The locked orders fill at the next open exactly as they would have.
+    assert second["fills"] == clean["fills"]
+    assert second["nav_usd"] == clean["nav_usd"]
+    with sqlite3.connect(tmp_path / "paper" / "core.sqlite") as db:
+        raw = db.execute("SELECT raw FROM closes ORDER BY session").fetchone()[0]
+    assert json.loads(raw) == first
+
+
+def test_large_revision_needs_the_exact_token(tmp_path, monkeypatch):
+    monkeypatch.setattr(investable, "download", feed)
+    core.forward(tmp_path, clock=lambda: at(2))
+    monkeypatch.setattr(investable, "download", changed(-2, "Close", 1))
+    with pytest.raises(ReviewRequired) as stop:
+        core.forward(tmp_path, clock=lambda: at(3))
+    with pytest.raises(ReviewRequired):
+        core.forward(tmp_path, clock=lambda: at(3), accept="000000000000")
+    # Approval covers the numbers that were shown, not whatever arrives next.
+    monkeypatch.setattr(investable, "download", changed(-2, "Close", 2))
+    with pytest.raises(ReviewRequired):
+        core.forward(tmp_path, clock=lambda: at(3), accept=stop.value.token)
+    monkeypatch.setattr(investable, "download", changed(-2, "Close", 1))
+    record = core.forward(tmp_path, clock=lambda: at(3), accept=stop.value.token)
+    assert record["accepted_revision"] == stop.value.token
+    assert len(record["revisions"]) == 2
+
+
+def test_late_distribution_is_reviewed_then_paid_once(tmp_path, monkeypatch):
+    monkeypatch.setattr(investable, "download", feed)
+    core.forward(tmp_path, clock=lambda: at(2))
+    third = core.forward(tmp_path, clock=lambda: at(3))
+    sixth = core.forward(tmp_path, clock=lambda: at(6))
+    # The vendor first reports a 0.50 distribution for January 6 on January 7.
+    monkeypatch.setattr(investable, "download", changed(-2, "Dividends", 0.5, symbol=1))
+    with pytest.raises(ReviewRequired, match="dividend") as stop:
+        core.forward(tmp_path, clock=lambda: at(7))
+    record = core.forward(tmp_path, clock=lambda: at(7), accept=stop.value.token)
+    # Shares held into January 6 come from the January 3 close.
+    asset = record["revisions"][0]["asset"]
+    holdings = third["books"]["buy_hold"]["holdings"]
+    owed = 0.5 * next(h["shares"] for h in holdings if h["asset"] == asset)
+    assert owed > 0
+    assert record["late_distributions_usd"]["buy_hold"] == pytest.approx(owed)
+    cash = [r["books"]["buy_hold"]["cash"] for r in (sixth, record)]
+    assert cash[1] - cash[0] == pytest.approx(owed)
+    # An unscheduled book ends where a timely report would have left it.
+    timely = tmp_path / "timely"
+    for day, row in ((2, None), (3, None), (6, -1), (7, -2)):
+        source = changed(row, "Dividends", 0.5, symbol=1) if row else feed
+        monkeypatch.setattr(investable, "download", source)
+        paid = core.forward(timely, clock=lambda day=day: at(day))
+    assert paid["revisions"] == []
+    assert record["nav_usd"]["buy_hold"] == pytest.approx(paid["nav_usd"]["buy_hold"])
+    # The next run already has the corrected bar and must not pay again.
+    monkeypatch.setattr(investable, "download", changed(-3, "Dividends", 0.5, symbol=1))
+    after = core.forward(tmp_path, clock=lambda: at(8))
+    assert after["revisions"] == []
+    assert after["books"]["buy_hold"]["cash"] == pytest.approx(cash[1])
+
+
+def test_distribution_before_the_series_pays_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(investable, "download", feed)
+    core.forward(tmp_path, clock=lambda: at(2))
+    monkeypatch.setattr(investable, "download", changed(-2, "Dividends", 0.5))
+    with pytest.raises(ReviewRequired) as stop:
+        core.forward(tmp_path, clock=lambda: at(3))
+    record = core.forward(tmp_path, clock=lambda: at(3), accept=stop.value.token)
+    assert set(record["late_distributions_usd"].values()) == {0.0}
+
+
+def test_split_cannot_be_accepted(tmp_path, monkeypatch):
+    monkeypatch.setattr(investable, "download", feed)
+    core.forward(tmp_path, clock=lambda: at(2))
+    # Another edit in the same history must not disguise the split.
+    monkeypatch.setattr(investable, "download", changed(-9, "Close", 3, scale=0.5))
+    with pytest.raises(ValueError, match="rescaled") as stop:
+        core.forward(tmp_path, clock=lambda: at(3))
+    assert not isinstance(stop.value, ReviewRequired)
+
+
+def test_record_written_before_revision_logging_can_continue(tmp_path, monkeypatch):
+    monkeypatch.setattr(investable, "download", feed)
+    old = core.forward(tmp_path, clock=lambda: at(2))
+    for key in (
+        "revision_limit_bp",
+        "revisions",
+        "accepted_revision",
+        "late_distributions_usd",
+    ):
+        del old[key]
+    raw = json.dumps(old, sort_keys=True)
+    with sqlite3.connect(tmp_path / "core.sqlite") as db:
+        db.execute(
+            "UPDATE closes SET raw=?, digest=?",
+            (raw, hashlib.sha256(raw.encode()).hexdigest()),
+        )
+    assert core.forward(tmp_path, clock=lambda: at(3))["step"] == 1
 
 
 def test_study_registers_same_panel_before_run(tmp_path, monkeypatch):

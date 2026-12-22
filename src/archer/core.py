@@ -25,6 +25,7 @@ from .investable import Universe, freeze, profile_bars
 from .journal import load_object
 from .ledger import Bar
 from .portfolio import Holding, Portfolio, Proposal, decide, settle
+from .revisions import LIMIT_BP, ReviewRequired, Revision, reconcile
 from .sessions import advance, market_hours
 from .strategy import Abstain
 
@@ -107,17 +108,44 @@ _COST_BP = 10
 _ORDER = TypeAdapter(Proposal)
 
 
-def _mark(bars: list[Bar], previous: dict | None, session: date) -> dict:
+def _late_distributions(
+    revisions: tuple[Revision, ...], books_before: Callable[[date], dict | None]
+) -> dict[str, float]:
+    """Cash owed on the shares each book held going into a revised distribution."""
+    owed = dict.fromkeys(_BOOKS, 0.0)
+    for revision in revisions:
+        if revision.field != "dividend_per_old_share":
+            continue
+        # No record before the series began means there were no shares to pay.
+        for key, book in (books_before(revision.session) or {}).items():
+            held = {h["asset"]: h["shares"] for h in book["holdings"]}
+            owed[key] += held[revision.asset] * (revision.now - revision.was)
+    return owed
+
+
+def _mark(
+    bars: list[Bar],
+    previous: dict | None,
+    session: date,
+    *,
+    accept: str | None = None,
+    books_before: Callable[[date], dict | None] = lambda day: None,
+) -> dict:
     panel = _panel(bars, False)[-253:]
     if len(panel) < 253 or panel[-1][0].session != session:
         raise ValueError("Expected 253 completed sessions through the latest close.")
     levels = [_history(column) for column in zip(*panel, strict=True)]
     market = panel[-1]
     encoded = [[b.model_dump(mode="json") for b in row] for row in panel]
-    if previous and previous["panel"][1:] != encoded[:-1]:
-        raise ValueError(
-            "Market revision or membership change. Reconcile before continuing."
-        )
+    revisions: tuple[Revision, ...] = ()
+    accepted = None
+    if previous:
+        recorded = [
+            [Bar.model_validate_json(json.dumps(b)) for b in row]
+            for row in previous["panel"][1:]
+        ]
+        revisions, accepted = reconcile(recorded, panel[:-1], accept)
+    owed = _late_distributions(revisions, books_before)
     step = previous["step"] + 1 if previous else 0
     books, orders, fills, views, nav = {}, {}, {}, {}, {}
     rules = {
@@ -128,7 +156,11 @@ def _mark(bars: list[Bar], previous: dict | None, session: date) -> dict:
         raise ValueError("Changed paper rules or costs.")
     for key, plan in _BOOKS.items():
         if previous:
-            before = Portfolio.model_validate_json(json.dumps(previous["books"][key]))
+            state = previous["books"][key]
+            cash = state["cash"] + owed[key]
+            if cash < 0:
+                raise ValueError(f"{key} cannot repay a reduced distribution.")
+            before = Portfolio.model_validate_json(json.dumps({**state, "cash": cash}))
             order = _ORDER.validate_json(json.dumps(previous["orders"][key]))
             if order.snapshot_id != f"{key}-{before.session}":
                 raise ValueError("Order does not match the previous close.")
@@ -164,11 +196,28 @@ def _mark(bars: list[Bar], previous: dict | None, session: date) -> dict:
         views=views,
         panel=encoded,
         cost_bp=_COST_BP,
+        revision_limit_bp=LIMIT_BP,
+        revisions=[r.model_dump(mode="json") for r in revisions],
+        accepted_revision=accepted,
+        late_distributions_usd=owed,
     )
 
 
+def _verified(day: str, raw: str, digest: str) -> dict:
+    record = load_object(raw)
+    if (
+        day != record.get("session")
+        or hashlib.sha256(raw.encode()).hexdigest() != digest
+    ):
+        raise ValueError("Damaged forward record.")
+    return record
+
+
 def forward(
-    root: Path, *, clock: Callable[[], datetime] = lambda: datetime.now(UTC)
+    root: Path,
+    *,
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    accept: str | None = None,
 ) -> dict:
     """Lock the latest close before the next open. Refuse to invent missed decisions."""
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -184,25 +233,30 @@ def forward(
         ).fetchone()
         previous = None
         if row:
-            day, raw, digest = row
-            previous = load_object(raw)
-            if (
-                day != previous.get("session")
-                or hashlib.sha256(raw.encode()).hexdigest() != digest
-            ):
-                raise ValueError("Damaged forward record.")
-            if day == str(session):
+            previous = _verified(*row)
+            if previous["session"] == str(session):
                 return previous
             if previous["next_open"] != str(session):
                 raise ValueError("Paper decisions require consecutive sessions.")
         deadline = market_hours(advance(session, 1))[0]
         if now >= deadline:
             raise ValueError("Next open has passed.")
+
+        def books_before(day: date) -> dict | None:
+            found = db.execute(
+                "SELECT session,raw,digest FROM closes WHERE session < ? "
+                "ORDER BY session DESC LIMIT 1",
+                (str(day),),
+            ).fetchone()
+            return _verified(*found)["books"] if found else None
+
         with TemporaryDirectory(dir=root) as temp:
             bars = _download_core(
                 Path(temp) / "market", session - timedelta(days=400), now
             )
-            record = _mark(bars, previous, session)
+            record = _mark(
+                bars, previous, session, accept=accept, books_before=books_before
+            )
         locked = clock()
         if not now <= locked < deadline:
             raise ValueError("Invalid time or missed next open.")
@@ -219,19 +273,35 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("command", choices=("study", "forward"))
+    parser.add_argument(
+        "--accept", metavar="TOKEN", help="accept the exact revision shown for review"
+    )
     args = parser.parse_args()
+    if args.accept and args.command != "forward":
+        parser.error("--accept applies only to forward.")
     if args.command == "study":
         keys = register_study(args.root, datetime.now(UTC))
         for key in keys:
             result = run(args.root, key)
             print(key, json.dumps(result["net"]))
     else:
-        record = forward(args.root)
+        try:
+            record = forward(args.root, accept=args.accept)
+        except ReviewRequired as exc:
+            raise SystemExit(str(exc)) from None
         print(
             json.dumps(
                 {
                     k: record[k]
-                    for k in ("session", "next_open", "locked_at", "nav_usd", "orders")
+                    for k in (
+                        "session",
+                        "next_open",
+                        "locked_at",
+                        "nav_usd",
+                        "orders",
+                        "revisions",
+                        "late_distributions_usd",
+                    )
                 },
                 indent=2,
                 sort_keys=True,

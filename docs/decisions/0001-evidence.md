@@ -8,7 +8,7 @@ Revised data, a universe chosen today and a model that has seen historical outco
 
 ## Decision
 
-Use cutoff-aware historical comparisons for development. Lock future decisions before the next open, settle only after the next observation, and stop on gaps or changed overlapping bars. Keep an untouched evaluation period when possible.
+Use cutoff-aware historical comparisons for development. Lock future decisions before the next open, settle only after the next observation, and stop on gaps. Handle changed overlapping bars under [0010](0010-revisions.md), which proposes to replace the original stop on any change. Keep an untouched evaluation period when possible.
 
 ## Consequences and review
 

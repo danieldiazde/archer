@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The core paper series logs small vendor price revisions and holds material ones for explicit review. It previously stopped on any difference ([decision 0010](docs/decisions/0010-revisions.md)).
 - Consolidated ingestion and forecast loading and clarified operating boundaries ([#9](https://github.com/danieldiazde/archer/pull/9)).
 - Moved the original forecast study and its reproduction guide to [dedicated documentation](docs/forecast.md). The historical [v0.2-forecast](https://github.com/danieldiazde/archer/tree/v0.2-forecast) tag remains a research snapshot.
 
