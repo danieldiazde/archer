@@ -23,6 +23,7 @@ The owner delegates implementation and wants to learn engineering judgment. Expl
 | Check multi-asset budgets, fills or returns | [Settlement](src/archer/portfolio.py), [basket simulator](src/archer/baskets.py) and [accounting assumptions](docs/baskets.md) |
 | Compare FX, expenses and outside alternatives | [Peso accounting](docs/capital.md) and [implementation](src/archer/capital.py) |
 | Check feed health or resume a paper book | [Collection](docs/operations.md) for feeds, [core guide](docs/core.md) and [handoff](docs/roadmap.md) for books |
+| Check whether the tests would catch a bug, or handle one that escaped | [Verification](docs/verification.md) and [planted bugs](scripts/planted_bugs.py) |
 | Prepare a change | [Contribution checks](CONTRIBUTING.md), [PR template](.github/pull_request_template.md) and [change log](CHANGELOG.md) |
 
 ## Operating modes
@@ -61,6 +62,6 @@ Keep credentials, holdings, employer material, licensed feeds and private run st
 
 ## Finish the handoff
 
-Add regression coverage for changed behavior. Follow the [checks and documentation update rules](CONTRIBUTING.md). Inspect the staged diff, confirm the exact head and passing CI before merging, then verify the result on main. Report results, limitations and the next verifiable step.
+Add regression coverage for changed behavior. For money code, run the [planted bugs](docs/verification.md) and add one for each bug that escaped. Follow the [checks and documentation update rules](CONTRIBUTING.md). Inspect the staged diff, confirm the exact head and passing CI before merging, then verify the result on main. Report results, limitations and the next verifiable step.
 
 **No self-attribution.** Use neutral branch names. Never add an assistant or tool as an author, contributor, co-author, signer, reviewer or generator in commits, trailers, pull requests, code, documents or artifacts. Verify the configured identity and outgoing metadata. If an automatic signature or identity would violate this, use an authorized clean path or stop before publishing. Never impersonate anyone or remove legitimate human credit. Experimental model identifiers belong in research provenance when required.

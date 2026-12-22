@@ -1,0 +1,52 @@
+name: Verification
+
+on:
+  schedule:
+    - cron: "17 10 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - src/archer/allocation.py
+      - src/archer/baskets.py
+      - src/archer/core.py
+      - src/archer/ledger.py
+      - src/archer/portfolio.py
+      - src/archer/revisions.py
+      - src/archer/risk.py
+      - src/archer/sessions.py
+      - src/archer/experiments/**
+      - scripts/planted_bugs.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  planted-bugs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --locked --all-extras --dev
+
+      - name: Try fresh accounting cases
+        if: github.event_name != 'pull_request'
+        run: uv run --frozen pytest -q tests/test_accounting_properties.py --hypothesis-profile=explore
+
+      - name: Check that the tests catch planted bugs
+        run: uv run --frozen python scripts/planted_bugs.py

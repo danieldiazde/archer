@@ -6,6 +6,7 @@ from datetime import date
 import pytest
 
 from archer import experiments as lab
+from archer.experiments.study import evaluate
 from archer.sessions import advance
 
 
@@ -77,6 +78,48 @@ def test_register_before_run_and_compare_percentage_layers(tmp_path, panel):
     assert lab.history(root)[0]["result"] == result
     with pytest.raises(ValueError):
         lab.run(root, "weekly")
+
+
+@pytest.fixture
+def falling(tmp_path):
+    """One asset keeps falling, so buying it back every day loses the most."""
+    path = tmp_path / "falling.csv"
+    with path.open("w", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(
+            "asset session open close split dividend_per_old_share cash_return_bp".split()
+        )
+        for i in range(7):
+            day = advance(date(2025, 1, 2), i)
+            price = 100 * 0.8**i
+            writer.writerow(["A", day, price, price, 1, 0, 0])
+            writer.writerow(["B", day, 100, 100, 1, 0, 0])
+    return path.read_bytes()
+
+
+def test_a_tie_does_not_clear_the_hurdle(tmp_path, falling):
+    arms = dict(
+        control={"rule": "equal", "interval": 1},
+        candidate={"rule": "equal", "interval": 5},
+    )
+    edge = evaluate(plan(**arms), falling, tmp_path / "edge")["primary_bp"]
+    assert edge > 1
+    tie = evaluate(plan(**arms, hurdle_bp=edge), falling, tmp_path / "tie")
+    assert tie["primary_bp"] == edge
+    assert tie["clears_hurdle"] is False
+    below = evaluate(plan(**arms, hurdle_bp=edge - 0.01), falling, tmp_path / "below")
+    assert below["clears_hurdle"] is True
+
+
+def test_drawdown_budget_applies_to_the_candidate(tmp_path, falling):
+    net = evaluate(plan(), falling, tmp_path / "first")["net"]
+    low, high = net["control_drawdown_pct"], net["candidate_drawdown_pct"]
+    assert high > low + 1
+    between = plan(drawdown_budget_pct=(low + high) / 2)
+    assert evaluate(between, falling, tmp_path / "second")["within_budget"] is False
+    # Reaching the budget exactly is allowed. Exceeding it is not.
+    exact = plan(drawdown_budget_pct=high)
+    assert evaluate(exact, falling, tmp_path / "third")["within_budget"] is True
 
 
 def test_research_memory_is_frozen_before_the_next_plan(tmp_path, panel):

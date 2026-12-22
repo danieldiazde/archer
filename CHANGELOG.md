@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [Registered comparisons](docs/experiments.md) with local research history, cost scenarios and a separate [synthetic research benchmark](docs/research-benchmark.md).
 - [Core ETF study](docs/core.md) and on-demand prospective decisions for five paper portfolios.
 - [Project vision](docs/vision.md), [current handoff](docs/roadmap.md), [research protocol](docs/research-principles.md), [decision records](docs/decisions/README.md) and contribution checks.
+- [Verification checks](docs/verification.md) that compare settlement with a second calculation on generated portfolios and confirm that tests catch planted bugs, weekly and when money code changes.
 
 ### Changed
 

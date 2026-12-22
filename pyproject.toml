@@ -32,6 +32,7 @@ build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
+    "hypothesis>=6.150",
     "pytest>=9.1.1",
     "ruff>=0.15.22",
 ]

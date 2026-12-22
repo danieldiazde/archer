@@ -14,5 +14,6 @@ These records reconstruct material choices through [#13](https://github.com/dani
 | [0008 · Independent clocks](0008-timing.md) | Accepted |
 | [0009 · Admission of AI components](0009-intelligence.md) | Accepted evaluation policy, experiments pending |
 | [0010 · Vendor revisions in a paper series](0010-revisions.md) | Accepted, limit due for review after 60 sessions |
+| [0011 · Verification and review by risk](0011-verification.md) | Accepted |
 
 Create a numbered record for a consequential choice that a future contributor might reasonably reverse. Include status, context, alternatives, decision, trade-offs, supporting evidence and the condition for reconsideration. Mark a proposal as proposed until accepted. If a decision changes, link the replacement from the original and mark it superseded. Preserve the reasoning. Use the registry for trial-specific receipts and the change log for delivered behavior.

@@ -15,6 +15,7 @@ Start with the [roadmap and handoff](docs/roadmap.md). It identifies the last re
 | Understand how a decision reaches the ledger | [Architecture](docs/architecture.md) · [Decision records](docs/decisions/README.md) |
 | Evaluate an idea before spending money | [Research principles and feature review](docs/research-principles.md) · [Registry](docs/experiments.md) |
 | Inspect historical evidence | [Core ETF study](docs/core.md) · [Frozen volatility study](docs/forecast.md) · [Synthetic research benchmark](docs/research-benchmark.md) |
+| See how changes are checked | [Verification](docs/verification.md) |
 | Work on the code | [Contributing](CONTRIBUTING.md) · [Working instructions](AGENTS.md) · [Change log](CHANGELOG.md) |
 
 ## Run locally
