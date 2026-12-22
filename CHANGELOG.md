@@ -1,0 +1,24 @@
+# Change Log
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Typed investment proposals, deterministic single-asset risk review, paper ledgers and portfolio comparisons with next-open fills.
+- Fixed investment profiles, daily data checks, local inspection and dated equity membership replay ([#6](https://github.com/danieldiazde/archer/pull/6), [#7](https://github.com/danieldiazde/archer/pull/7), [#8](https://github.com/danieldiazde/archer/pull/8)).
+- [MXN accounting](docs/capital.md) for conversion costs, expenses and opportunity cost against an outside account.
+- [Registered comparisons](docs/experiments.md) with local research history, cost scenarios and a separate [synthetic research benchmark](docs/research-benchmark.md).
+- [Core ETF study](docs/core.md) and on-demand prospective decisions for five paper portfolios.
+- [Project vision](docs/vision.md), [current handoff](docs/roadmap.md), [research protocol](docs/research-principles.md), [decision records](docs/decisions/README.md) and contribution checks.
+
+### Changed
+
+- Consolidated ingestion and forecast loading and clarified operating boundaries ([#9](https://github.com/danieldiazde/archer/pull/9)).
+- Moved the original forecast study and its reproduction guide to [dedicated documentation](docs/forecast.md). The historical [v0.2-forecast](https://github.com/danieldiazde/archer/tree/v0.2-forecast) tag remains a research snapshot.
+
+[Unreleased]: https://github.com/danieldiazde/archer/compare/v0.2-forecast...main
