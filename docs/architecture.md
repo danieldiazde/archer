@@ -29,6 +29,22 @@ Start with [core.py](../src/archer/core.py) and its [parity and failure tests](.
 
 A target of zero exits. Abstention generally retains shares. Repeating a weight after a gap can trade. A failed decision must remain distinguishable from an intentional hold. The next-open model solves fractional trades using the opening price. A real auction would require executable quantities or an appropriate order type before that price is known.
 
+## Follow a forecast
+
+```mermaid
+flowchart TD
+    A["Daily bars and VIX"] --> B["Check each asset"]
+    B --> C["Settle questions whose window has ended"]
+    B --> D["Ask every arm"]
+    D --> E{"Before the next open?"}
+    E -->|Yes| F[("Append to the log")]
+    E -->|No| G["Record nothing"]
+    C --> F
+    F --> H["Compare arms on shared questions"]
+```
+
+The [daily run](../src/archer/forecasts/daily.py) asks the [arms](../src/archer/forecasts/arms.py), writes to the [log](../src/archer/forecasts/log.py) and leaves [scoring](../src/archer/forecasts/score.py) separate. It shares no state with the paper books. No forecast sizes a position yet.
+
 ## Separate systems
 
 - [Forecast research](forecast.md) preserves raw snapshots, builds validated features and scores purged walk-forward forecasts. [Scheduled HAR](../src/archer/models/scheduled_har.py) uses a dedicated checkpoint per series and schedule. Forecast accuracy does not measure portfolio performance.
@@ -42,6 +58,7 @@ A target of zero exits. Abstention generally retains shares. Repeating a weight 
 | `config/` and `reports/` | Versioned configurations and selected public outputs. |
 | `data/bronze/`, `data/silver/`, `data/evals/` | Local forecast inputs and derived artifacts. |
 | `<root>/experiments.sqlite` and `<root>/runs/` | Registration receipts, plans, inputs, results and per-study reports. |
+| `<root>/forecasts.sqlite` | Forecasts, failures and outcomes in one chained file. |
 | `<root>/core.sqlite` | Closing records including inputs, holdings, pending orders, fills and digests. |
 
 Use an ignored root under `runs/`. Back up the whole run with writers stopped or use consistent database backups. Keep the matching revision and environment. Verify restoration separately before resuming. A checksum detects accidental changes but cannot prove when an owner learned a fact. See the [handoff](roadmap.md).

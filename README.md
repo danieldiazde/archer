@@ -16,6 +16,7 @@ Start with the [roadmap and handoff](docs/roadmap.md). It identifies the last re
 | Evaluate an idea before spending money | [Research principles and feature review](docs/research-principles.md) · [Registry](docs/experiments.md) |
 | Inspect historical evidence | [Core ETF study](docs/core.md) · [Frozen volatility study](docs/forecast.md) · [Synthetic research benchmark](docs/research-benchmark.md) |
 | See how changes are checked | [Verification](docs/verification.md) |
+| Compare forecasting ideas as they happen | [Forecast log](docs/forecast-log.md) |
 | Work on the code | [Contributing](CONTRIBUTING.md) · [Working instructions](AGENTS.md) · [Change log](CHANGELOG.md) |
 
 ## Run locally

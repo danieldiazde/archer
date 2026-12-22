@@ -183,6 +183,61 @@ BUGS = (
         "if bar.session <= end:",
         "if True:",
     ),
+    # Forecast log and scoring
+    Bug(
+        "forecast-accepted-after-the-bell",
+        "forecasts/log.py",
+        "if not closed <= now < opens:",
+        "if not closed <= now:",
+    ),
+    Bug(
+        "outcome-recorded-early",
+        "forecasts/log.py",
+        "if now < market_hours(o.question.last_session)[1]:",
+        "if False:",
+    ),
+    Bug(
+        "log-edits-go-unnoticed",
+        "forecasts/log.py",
+        "if seq != i or _digest(previous, raw) != digest:",
+        "if seq != i:",
+    ),
+    Bug(
+        "overnight-jump-earns-credit",
+        "forecasts/arms.py",
+        "np.log(self.close.loc[last] / self.open.loc[window[0]])",
+        "np.log(self.close.loc[last] / self.close.loc[origin])",
+    ),
+    Bug(
+        "momentum-trains-on-the-future",
+        "forecasts/arms.py",
+        "opens, closes = np.log(h.open.loc[:as_of]), np.log(h.close.loc[:as_of])",
+        "opens, closes = np.log(h.open), np.log(h.close)",
+    ),
+    Bug(
+        "arms-scored-on-different-questions",
+        "forecasts/score.py",
+        "answers[control].keys() & answers[candidate].keys(),",
+        "answers[control].keys(),",
+    ),
+    Bug(
+        "assets-counted-as-separate-days",
+        "forecasts/score.py",
+        'daily = by_day.groupby("day").mean()',
+        'daily = by_day.drop(columns="day")',
+    ),
+    Bug(
+        "log-forecast-level-not-corrected",
+        "models/log_har.py",
+        "values = self.scale_ * np.exp(",
+        "values = np.exp(",
+    ),
+    Bug(
+        "retry-overwrites-an-answer",
+        "forecasts/daily.py",
+        'if f.body.status != "failed"\n    }',
+        "if False\n    }",
+    ),
     # Single-asset risk limit
     Bug(
         "cap-ignored",

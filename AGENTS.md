@@ -17,7 +17,7 @@ The owner delegates implementation and wants to learn engineering judgment. Expl
 | Register a comparison or inspect prior attempts | [Experiment guide](docs/experiments.md), [registry](src/archer/experiments/__init__.py) and [scoring](src/archer/experiments/study.py) |
 | Test research policies on synthetic cases | [Benchmark](docs/research-benchmark.md) |
 | Check market eligibility and timing | [Fixed profiles](docs/investable.md), [dated membership](docs/point-in-time.md), [daily inputs](src/archer/data/daily.py) and [sessions](src/archer/sessions.py) |
-| Change a forecast | [Forecast study](docs/forecast.md) and [scheduled HAR](src/archer/models/scheduled_har.py) |
+| Add or change a forecast | [Forecast log](docs/forecast-log.md) and its [arms](src/archer/forecasts/arms.py). The [July study](docs/forecast.md) is frozen |
 | Add a strategy or allocation | [Typed policy](src/archer/strategy.py) and [allocation rules](src/archer/allocation.py) |
 | Review a single-asset cap or fill | [Risk review](src/archer/risk.py) and [paper ledger](docs/paper-ledger.md) |
 | Check multi-asset budgets, fills or returns | [Settlement](src/archer/portfolio.py), [basket simulator](src/archer/baskets.py) and [accounting assumptions](docs/baskets.md) |
@@ -35,7 +35,7 @@ Choose the mode from the requested action. A task can span modes when its scope 
 | Research | Inspect evidence, compare alternatives and design tests. | Keep active books and registrations unchanged. Inspect registry history on a verified copy because `history` can initialize a missing database. |
 | Development | Edit code and docs, test in isolated directories and prepare a PR. | Use fixtures for verification. A merge neither advances a book nor promotes a strategy. |
 | Experimentation | Register and run scoped studies within the agreed budget. | Verify the intended registry and prior attempts first. Freeze inputs, control, costs, dates and evaluation criteria before scoring. Preserve frozen studies and failures. Link revisions under new IDs. |
-| Operations | Inspect receipts, freshness and pending decisions. | Treat collection and `forward` as writes. Only run them for an authorized source or book after checking the root, session and last committed state. Keep one writer. |
+| Operations | Inspect receipts, freshness and pending decisions. | Treat collection, `forward` and the forecast log as writes. Only run them for an authorized source or book after checking the root, session and last committed state. Keep one writer. |
 | Live trading | Disabled. | Never submit brokerage orders or handle trading keys. |
 
 Keep credentials, holdings, employer material, licensed feeds and private run state out of Git and public reports. New spending, hosting, scheduling, risk policy changes and promotion require an explicit owner decision.
