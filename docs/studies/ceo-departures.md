@@ -23,7 +23,16 @@ Published studies disagree on the direction of the first reaction, so this test 
 
 **It passes** if the whole range lies beyond 30 basis points on one side and the average has the same sign before and after January 1, 2021. **It fails** if the whole range lies inside 30 basis points. Anything else is inconclusive, including fewer than 30 events in either half. The 1-session and 21-session results are secondary and cannot rescue the main one.
 
-With 900 events and a typical spread of 4.5%, the test has an 80% chance of finding an average move of about 42 basis points. With 150 events it needs about 103. Small effects will stay hidden.
+Passing is harder than finding an effect, because the whole range must clear the cost. These figures assume independent events with a typical spread of 4.5%:
+
+| Events | True average move needed for an 80% chance of passing | Chance of the "fails" verdict if there is no effect |
+| --- | --- | --- |
+| 300 | 103 basis points | 0% |
+| 500 | 86 | 0% |
+| 900 | 72 | 3% |
+| 1,500 | 63 | 47% |
+
+An inconclusive result is therefore the most likely one, and it must not be read as "almost passed".
 
 ## Known limits
 
