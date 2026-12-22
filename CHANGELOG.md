@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [Project vision](docs/vision.md), [current handoff](docs/roadmap.md), [research protocol](docs/research-principles.md), [decision records](docs/decisions/README.md) and contribution checks.
 - [Verification checks](docs/verification.md) that compare settlement with a second calculation on generated portfolios and confirm that tests catch planted bugs, weekly and when money code changes.
 - [Forecast log](docs/forecast-log.md) for versioned variance and return forecasts, locked before the outcome and scored on matched questions. It includes a stronger volatility baseline and a first pair of return forecasts.
+- The forecast log has a scheduled runner in a private repository ([decision 0014](docs/decisions/0014-forecast-host.md)).
 
 ### Changed
 

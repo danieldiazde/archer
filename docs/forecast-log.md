@@ -12,6 +12,8 @@ uv run --frozen python -m archer.forecasts runs/forecasts score drift@1 momentum
 
 Run it after the New York close and before the next open. It needs Yahoo Finance. Repeating a run is safe. The command exits with an error when anything is incomplete, so a scheduler can raise an alert. Keep the directory private.
 
+The official record runs on a schedule in a [private repository](decisions/0014-forecast-host.md). Use a separate directory for anything you run by hand.
+
 ## What it asks
 
 A question names an asset, a horizon, a session and one of two targets.
