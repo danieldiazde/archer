@@ -19,6 +19,7 @@ wheels/
 data/bronze/*
 data/silver/*
 data/evals/
+data/state/
 
 !data/.gitkeep
 !data/evals/.gitkeep

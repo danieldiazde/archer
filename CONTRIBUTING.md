@@ -1,0 +1,50 @@
+# Contributing to Archer
+
+## Set up and verify
+
+Use [uv](https://docs.astral.sh/uv/) from the repository root. Respect `.python-version` and `uv.lock`. CI also runs the suite on Python 3.12.
+
+```sh
+uv sync --locked --all-extras --dev
+uv run --frozen ruff check .
+uv run --frozen pytest -q
+```
+
+To enable the local checks, install pre-commit as an isolated tool and run the following commands from your checkout.
+
+```sh
+uv tool install pre-commit==4.7.0
+pre-commit install
+pre-commit run --all-files
+```
+
+The local hooks run the project's locked Ruff and check documentation links. CI independently runs lint and the full test suite. For a one-off check without installing hooks, run `uvx pre-commit==4.7.0 run --all-files`.
+
+Tests and synthetic examples use no paid credentials. Only the optional [collector](docs/operations.md) needs the variables listed in [.env.example](.env.example). Supply them through the process environment. Copying the template alone does not load them. Never commit real values, broker credentials, proprietary data, account balances or private run directories.
+
+## One change at a time
+
+1. Read the [handoff](docs/roadmap.md). Start from an updated main branch and create a short topic branch such as `research/cash-returns`. State the hypothesis for research changes. Discuss consequential design choices before committing to them.
+2. Reuse the existing contract or explain the limitation. Keep code typed and changes narrow. Exercise failure paths and add regression cases. For accounting changes, reconcile a tiny hand-calculated example. For timing changes, test unavailable inputs and boundary sessions.
+3. For experiments, follow the [protocol](docs/research-principles.md). Record the plan, history and evidence. Disclose data limitations and whether an analysis followed inspection of results. A code merge never promotes an investment strategy.
+4. Inspect `git diff --cached` and run `git diff --cached --check`. Keep private state and unrelated files out of the commit. Use neutral names and authorized identities. Omit all assistant signatures, generated-by labels, credits and co-author trailers from work products and publication metadata. Preserve real human attribution.
+5. Open a focused pull request. Include evidence, limitations and rollback steps when applicable. Confirm the intended head, base and passing CI before merging. Prefer a squash merge for a single coherent change.
+
+## Keep the project resumable
+
+| When this changes | Update in the same pull request |
+| --- | --- |
+| Investment mandate or long-term aim | [Vision](docs/vision.md) |
+| Current capability, result, priority or blocker | [Roadmap](docs/roadmap.md) with dated evidence and the next verifiable step |
+| Interface, workflow or operating assumption | [Architecture](docs/architecture.md), affected guides and examples |
+| Material decision or reversal | [Decision log](docs/decisions/README.md) with alternatives and reconsideration criteria |
+| Notable delivered behavior | [Change log](CHANGELOG.md) under Unreleased |
+| Development workflow | This guide and [working instructions](AGENTS.md) |
+
+Keep public reports reproducible and free of private data. Reference issue or experiment IDs rather than copying conversations. A finding that rules out a direction deserves as much care as a positive result.
+
+## Releases
+
+Use [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for software. The supported surface is the documented CLI commands, their documented inputs and output formats, and the public strategy contracts. The 0.x line is in initial development. Document incompatible changes and migration steps explicitly. Preserve access to existing journals or provide a tested migration.
+
+Curate **Added**, **Changed**, **Deprecated**, **Removed**, **Fixed** and **Security** as needed. At release, move Unreleased entries to a dated version, update comparison links, align package metadata and lockfile, verify tests and build the wheel, then tag the reviewed revision. Preserve historical tags. Use separate identifiers for software releases, strategy definitions and individual experiments.

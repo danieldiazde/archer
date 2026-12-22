@@ -1,0 +1,79 @@
+# Current state and handoff
+
+**Reviewed December 21, 2026 (Mexico City).** Implementation baseline [#13](https://github.com/danieldiazde/archer/pull/13). This is a dated engineering snapshot. Check the private ledger for the latest operating status.
+
+## Resume from a clean machine
+
+1. Read the [vision](vision.md) and [working instructions](../AGENTS.md). Check `git status -sb`, recent merges, open work and the [change log](../CHANGELOG.md). Preserve any local changes. Follow the [setup and checks](../CONTRIBUTING.md).
+2. For the next experiment, read the [core results](core.md), [research protocol](research-principles.md) and [decision index](decisions/README.md). A fresh clone has code, configuration and public findings. It does **not** contain the full research registry or paper history.
+3. To continue a run, restore a trusted private backup into a separate ignored directory. Match its code revision, dependencies, data and configuration. Keep one authoritative writer. Verify the last session, pending orders and lock timestamp before invoking any command that writes. Never initialize an empty book and call it a continuation.
+4. For the initial pilot, the private checkpoint is named `Archer-Core-Pilot.zip`. If available, extract its contents under a fresh `runs/core/`. Confirm that `core.sqlite` and `experiments.sqlite` exist there. With a verified copy, inspect the latest row and the study family from the repository root.
+
+```sh
+uv run --frozen python - <<'PYTHON'
+import hashlib
+import json
+import sqlite3
+from pathlib import Path
+
+root = Path("runs/core")
+if not (root / "experiments.sqlite").is_file():
+    raise SystemExit("Missing study registry")
+db = sqlite3.connect((root / "core.sqlite").resolve().as_uri() + "?mode=ro", uri=True)
+row = db.execute("SELECT raw, digest FROM closes ORDER BY session DESC LIMIT 1").fetchone()
+if not row or hashlib.sha256(row[0].encode()).hexdigest() != row[1]:
+    raise SystemExit("Missing or damaged closing record")
+record = json.loads(row[0])
+for field in ("session", "next_open", "locked_at", "orders"):
+    print(field, record[field])
+PYTHON
+uv run --frozen python -m archer.experiments runs/core history --family core_trend
+```
+
+The first checkpoint records five USD 1,000 simulated books at the December 21 close with pending December 22 orders and zero fills. It cannot establish any later activity. Use the [forward instructions](core.md) only within the next valid session window. If continuity was lost, preserve the gap and start a separately identified series. Without private state, public development and fresh replications can proceed. Disclose missing research history.
+
+## Where to resume research
+
+**Next question.** Does the five-session trend rule improve net returns against a simpler allocation at similar risk once idle cash has a realistic return?
+
+- The registered 21-session trend hypothesis failed. Shorter reviews improved on slow trend after base costs. Both fully invested benchmarks exceeded the study's 20% observed drawdown budget. A later 60% basket / 40% cash comparison was exploratory. None earned promotion.
+- First source a dated, attainable cash return with publication timing. Distinguish USD idle cash from the investor's outside MXN alternative. Verify the calendar, weekends, fees and currency assumptions on hand-worked examples.
+- Specify a simple control, the risk measure and matching method **before** evaluation. Use only past data to size it. Do not tune exposure to reproduce a realized drawdown. Start with equal weights plus cash. Include inverse volatility as a separate challenger. Test risk parity and volatility targeting only as separately justified extensions.
+- Freeze capital, eligible dates, risk tolerance, costs, minimum improvement, review date and failure rules. The [registry](experiments.md) varies one supported rule or interval per comparison. Extend and test it if a new control needs sizing parameters. No new plan has been registered for this question.
+- Report all attempts, achieved risk and uncertainty. Keep the incumbent if risk differs materially or evidence is inconclusive. The original 2017–2025 window is development history. Excluding 2026 returns from that study does not certify an untouched holdout.
+
+**Parallel operational priority.** Choose a persistent host and an independent health check before relying on daily continuity. Demonstrate idempotent retries, restore from backup, a missed-session stop and one alert plus recovery per incident. [Deployment notes](operations.md) describe a proposal. There is no scheduled runner or notification delivery.
+
+## Capability map
+
+| Area | Working today | Remaining boundary |
+| --- | --- | --- |
+| [Market universe](investable.md) | 27 instruments in six fixed profiles. Six ETFs in the core study. [Dated membership replay](point-in-time.md) accepts supplied evidence. | Acquire historical membership, eligibility, changes and delisting evidence before broader equity claims. |
+| [Collection](operations.md) | On-demand checks for Alpaca and Massive. Core uses Yahoo Finance separately. | Provider credentials, durable scheduling and reconciliation with corporate actions and identities. |
+| [Forecasts](forecast.md) | Frozen volatility study, scheduled HAR refits and reusable parameters. | Test guarded sizing against a trailing estimate. Core allocations currently use their own inputs. |
+| [Paper accounting](architecture.md) | Single-asset reviews, basket settlement and on-demand core books. [Peso accounting](capital.md) supports alternatives and expenses. | Broker-specific fills, funding flows, calibrated costs, live risk controls and independent reconciliation. |
+| [Research](experiments.md) | Registered paired historical comparisons and a [synthetic search benchmark](research-benchmark.md). | Prospective component evaluation, independent confirmation and version-transfer studies. |
+| [Inspection](operations.md) | Local HTML for recorded basket studies and feed status. | Live decision tracing, alerts and owner approval are future work. |
+| Intelligence | Typed policies and deterministic controls can support future experiments. | No running LLM trader, news pipeline, trading memory, learned allocator or automatic promotion. |
+
+## Earlier work worth remembering
+
+The early mandate proposed a single-ETF HAR sizing study. The first registered allocation campaign instead used six ETFs. Keep the single-asset question open. A guarded test would hold the risk target and execution constant, compare scheduled HAR with trailing variance, and include passive and cash references. Check gaps, distributions and invalid estimates by hand before connecting the signal.
+
+Earlier exploratory audits and synthetic pilots motivated these requirements. Their private inputs and full histories are outside this checkout. Treat them as leads to reproduce, with no claim of a validated market advantage.
+
+| Lesson | What to test before relying on it |
+| --- | --- |
+| Lower forecast loss can coexist with a worse portfolio. | Attribute changes to exposure, turnover and cost. A numerical variance floor can otherwise turn a bad forecast into maximum exposure. |
+| Blending more horizons or adding predicted returns can weaken a strong simple reference. | Compare risk-only sizing, direct ranking, constrained optimization and the combined book. Stress starting dates, transaction costs and simultaneous order netting. |
+| A scripted scenario can reward the author's own assumptions. | Hide unseen event families. Test simple parsing, a candidate extractor and shuffled inputs separately from the mapping into returns. No external model or vendor is selected. |
+| A hard cap can hide anchoring. A sparse history can make a routing rule almost never fire. | Measure decisions before and after intervention, compare independent and assisted drafts, and report how many eligible decisions had comparable evidence. |
+| More information can cost more than it changes. | Include failed lookups and estimate how often information changes an action. Defer blanket labeling of rejected questions. |
+
+## Later, in evidence order
+
+1. Freeze a credible risk-only reference. Compare return signals and horizons individually. Test turnover, netting and portfolio-level improvements against that reference.
+2. Lock independent proposals and compare optimizer feedback variants. Introduce one AI intervention at a time under a spending cap. Preserve a no-AI book. Test versioned memory, exploration and approval only when their costs and target decisions are clear.
+3. Consider combined strategies after independent books can be reconciled. Compare a fixed split before adaptive allocation. Keep real execution outside this roadmap until a separate decision on evidence, operating controls and authorization.
+
+Update this page in the same pull request that changes a capability, research priority or operating assumption. Record the date, evidence, open decision and next verifiable step. Use issues for individual tasks and [decision records](decisions/README.md) for lasting choices.
