@@ -238,6 +238,43 @@ BUGS = (
         'if f.body.status != "failed"\n    }',
         "if False\n    }",
     ),
+    # Filing events
+    Bug(
+        "filing-read-before-it-was-public",
+        "events/edgar.py",
+        "ready = known + READING_TIME",
+        "ready = known - READING_TIME * 40",
+    ),
+    Bug(
+        "filing-clock-runs-early",
+        "events/edgar.py",
+        "return stamp.replace(tzinfo=NEW_YORK)",
+        "return stamp.replace(tzinfo=NEW_YORK) - timedelta(hours=10)",
+    ),
+    Bug(
+        "event-return-starts-at-the-close",
+        "events/study.py",
+        "- opens.shift(-1)",
+        '- np.log(frame["Adj Close"])',
+    ),
+    Bug(
+        "winners-compared-with-zero",
+        "events/study.py",
+        "return hit - quiet.mean() if",
+        "return hit if",
+    ),
+    Bug(
+        "study-passes-on-one-good-half",
+        "events/study.py",
+        '> COST_BP and all(sign * p["mean_bp"] > 0 for p in parts)',
+        "> COST_BP",
+    ),
+    Bug(
+        "study-ignores-costs",
+        "events/study.py",
+        "if edge > COST_BP and",
+        "if edge > 0 and",
+    ),
     # Single-asset risk limit
     Bug(
         "cap-ignored",

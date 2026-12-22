@@ -17,6 +17,7 @@ Start with the [roadmap and handoff](docs/roadmap.md). It identifies the last re
 | Inspect historical evidence | [Core ETF study](docs/core.md) · [Frozen volatility study](docs/forecast.md) · [Synthetic research benchmark](docs/research-benchmark.md) |
 | See how changes are checked | [Verification](docs/verification.md) |
 | Compare forecasting ideas as they happen | [Forecast log](docs/forecast-log.md) |
+| Follow the first news study | [Chief executive departures](docs/studies/ceo-departures.md) |
 | Work on the code | [Contributing](CONTRIBUTING.md) · [Working instructions](AGENTS.md) · [Change log](CHANGELOG.md) |
 
 ## Run locally

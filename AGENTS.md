@@ -18,6 +18,7 @@ The owner delegates implementation and wants to learn engineering judgment. Expl
 | Test research policies on synthetic cases | [Benchmark](docs/research-benchmark.md) |
 | Check market eligibility and timing | [Fixed profiles](docs/investable.md), [dated membership](docs/point-in-time.md), [daily inputs](src/archer/data/daily.py) and [sessions](src/archer/sessions.py) |
 | Add or change a forecast | [Forecast log](docs/forecast-log.md) and its [arms](src/archer/forecasts/arms.py). The [July study](docs/forecast.md) is frozen |
+| Study what prices do after dated news | [Registered studies](docs/studies/ceo-departures.md) and the [filing reader](src/archer/events/edgar.py) |
 | Add a strategy or allocation | [Typed policy](src/archer/strategy.py) and [allocation rules](src/archer/allocation.py) |
 | Review a single-asset cap or fill | [Risk review](src/archer/risk.py) and [paper ledger](docs/paper-ledger.md) |
 | Check multi-asset budgets, fills or returns | [Settlement](src/archer/portfolio.py), [basket simulator](src/archer/baskets.py) and [accounting assumptions](docs/baskets.md) |

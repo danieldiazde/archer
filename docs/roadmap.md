@@ -41,7 +41,7 @@ The first checkpoint records five USD 1,000 simulated books at the December 21 c
 | 1. [Forecast log](forecast-log.md) and scorer | Built. Needs a first run on live data |
 | 2. Daily schedule with backup and an alert | Built in a [private repository](decisions/0014-forecast-host.md). Done after three sessions in a row without help. The outside monitor is not connected |
 | 3. More assets, starting with liquid stocks | A checked list with a written survivorship limitation |
-| 4. Event forecasts, rule first and AI second | Both answer the same dated events and are scored on the same days |
+| 4. Event forecasts, rule first and AI second | The [first study](studies/ceo-departures.md) is registered and not run. Then both answer the same dated events and are scored on the same days |
 | 5. One allocator with portfolio limits | Forecasts from promoted arms become capped paper positions |
 
 Freeze the changing-universe screener, the synthetic research benchmark and the HTML inspector meanwhile. The five core paper books are a rehearsal.
