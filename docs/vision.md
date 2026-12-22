@@ -17,6 +17,12 @@ The [roadmap](roadmap.md) distinguishes current capabilities from these goals. U
 5. Account for actual simulated fills, dividends, drift, cash, conversion costs, failures and overhead. Compare independent books continuously. Keep the alternative that was rejected visible as a separate counterfactual.
 6. Explain the current decision stage, inputs, uncertainty, alternatives, risk changes and costs. Eventually send routine summaries and urgent failure or recovery notices. An inspector should let the owner reconstruct a decision from its evidence.
 
+## Where returns might come from
+
+Volatility measures risk. It does not say what to own. Archer should search for specific opportunities as well, such as a leadership change, an index addition, a cluster of disclosed insider or congressional trades, or a policy change that raises demand for one industry. Use only public information, dated by when it became available.
+
+Test each kind of event twice. First use a fixed rule on dated events, then an AI judgment on the same events. AI earns its place where reading and reasoning beat the rule. Much of a well-known event is in the price by the next open, so measure what remains after that.
+
 ## Where intelligence might earn its cost
 
 | Question | Comparison worth running |

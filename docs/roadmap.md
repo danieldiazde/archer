@@ -1,6 +1,6 @@
 # Current state and handoff
 
-**Reviewed December 21, 2026 (Mexico City).** Implementation baseline [#13](https://github.com/danieldiazde/archer/pull/13). This is a dated engineering snapshot. Check the private ledger for the latest operating status.
+**Reviewed December 22, 2026 (Mexico City).** Implementation baseline [#19](https://github.com/danieldiazde/archer/pull/19) plus the forecast log. This is a dated engineering snapshot. Check the private ledger for the latest operating status.
 
 ## Resume from a clean machine
 
@@ -34,7 +34,19 @@ The first checkpoint records five USD 1,000 simulated books at the December 21 c
 
 ## Where to resume research
 
-**Next question.** Does the five-session trend rule improve net returns against a simpler allocation at similar risk once idle cash has a realistic return?
+**Direction agreed December 22, 2026.** Archer should make decisions by itself in time, using statistics first and AI wherever it beats them. Volatility forecasts say how much to risk. Return forecasts, including ones drawn from news and filings, say what to own or short.
+
+| Step | Done when |
+| --- | --- |
+| 1. [Forecast log](forecast-log.md) and scorer | Built. Needs a first run on live data |
+| 2. Daily schedule with backup and an alert | Three sessions in a row without help. Needs the owner's choice of host |
+| 3. More assets, starting with liquid stocks | A checked list with a written survivorship limitation |
+| 4. Event forecasts, rule first and AI second | Both answer the same dated events and are scored on the same days |
+| 5. One allocator with portfolio limits | Forecasts from promoted arms become capped paper positions |
+
+Freeze the changing-universe screener, the synthetic research benchmark and the HTML inspector meanwhile. The five core paper books are a rehearsal.
+
+**Postponed question.** Does the five-session trend rule improve net returns against a simpler allocation at similar risk once idle cash has a realistic return? The requirements below still apply when it resumes.
 
 - The registered 21-session trend hypothesis failed. Shorter reviews improved on slow trend after base costs. Both fully invested benchmarks exceeded the study's 20% observed drawdown budget. A later 60% basket / 40% cash comparison was exploratory. None earned promotion.
 - First source a dated, attainable cash return with publication timing. Distinguish USD idle cash from the investor's outside MXN alternative. Verify the calendar, weekends, fees and currency assumptions on hand-worked examples.
@@ -50,7 +62,7 @@ The first checkpoint records five USD 1,000 simulated books at the December 21 c
 | --- | --- | --- |
 | [Market universe](investable.md) | 27 instruments in six fixed profiles. Six ETFs in the core study. [Dated membership replay](point-in-time.md) accepts supplied evidence. | Acquire historical membership, eligibility, changes and delisting evidence before broader equity claims. |
 | [Collection](operations.md) | On-demand checks for Alpaca and Massive. Core uses Yahoo Finance separately. | Provider credentials, durable scheduling and reconciliation with corporate actions and identities. |
-| [Forecasts](forecast.md) | Frozen volatility study, scheduled HAR refits and reusable parameters. | Test guarded sizing against a trailing estimate. Core allocations currently use their own inputs. |
+| [Forecasts](forecast-log.md) | Prospective log of variance and return forecasts for six ETFs, with matched scoring. [Frozen July study](forecast.md). | A live record, more assets, event forecasts and any link to position sizes. |
 | [Paper accounting](architecture.md) | Single-asset reviews, basket settlement and on-demand core books. [Peso accounting](capital.md) supports alternatives and expenses. | Broker-specific fills, funding flows, calibrated costs, live risk controls and independent reconciliation. |
 | [Research](experiments.md) | Registered paired historical comparisons and a [synthetic search benchmark](research-benchmark.md). | Prospective component evaluation, independent confirmation and version-transfer studies. |
 | [Verification](verification.md) | Generated accounting cases, an independent settlement calculation and planted bugs, weekly and on money-code changes. | Live data, scheduling and alerts. No independent reviewer runs automatically. |

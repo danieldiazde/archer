@@ -1,0 +1,64 @@
+# The forecast log
+
+Every idea in Archer, from a formula or an analyst reading news, ends as a number locked before the outcome is known. This log keeps those numbers and scores them. It places no trades, not even simulated ones.
+
+## Run it
+
+```sh
+uv run --frozen python -m archer.forecasts runs/forecasts run
+uv run --frozen python -m archer.forecasts runs/forecasts score har@1 log_har_vix@1
+uv run --frozen python -m archer.forecasts runs/forecasts score drift@1 momentum@1 --target return
+```
+
+Run it after the New York close and before the next open. It needs Yahoo Finance. Repeating a run is safe. The command exits with an error when anything is incomplete, so a scheduler can raise an alert. Keep the directory private.
+
+## What it asks
+
+A question names an asset, a horizon, a session and one of two targets.
+
+| Target | Definition | Why |
+| --- | --- | --- |
+| `variance` | Mean daily variance over the following sessions, overnight gaps included | How much to risk |
+| `return` | Log total return from the **next open** to the last close | What to own, avoid or short |
+
+The return starts at the next open because that is the first price anyone could trade after the forecast. If news moves a stock overnight, the jump earns no credit.
+
+## Who answers
+
+An arm is one way of answering, with a version. Change the version whenever its answers would change. Old rows stay, and both versions can run side by side.
+
+| Arm | Target | Method |
+| --- | --- | --- |
+| `naive` | variance | Average of the last 22 sessions |
+| `har` | variance | The original HAR regression |
+| `log_har` | variance | HAR in logarithms with a level correction |
+| `log_har_vix` | variance | The same, plus the VIX. The current baseline for SPY ([decision 0013](decisions/0013-risk-baseline.md)) |
+| `drift` | return | Average past return. The bar for any directional idea |
+| `momentum` | return | Regression on the past year's return, scaled by its volatility |
+
+`momentum` is a first challenger with no evidence behind it yet. The VIX describes the S&P 500, so its value for the other five ETFs is an open question that this log will answer.
+
+An analyst that reads filings or news would be another arm. It can abstain. Its `evidence` field lists the documents it used, and `cost_usd` records what the answer cost.
+
+## How scoring works
+
+- Only questions that both arms answered count. Coverage is printed beside the score, so skipping hard days is visible.
+- Assets move together. Losses are averaged within a session before testing across sessions.
+- Variance uses QLIKE. Return uses squared error. Lower is better.
+- No p-value appears before 60 sessions, or four times the horizon if that is longer. A p-value covers one planned comparison. It does not correct for trying many arms.
+
+Expect this to take time. In the 2004–2018 history, `log_har_vix` beat `har` by 13% on next-day forecasts, and a difference that size would need roughly 230 sessions to reach a t-statistic of 2 on one index. An 80% chance of detecting it would take about 450. More assets help, though less than their number suggests.
+
+A better forecast is not yet a better portfolio. Nothing here sizes a position.
+
+## When something goes wrong
+
+| Event | Result |
+| --- | --- |
+| A session is missed | A visible gap. The next run continues |
+| One asset has bad data | Its answers are logged as failed. The others continue. A retry before the open can fill them in |
+| The run is late | Outcomes are settled. No forecast is recorded |
+| Yahoo revises old prices | Later fits use the revised history. Recorded forecasts and outcomes stay. Each row keeps the latest prices it saw |
+| The file is edited | Reading it fails. Restore a backup |
+
+Rows are chained by digest, which exposes edits inside the file. It cannot prove when a row was written. That needs a copy with independent timestamps.
