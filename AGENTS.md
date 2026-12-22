@@ -1,24 +1,60 @@
 # Working on Archer
 
-## Start with context
+This file is the shared operating manual. [CLAUDE.md](CLAUDE.md) imports it. Keep shared rules here and import them from tool-specific files. Write repository content in English.
 
-1. Check `git status -sb` and the relevant code, recent changes and tests. Preserve unrelated work.
-2. Read [current state and handoff](docs/roadmap.md), [vision](docs/vision.md) and the relevant [decision records](docs/decisions/README.md). For research, read the [evidence protocol](docs/research-principles.md) and inspect available prior attempts.
-3. Identify the decision being changed and how to verify it. Check what already exists before adding a framework, dependency or parallel implementation. Distinguish a proposal from a committed capability.
+## Start here
 
-## Work with the owner
+Check `git status -sb`, recent changes, the [handoff](docs/roadmap.md), [vision](docs/vision.md) and relevant [decisions](docs/decisions/README.md). Preserve unrelated work. Identify the requested outcome, affected state and verification plan.
 
-The owner delegates implementation and wants to learn engineering judgment. Explain consequential trade-offs, alternatives, assumptions and failure modes in plain language. Invite a decision before locking in a material change of direction. Implement routine details, verify them and explain the results. When asked for discussion only, leave the repository unchanged.
+The owner delegates implementation and wants to learn engineering judgment. Explain consequential choices, alternatives and failure modes in plain language. Discuss material changes of direction before committing to them. Handle routine details autonomously. For discussion-only requests, leave the checkout and run state unchanged.
 
-## Preserve the boundaries
+## Where to look
 
-- Paper only. No brokerage orders, new paid services, production deployment or recurring spend under routine development authority. Avoid exposing credentials, holdings, employer material, licensed feeds or private run state.
-- Use the shared typed policy and settlement paths. Keep raw proposals, hard constraints and observed outcomes distinguishable. Never treat future information, an invalid variance floor or missing input as a valid signal.
-- Keep frozen studies reproducible. Register new experiments before scoring. Preserve failed attempts. Never rewrite a prior receipt or fill a missed prospective decision retrospectively.
-- Keep changes focused. Remove obsolete paths introduced or replaced by the work. Avoid speculative abstractions. Add regression tests for the behavior that matters.
+| Task | Start with |
+| --- | --- |
+| Trace an investment decision | [Architecture](docs/architecture.md) and [core runner](src/archer/core.py) |
+| Evaluate a feature or its cost | [Research principles](docs/research-principles.md) |
+| Register a comparison or inspect prior attempts | [Experiment guide](docs/experiments.md), [registry](src/archer/experiments/__init__.py) and [scoring](src/archer/experiments/study.py) |
+| Test research policies on synthetic cases | [Benchmark](docs/research-benchmark.md) |
+| Check market eligibility and timing | [Fixed profiles](docs/investable.md), [dated membership](docs/point-in-time.md), [daily inputs](src/archer/data/daily.py) and [sessions](src/archer/sessions.py) |
+| Change a forecast | [Forecast study](docs/forecast.md) and [scheduled HAR](src/archer/models/scheduled_har.py) |
+| Add a strategy or allocation | [Typed policy](src/archer/strategy.py) and [allocation rules](src/archer/allocation.py) |
+| Review a single-asset cap or fill | [Risk review](src/archer/risk.py) and [paper ledger](docs/paper-ledger.md) |
+| Check multi-asset budgets, fills or returns | [Settlement](src/archer/portfolio.py), [basket simulator](src/archer/baskets.py) and [accounting assumptions](docs/baskets.md) |
+| Compare FX, expenses and outside alternatives | [Peso accounting](docs/capital.md) and [implementation](src/archer/capital.py) |
+| Check feed health or resume a paper book | [Collection](docs/operations.md) for feeds, [core guide](docs/core.md) and [handoff](docs/roadmap.md) for books |
+| Prepare a change | [Contribution checks](CONTRIBUTING.md), [PR template](.github/pull_request_template.md) and [change log](CHANGELOG.md) |
+
+## Operating modes
+
+Choose the mode from the requested action. A task can span modes when its scope covers each step. These rules guide work and grant no credentials or runtime privileges.
+
+| Mode | Permitted work | Boundary |
+| --- | --- | --- |
+| Research | Inspect evidence, compare alternatives and design tests. | Keep active books and registrations unchanged. Inspect registry history on a verified copy because `history` can initialize a missing database. |
+| Development | Edit code and docs, test in isolated directories and prepare a PR. | Use fixtures for verification. A merge neither advances a book nor promotes a strategy. |
+| Experimentation | Register and run scoped studies within the agreed budget. | Verify the intended registry and prior attempts first. Freeze inputs, control, costs, dates and evaluation criteria before scoring. Preserve frozen studies and failures. Link revisions under new IDs. |
+| Operations | Inspect receipts, freshness and pending decisions. | Treat collection and `forward` as writes. Only run them for an authorized source or book after checking the root, session and last committed state. Keep one writer. |
+| Live trading | Disabled. | Never submit brokerage orders or handle trading keys. |
+
+Keep credentials, holdings, employer material, licensed feeds and private run state out of Git and public reports. New spending, hosting, scheduling, risk policy changes and promotion require an explicit owner decision.
+
+## Protect the evidence
+
+- Trace each number to its run, dates, inputs, currency, costs and comparator. Use the registered metric and shared ledger. Report missing evidence and label scenarios or exploratory follow-ups. Keep synthetic, historical and prospective results separate.
+- Preserve the typed proposal, enforced constraints and settlement separately. Distinguish abstention, an explicit zero target and failure. Never size from future information, missing inputs or a variance floor used for scoring.
+
+## If something fails
+
+| Condition | Response |
+| --- | --- |
+| Transient timeout or partial feed | Check the receipt first. Retry only a safe, repeatable action within its budget and deadline. Preserve the source and cutoff. |
+| Uncertain write or interrupted trial | Inspect committed state before acting. Never reset a running experiment, duplicate a fill or overwrite a receipt. |
+| Stale or revised inputs, failed digest, leakage, broken accounting or risk breach | Stop the affected decision or analysis. Preserve evidence, report the last valid state and reconcile before resuming. Continue independent checks safely. |
+| Missed decision window | Preserve the gap. Never backdate a decision. Start a separately identified series if continuity is lost. |
 
 ## Finish the handoff
 
-Follow [contribution checks](CONTRIBUTING.md). Inspect the staged diff. Update the roadmap for changed capabilities or priorities, the vision for mandate changes, the change log for notable changes and decisions for lasting trade-offs. Record what was tested, what remains uncertain and the next concrete step. Verify remote checks before merging.
+Reuse existing contracts. Keep changes focused, remove displaced dead code and add regression coverage. Follow the [checks and documentation update rules](CONTRIBUTING.md). Inspect the staged diff. Keep one open PR per change, verify the PR is still open before pushing follow-ups and check the exact head and CI before merging. Report results, limitations and the next verifiable step.
 
 **No self-attribution.** Use neutral branch names. Never add an assistant or tool as an author, contributor, co-author, signer, reviewer or generator in commits, trailers, pull requests, code, documents or artifacts. Verify the configured identity and outgoing metadata. If an automatic signature or identity would violate this, use an authorized clean path or stop before publishing. Never impersonate anyone or remove legitimate human credit. Experimental model identifiers belong in research provenance when required.

@@ -1,5 +1,7 @@
 # Contributing to Archer
 
+Use the [operating modes and failure rules](AGENTS.md) to distinguish code changes, registered studies and writes to a paper book. Keep tool-specific instruction files pointed at the same manual.
+
 ## Set up and verify
 
 Use [uv](https://docs.astral.sh/uv/) from the repository root. Respect `.python-version` and `uv.lock`. CI also runs the suite on Python 3.12.
@@ -28,7 +30,7 @@ Tests and synthetic examples use no paid credentials. Only the optional [collect
 2. Reuse the existing contract or explain the limitation. Keep code typed and changes narrow. Exercise failure paths and add regression cases. For accounting changes, reconcile a tiny hand-calculated example. For timing changes, test unavailable inputs and boundary sessions.
 3. For experiments, follow the [protocol](docs/research-principles.md). Record the plan, history and evidence. Disclose data limitations and whether an analysis followed inspection of results. A code merge never promotes an investment strategy.
 4. Inspect `git diff --cached` and run `git diff --cached --check`. Keep private state and unrelated files out of the commit. Use neutral names and authorized identities. Omit all assistant signatures, generated-by labels, credits and co-author trailers from work products and publication metadata. Preserve real human attribution.
-5. Open a focused pull request. Include evidence, limitations and rollback steps when applicable. Confirm the intended head, base and passing CI before merging. Prefer a squash merge for a single coherent change.
+5. Keep one open pull request per change. Fetch the latest refs and confirm the PR is still open before pushing follow-ups. Include evidence, limitations and rollback steps when applicable. Confirm the intended head, base and passing CI before merging. Prefer a squash merge for a single coherent change.
 
 ## Keep the project resumable
 
