@@ -1,12 +1,14 @@
-"""Collect filings, draw a sample to check by hand and measure the study."""
+"""Collect filings and measure the registered event studies."""
 
 import argparse
 import json
 import random
 from pathlib import Path
 
+from . import earnings
 from .edgar import Edgar
-from .study import _read, clock_check, collect, measure
+from .files import read_rows
+from .study import clock_check, collect, measure
 
 
 def main() -> None:
@@ -16,14 +18,17 @@ def main() -> None:
     get = commands.add_parser("collect", help="save filings with the rule's verdict")
     get.add_argument("--companies", type=int, default=500)
     commands.add_parser("sample", help="show 30 verdicts of each kind to label by hand")
-    commands.add_parser("measure", help="run the registered study")
+    commands.add_parser("measure", help="run the departure study")
+    commands.add_parser("earnings-collect", help="save earnings filing times")
+    commands.add_parser("earnings-prices", help="freeze prices for those companies")
+    commands.add_parser("earnings-measure", help="run the earnings study")
     args = parser.parse_args()
     if args.command == "collect":
         edgar = Edgar()
         report = collect(edgar, args.root, count=args.companies)
-        report["clock"] = clock_check(edgar, _read(args.root / "filings.jsonl"))
+        report["clock"] = clock_check(edgar, read_rows(args.root / "filings.jsonl"))
     elif args.command == "sample":
-        rows = _read(args.root / "filings.jsonl")
+        rows = read_rows(args.root / "filings.jsonl")
         rng = random.Random(1)
         yes = [r for r in rows if r["departure"]]
         no = [r for r in rows if not r["departure"]]
@@ -34,8 +39,13 @@ def main() -> None:
             ]
             for name, group in (("flagged", yes), ("not_flagged", no))
         }
+    elif args.command == "earnings-collect":
+        report = earnings.collect(Edgar(), args.root)
+    elif args.command == "earnings-prices":
+        report = earnings.save_prices(args.root)
     else:
-        report = measure(args.root)
+        run = measure if args.command == "measure" else earnings.measure
+        report = run(args.root)
         (args.root / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
 

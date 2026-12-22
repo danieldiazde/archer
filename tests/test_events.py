@@ -11,6 +11,7 @@ from archer.events import edgar as sec
 from archer.events import study
 from archer.events.departures import departure
 from archer.events.edgar import Edgar, available, decision_session, plain_text
+from archer.events.files import gather, read_rows
 from archer.sessions import window
 
 
@@ -277,13 +278,21 @@ def site(monkeypatch):
 def test_collection_reads_old_pages_once_and_resumes(site, tmp_path):
     report = study.collect(Edgar("A b@c.d"), tmp_path, count=5)
     assert report == {"companies": 1, "filings": 2, "departures": 1}
-    rows = study._read(tmp_path / "filings.jsonl")
+    rows = read_rows(tmp_path / "filings.jsonl")
     assert [r["accession"] for r in rows] == ["0-1", "0-4"]
     before = len(site)
     assert study.collect(Edgar("A b@c.d"), tmp_path, count=5) == report
     assert len(site) == before + 1
     checks = study.clock_check(Edgar("A b@c.d"), rows)
     assert [c["feed_ahead_hours"] for c in checks] == [5, 0]
+
+
+def test_collection_can_skip_companies(site, tmp_path):
+    start = date(2015, 1, 2)
+    kwargs = dict(item="8.01", start=start, count=5)
+    assert gather(Edgar("A b@c.d"), tmp_path, step=2, **kwargs) == 1
+    assert [r["accession"] for r in read_rows(tmp_path / "filings.jsonl")] == ["0-2"]
+    assert not any("CIK0000000002" in url for url in site)
 
 
 def test_reader_must_identify_itself(monkeypatch):
