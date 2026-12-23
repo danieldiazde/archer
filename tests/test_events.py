@@ -1,6 +1,6 @@
 import json
 import sys
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 
 import numpy as np
 import pandas as pd
@@ -10,7 +10,7 @@ from archer.events import __main__ as cli
 from archer.events import edgar as sec
 from archer.events import study
 from archer.events.departures import departure
-from archer.events.edgar import Edgar, available, decision_session, plain_text
+from archer.events.edgar import NEW_YORK, Edgar, available, decision_session, plain_text
 from archer.events.files import gather, read_rows
 from archer.sessions import window
 
@@ -75,13 +75,16 @@ SESSIONS = window(date(2024, 3, 28), 60)
     ],
 )
 def test_decision_uses_only_a_later_open(accepted, expected):
-    assert decision_session(available(accepted), SESSIONS) == expected
+    # The cases are written in New York time. The feed is in UTC.
+    local = datetime.fromisoformat(accepted.removesuffix("Z")).replace(tzinfo=NEW_YORK)
+    feed = local.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    assert decision_session(available(feed), SESSIONS) == expected
 
 
-def test_clock_never_runs_early():
-    label = "2024-03-05T14:00:00.000Z"
-    claimed = datetime(2024, 3, 5, 14, tzinfo=UTC)
-    assert available(label) - claimed == timedelta(hours=5)
+def test_clock_matches_a_real_filing():
+    # Apple's release of November 2026 was accepted at 16:30:23 in New York.
+    printed = datetime(2026, 11, 2, 16, 30, 23, tzinfo=NEW_YORK)
+    assert available("2026-11-02T21:30:23.000Z") == printed
 
 
 def filing(ticker, accepted, items=("5.02",), found="The CEO will retire."):
@@ -284,7 +287,8 @@ def test_collection_reads_old_pages_once_and_resumes(site, tmp_path):
     assert study.collect(Edgar("A b@c.d"), tmp_path, count=5) == report
     assert len(site) == before + 1
     checks = study.clock_check(Edgar("A b@c.d"), rows)
-    assert [c["feed_ahead_hours"] for c in checks] == [5, 0]
+    # The second filing prints 17:00 in New York, and its feed says 17:00 UTC.
+    assert checks[1]["feed_ahead_hours"] == -5
 
 
 def test_collection_can_skip_companies(site, tmp_path):

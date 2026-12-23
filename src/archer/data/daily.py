@@ -1,7 +1,7 @@
 """End-of-day Yahoo research data in split-adjusted share units."""
 
-from collections.abc import Sequence
-from datetime import date, datetime, timedelta
+from collections.abc import Callable, Sequence
+from datetime import UTC, date, datetime, timedelta
 from math import isfinite
 from zoneinfo import ZoneInfo
 
@@ -11,6 +11,7 @@ import pandas_market_calendars as calendars  # type: ignore[import-untyped]
 import yfinance as yf  # type: ignore[import-untyped]
 
 from ..ledger import Bar
+from ..sessions import market_hours
 
 FIELDS = (
     "Open",
@@ -64,6 +65,50 @@ def download(
     return result
 
 
+def closing_quote(symbol: str) -> tuple[float, datetime]:
+    """The last regular-hours price and its time."""
+    found = yf.Ticker(symbol).get_history_metadata()
+    when = datetime.fromtimestamp(int(found["regularMarketTime"]), UTC)
+    return float(found["regularMarketPrice"]), when
+
+
+def fill_last_close(
+    frames: dict[str, pd.DataFrame],
+    sessions: tuple[date, ...],
+    quote: Callable[[str], tuple[float, datetime]] = closing_quote,
+) -> list[str]:
+    """Use the closing quote where only the newest close is still blank.
+
+    For hours after the close, Yahoo can send the finished day without its closing
+    price. The quote must come from after that close and lie inside the day's range.
+    Anything else stays missing. Return the symbols that were filled.
+    """
+    last, filled = pd.Timestamp(sessions[-1]), []
+    for symbol, frame in frames.items():
+        if last not in frame.index or not set(FIELDS).issubset(frame.columns):
+            continue
+        row = frame.loc[last]
+        if not pd.isna(row["Close"]) or row[["Open", "High", "Low"]].isna().any():
+            continue
+        try:
+            price, when = quote(symbol)
+        except Exception:
+            # The library raises many kinds of errors. The price just stays missing.
+            continue
+        opened, closed = market_hours(sessions[-1])
+        if not closed <= when < closed + timedelta(hours=1):
+            continue
+        # Allow for rounding in the day's range.
+        if not row["Low"] * 0.9999 <= price <= row["High"] * 1.0001:
+            continue
+        frame.loc[last, "High"] = max(row["High"], price)
+        frame.loc[last, "Low"] = min(row["Low"], price)
+        # Adjustments look back from the newest day, so its own factor is one.
+        frame.loc[last, ["Close", "Adj Close"]] = price
+        filled.append(symbol)
+    return filled
+
+
 def validate(frame: pd.DataFrame, sessions: tuple[date, ...]) -> float:
     """Reject holes, duplicate dates, bad prices and inconsistent distribution adjustments."""
     if not isinstance(frame.index, pd.DatetimeIndex) or frame.index.tz is not None:
@@ -79,7 +124,9 @@ def validate(frame: pd.DataFrame, sessions: tuple[date, ...]) -> float:
             col.dtype.kind not in "iuf"
             or not np.isfinite(col.to_numpy(dtype=float)).all()
         ):
-            raise ValueError(f"Missing or invalid {key}.")
+            bad = frame.index[~np.isfinite(pd.to_numeric(col, errors="coerce"))]
+            days = ", ".join(str(d.date()) for d in bad[:3])
+            raise ValueError(f"Missing or invalid {key}: {len(bad)} days, {days}")
     if (frame[list(FIELDS[:6])] <= 0).any().any():
         raise ValueError("Prices and volume must be positive.")
     if (frame[fields[6:]] < 0).any().any():

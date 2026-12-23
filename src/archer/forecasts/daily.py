@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from ..data.daily import completed_sessions, download, validate
+from ..data.daily import completed_sessions, download, fill_last_close, validate
 from ..experiments import _engine
 from ..features.implied_vol import vix_to_daily_variance
 from ..investable import Universe
@@ -18,6 +18,8 @@ START = date(2015, 1, 2)
 HORIZONS = (1, 5, 21)
 VIX = "^VIX"
 CATALOG = Path("config/paper_universe.json")
+# Marks a forecast whose newest close came from the closing quote.
+QUOTED = "closing-quote"
 
 
 def _implied(frame: pd.DataFrame | None, sessions: tuple[date, ...]) -> pd.Series:
@@ -59,6 +61,7 @@ def run(
     due = {q for q in pending if q.last_session <= session}
     names = sorted({*assets, *(q.asset for q in due)})
     frames = download((*names, VIX), sessions)
+    quoted = fill_last_close(frames, sessions)
     problems: dict[str, str] = {}
     try:
         implied = _implied(frames.get(VIX), sessions)
@@ -117,6 +120,7 @@ def run(
                             features=histories[asset].latest
                             if asset in histories
                             else {},
+                            evidence=(QUOTED,) if asset in quoted else (),
                             code_sha256=code,
                         )
                     )
@@ -131,4 +135,5 @@ def run(
         "settled": len(settled),
         "missed_deadline": bool(fresh) and late,
         "problems": problems,
+        "closing_quotes": quoted,
     }

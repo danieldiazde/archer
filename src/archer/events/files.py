@@ -24,14 +24,17 @@ def gather(
     edgar: Edgar,
     root: Path,
     *,
-    item: str,
+    item: str | None,
     start: date,
     count: int,
     step: int = 1,
     archive: bool = True,
     extra: Callable[[Filing], dict[str, Any]] = lambda filing: {},
 ) -> int:
-    """Save every 8-K with one item from active companies. Return the companies used."""
+    """Save the 8-Ks of active companies, all or with one item.
+
+    Return the number of companies used.
+    """
     root.mkdir(parents=True, exist_ok=True)
     path, done_path = root / "filings.jsonl", root / "companies.jsonl"
     seen = {row["accession"] for row in read_rows(path)}
@@ -48,7 +51,7 @@ def gather(
         # Foreign issuers use another form, and funds file few of these.
         active = any(f.accepted[:10] >= recent for f in filings)
         for f in filings if active else []:
-            if item not in f.items or f.accepted[:10] < start.isoformat():
+            if (item and item not in f.items) or f.accepted[:10] < start.isoformat():
                 continue
             if f.accession not in seen:
                 append_row(path, json.loads(f.model_dump_json()) | extra(f))

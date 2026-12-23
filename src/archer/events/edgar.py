@@ -122,13 +122,8 @@ def plain_text(page: str) -> str:
 
 
 def available(accepted: str) -> datetime:
-    """Read the clock as New York time, although the feed labels it UTC.
-
-    If the label is right, this makes an event four or five hours later than it was.
-    That can only delay a decision. The other mistake would let one see the future.
-    """
-    stamp = datetime.fromisoformat(accepted.removesuffix("Z"))
-    return stamp.replace(tzinfo=NEW_YORK)
+    """The feed's clock is UTC. Check it against the filings with `clock_check`."""
+    return datetime.fromisoformat(accepted)
 
 
 def decision_session(known: datetime, sessions: Sequence[date]) -> date | None:

@@ -25,6 +25,7 @@ MARKET = "SPY"
 # Every third company reaches well below the largest ones.
 COMPANIES, STEP = 1000, 3
 REPEAT = timedelta(days=30)
+SETTLED = 5
 PAST = 63
 MEMORY, ENOUGH = 252, 100
 TOP = 0.8
@@ -47,8 +48,9 @@ def save_prices(
     folder.mkdir(exist_ok=True)
     through = root / "through.txt"
     if not through.exists():
-        through.write_text(str(completed_sessions(START, clock())[-1]))
-    sessions = _sessions(root)
+        # The newest prices can be blank or revised for days.
+        through.write_text(str(completed_sessions(START, clock())[-1 - SETTLED]))
+    sessions = frozen_sessions(root)
     wanted = {MARKET} | {r["ticker"] for r in read_rows(root / "filings.jsonl")}
     missing = sorted(t for t in wanted if not (folder / f"{t}.csv").exists())
     for i in range(0, len(missing), 60):
@@ -59,7 +61,7 @@ def save_prices(
     return {"saved": len(have & wanted), "missing": sorted(wanted - have)}
 
 
-def _sessions(root: Path) -> tuple[date, ...]:
+def frozen_sessions(root: Path) -> tuple[date, ...]:
     last = date.fromisoformat((root / "through.txt").read_text())
     noon = datetime(last.year, last.month, last.day, 12, tzinfo=UTC)
     return completed_sessions(START, noon + timedelta(days=1))
@@ -119,8 +121,7 @@ def events(
                 dropped["outside the sample"] += 1
                 continue
             previous = known
-            # The two sessions around the filing cover a release just before it, and
-            # either reading of the filing clock.
+            # The two sessions around the filing cover a release just before it.
             before, after = place[day] - 1, place[day] + 1
             if before < PAST or not good[before - PAST : after + 1].all():
                 dropped["incomplete history"] += 1
@@ -192,7 +193,7 @@ def verdict(whole: dict, early: dict, late: dict) -> str:
 
 
 def measure(root: Path) -> dict:
-    sessions = _sessions(root)
+    sessions = frozen_sessions(root)
     digest = hashlib.sha256((root / "filings.jsonl").read_bytes())
     frames = {}
     for path in sorted((root / "prices").glob("*.csv")):

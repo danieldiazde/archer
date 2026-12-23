@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from ..data.daily import completed_sessions, download
+from ..data.daily import completed_sessions, download, fill_last_close
 from ..events.earnings import (
     COMPANIES,
     MARKET,
@@ -164,6 +164,7 @@ def run(
             due.setdefault(row["ticker"], row)
     names = sorted({MARKET, *due, *(q.asset for q in ready)})
     frames = download(names, sessions)
+    quoted = fill_last_close(frames, sessions)
     if MARKET not in frames:
         raise ValueError("No market prices.")
     settled, stuck = _settle(ready, frames, sessions)
@@ -192,6 +193,7 @@ def run(
         "unsettled": stuck,
         "missed_deadline": bool(lines) and clock() >= deadline,
         "problems": problems,
+        "closing_quotes": len(quoted),
         "series": version,
     }
     if lines and not report["missed_deadline"]:

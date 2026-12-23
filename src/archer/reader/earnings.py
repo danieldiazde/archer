@@ -15,7 +15,7 @@ from ..strategy import Identifier, _Contract
 from .calls import Calls, Model, ModelSpec
 from .release import Release
 
-VERSION = "1"
+VERSION = "2"
 # Change the version whenever a question, the instructions or the scoring changes.
 QUESTIONS = {
     "results": "How do this period's results compare with the same period last year?",
@@ -106,21 +106,15 @@ def parse(raw: str) -> dict[str, Answer]:
     }
 
 
-def _plain(text: str) -> str:
-    for old, new in (
-        ("\u2019", "'"),
-        ("\u2018", "'"),
-        ("\u201c", '"'),
-        ("\u201d", '"'),
-    ):
-        text = text.replace(old, new)
-    return " ".join(text.split()).casefold()
+def _words(text: str) -> str:
+    """Words and numbers only. Tables lose signs and spacing when they are copied."""
+    return f" {' '.join(re.findall(r'\w+(?:[.,]\w+)*', text.casefold()))} "
 
 
 def supported(answer: Answer, text: str) -> bool:
     """A quote that is not in the release means that the answer was made up."""
-    quote = _plain(answer.quote or "")
-    return len(quote) >= 10 and quote in _plain(text)
+    quote = _words(answer.quote or "")
+    return len(quote.strip()) >= 10 and quote in _words(text)
 
 
 def read(
