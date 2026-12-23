@@ -5,7 +5,7 @@ import json
 import random
 from pathlib import Path
 
-from . import earnings
+from . import crowd, earnings
 from .edgar import Edgar
 from .files import read_rows
 from .study import clock_check, collect, measure
@@ -22,6 +22,9 @@ def main() -> None:
     commands.add_parser("earnings-collect", help="save earnings filing times")
     commands.add_parser("earnings-prices", help="freeze prices for those companies")
     commands.add_parser("earnings-measure", help="run the earnings study")
+    commands.add_parser("crowd-collect", help="save the times of every 8-K")
+    commands.add_parser("crowd-prices", help="freeze prices for those companies")
+    commands.add_parser("crowd-measure", help="run the study of jumps without news")
     args = parser.parse_args()
     if args.command == "collect":
         edgar = Edgar()
@@ -41,11 +44,17 @@ def main() -> None:
         }
     elif args.command == "earnings-collect":
         report = earnings.collect(Edgar(), args.root)
-    elif args.command == "earnings-prices":
+    elif args.command == "crowd-collect":
+        report = crowd.collect(Edgar(), args.root)
+    elif args.command in ("earnings-prices", "crowd-prices"):
         report = earnings.save_prices(args.root)
     else:
-        run = measure if args.command == "measure" else earnings.measure
-        report = run(args.root)
+        studies = {
+            "measure": measure,
+            "earnings-measure": earnings.measure,
+            "crowd-measure": crowd.measure,
+        }
+        report = studies[args.command](args.root)
         (args.root / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
 

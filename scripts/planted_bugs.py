@@ -417,6 +417,37 @@ BUGS = (
         'if not row["Low"] * 0.9999 <= price <= row["High"] * 1.0001:',
         "if False:",
     ),
+    # Crowd study
+    Bug(
+        "jump-explained-by-later-news",
+        "events/crowd.py",
+        "times[first] <= closes[at]",
+        "times[first] <= closes[min(at + 2, len(closes) - 1)]",
+    ),
+    Bug(
+        "jump-defines-its-own-normal",
+        "events/crowd.py",
+        "move / move.rolling(PAST).std().shift(1)",
+        "move / move.rolling(PAST).std()",
+    ),
+    Bug(
+        "crowd-return-starts-at-the-jump",
+        "events/crowd.py",
+        "own = returns[at, column]",
+        "own = returns[at - 1, column]",
+    ),
+    Bug(
+        "stopped-stock-gets-a-return",
+        "events/crowd.py",
+        "gain.where(later)",
+        "gain.ffill()",
+    ),
+    Bug(
+        "crowd-verdict-points-the-wrong-way",
+        "events/crowd.py",
+        'whole["high_bp"] < 0 and all(p["mean_bp"] < 0 for p in parts)',
+        'whole["low_bp"] > 0 and all(p["mean_bp"] > 0 for p in parts)',
+    ),
     # Single-asset risk limit
     Bug(
         "cap-ignored",

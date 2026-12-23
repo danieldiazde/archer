@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A [registered study](docs/studies/earnings-drift.md) of price drift after earnings, now the main one, and a [stopping rule](docs/decisions/0015-stopping-rule.md) for the end of 2027. No result yet.
 - A [reader for earnings releases](docs/decisions/0016-release-reader.md) that fills in a fixed checklist, checks its quotes and keeps to a monthly spending limit. The forecast log now ranks new releases with it and with a simple rule, side by side. Tested without real filings or model calls.
 - Daily forecasts use the closing quote while the newest close is still blank. The SEC feed is read as UTC, which it is. The earnings study is revised before any result, and the reader's quote check ignores signs in tables.
+- A [registered study](docs/studies/crowd-jumps.md) of jumps on heavy trading without company news. No result yet.
 
 ### Changed
 

@@ -50,7 +50,7 @@ def save_prices(
     if not through.exists():
         # The newest prices can be blank or revised for days.
         through.write_text(str(completed_sessions(START, clock())[-1 - SETTLED]))
-    sessions = _sessions(root)
+    sessions = frozen_sessions(root)
     wanted = {MARKET} | {r["ticker"] for r in read_rows(root / "filings.jsonl")}
     missing = sorted(t for t in wanted if not (folder / f"{t}.csv").exists())
     for i in range(0, len(missing), 60):
@@ -61,7 +61,7 @@ def save_prices(
     return {"saved": len(have & wanted), "missing": sorted(wanted - have)}
 
 
-def _sessions(root: Path) -> tuple[date, ...]:
+def frozen_sessions(root: Path) -> tuple[date, ...]:
     last = date.fromisoformat((root / "through.txt").read_text())
     noon = datetime(last.year, last.month, last.day, 12, tzinfo=UTC)
     return completed_sessions(START, noon + timedelta(days=1))
@@ -193,7 +193,7 @@ def verdict(whole: dict, early: dict, late: dict) -> str:
 
 
 def measure(root: Path) -> dict:
-    sessions = _sessions(root)
+    sessions = frozen_sessions(root)
     digest = hashlib.sha256((root / "filings.jsonl").read_bytes())
     frames = {}
     for path in sorted((root / "prices").glob("*.csv")):
