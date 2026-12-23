@@ -28,6 +28,7 @@ def gather(
     start: date,
     count: int,
     step: int = 1,
+    archive: bool = True,
     extra: Callable[[Filing], dict[str, Any]] = lambda filing: {},
 ) -> int:
     """Save every 8-K with one item from active companies. Return the companies used."""
@@ -43,7 +44,7 @@ def gather(
         cik, ticker = company["cik_str"], company["ticker"]
         if cik in done:
             continue
-        filings = list(edgar.filings(cik, ticker))
+        filings = list(edgar.filings(cik, ticker, archive=archive))
         # Foreign issuers use another form, and funds file few of these.
         active = any(f.accepted[:10] >= recent for f in filings)
         for f in filings if active else []:

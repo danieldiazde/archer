@@ -2,8 +2,14 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 
+from ..events.edgar import Edgar
+from ..reader.calls import Calls
+from ..reader.client import Anthropic
+from ..reader.models import HAIKU, MONTHLY_USD
+from . import earnings, rank
 from .daily import HORIZONS, run
 from .log import ForecastLog
 from .score import compare, coverage
@@ -19,7 +25,22 @@ def main() -> None:
     score.add_argument("control")
     score.add_argument("candidate")
     score.add_argument("--target", choices=("variance", "return"), default="variance")
+    commands.add_parser("earnings", help="read new earnings releases and rank them")
+    ranks = commands.add_parser("rank", help="compare two arms on earnings releases")
+    ranks.add_argument("control")
+    ranks.add_argument("candidate")
     args = parser.parse_args()
+    if args.command == "earnings":
+        report = earnings.run(
+            args.root,
+            edgar=Edgar(),
+            model=Anthropic(HAIKU, os.environ.get("ANTHROPIC_API_KEY", "")),
+            calls=Calls(args.root / "calls.jsonl", monthly_usd=MONTHLY_USD),
+        )
+        print(json.dumps(report, indent=2))
+        if report["failed"] or report["missed_deadline"] or report["problems"]:
+            raise SystemExit(1)
+        return
     if args.command == "run":
         report = run(args.root, profile=args.profile)
         print(json.dumps(report, indent=2))
@@ -31,6 +52,15 @@ def main() -> None:
     if not path.is_file():
         parser.error(f"No forecast log at {path}.")
     forecasts, outcomes = ForecastLog(path).read()
+    if args.command == "rank":
+        report = {
+            "coverage": rank.coverage(forecasts),
+            "comparison": rank.score(
+                rank.answers(forecasts, outcomes), args.control, args.candidate
+            ),
+        }
+        print(json.dumps(report, indent=2))
+        return
     results = [
         compare(
             forecasts,

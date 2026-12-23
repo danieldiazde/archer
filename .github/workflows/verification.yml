@@ -12,6 +12,7 @@ on:
       - src/archer/ledger.py
       - src/archer/portfolio.py
       - src/archer/revisions.py
+      - src/archer/reader/**
       - src/archer/risk.py
       - src/archer/sessions.py
       - src/archer/events/**

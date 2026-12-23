@@ -312,6 +312,98 @@ BUGS = (
         "if len(whole) == h and not whole.all():",
         "if False:",
     ),
+    # Release reader
+    Bug(
+        "spending-limit-checked-too-late",
+        "reader/calls.py",
+        "if self.spent() + worst > self.monthly_usd:",
+        "if self.spent() > self.monthly_usd:",
+    ),
+    Bug(
+        "crashed-call-looks-free",
+        "reader/calls.py",
+        '"usd": worst,',
+        '"usd": 0.0,',
+    ),
+    Bug(
+        "same-release-paid-twice",
+        "reader/calls.py",
+        'if row.get("reply") is not None and row["problem"] is None:',
+        "if False:",
+    ),
+    Bug(
+        "changed-setting-reuses-old-answer",
+        "reader/calls.py",
+        '"\\0".join((spec.identity(), system, user, occasion))',
+        '"\\0".join((spec.name, system, user, occasion))',
+    ),
+    Bug(
+        "another-model-answers-unnoticed",
+        "reader/calls.py",
+        "if answer.model != spec.name:",
+        "if False:",
+    ),
+    Bug(
+        "reader-sees-hidden-text",
+        "reader/release.py",
+        "(self.unseen if hidden else self.seen).append(data)",
+        "self.seen.append(data)",
+    ),
+    Bug(
+        "invented-quotes-count",
+        "reader/earnings.py",
+        "if k not in unsupported}",
+        "}",
+    ),
+    Bug(
+        "reads-releases-the-model-remembers",
+        "reader/earnings.py",
+        "if published.date() <= model.spec.trained_through:",
+        "if False:",
+    ),
+    # Daily earnings forecasts
+    Bug(
+        "answers-before-the-reaction",
+        "forecasts/earnings.py",
+        "== sessions[-2]:",
+        "== sessions[-1]:",
+    ),
+    Bug(
+        "settles-against-the-wrong-session",
+        "forecasts/earnings.py",
+        "i = sessions.index(q.as_of)",
+        "i = sessions.index(q.as_of) + 1",
+    ),
+    Bug(
+        "outcome-forgets-the-market",
+        "forecasts/earnings.py",
+        "np.expm1(own) - np.expm1(other)",
+        "np.expm1(own)",
+    ),
+    Bug(
+        "pays-after-the-open",
+        "forecasts/earnings.py",
+        '"missed_deadline": bool(lines) and clock() >= deadline,',
+        '"missed_deadline": False,',
+    ),
+    Bug(
+        "ranking-ignores-costs",
+        "forecasts/rank.py",
+        ' - table["cost"]\n',
+        "\n",
+    ),
+    Bug(
+        "cut-off-answer-is-used",
+        "reader/calls.py",
+        "if not answer.finished:",
+        "if False:",
+    ),
+    Bug(
+        "changed-model-goes-unnoticed",
+        "reader/drift.py",
+        "min(size, shift) < FALSE_ALARM",
+        "min(size, shift) < 0",
+    ),
     # Single-asset risk limit
     Bug(
         "cap-ignored",
