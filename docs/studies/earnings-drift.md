@@ -73,4 +73,19 @@ An AI will read the same releases and rank them. It is judged only on announceme
 
 ## Result
 
-Not run yet.
+**Fail.** Run once on December 22, 2026, with prices through December 15, 2026. Input fingerprint `9d12a61d0309`.
+
+| 21 sessions, compared with other announcers | Average | 95% range | Trades |
+| --- | --- | --- | --- |
+| Before costs | −0.04% | −0.39% to +0.31% | 5,732 |
+| **After costs** | **−0.32%** | **−0.67% to +0.02%** | 5,732 |
+| After costs, before 2021 | −0.53% | −1.02% to −0.05% | 2,253 |
+| After costs, from 2021 | −0.19% | −0.65% to +0.28% | 3,479 |
+
+Buying after a strong price reaction earned nothing before costs. The loss after costs is roughly the cost itself. The results at 5 and 63 sessions agree.
+
+By group after costs, large stocks gained 0.13% (−0.25% to +0.53%), middle ones lost 0.41% and small ones lost 0.87%. The gain in large stocks is well within luck, and choosing it now would be picking a winner after the race.
+
+**What it means.** This rule is dropped as a reason to buy. It says nothing about a better measure of surprise, such as analyst estimates or the text of the release. In the [forecast log](../forecast-log.md) the rule stays as a reference, but beating it is no longer enough: an AI must also earn something after costs.
+
+**Checks.** The feed's clock matched 20 filings from 2015 to 2026. Of 36,577 filings, 28,651 could be used. Most of the others were in stocks that trade too little. The spread per trade was 10%, close to the assumed 12%. Companies that failed or were bought are missing.
