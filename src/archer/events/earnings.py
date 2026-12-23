@@ -5,7 +5,7 @@ The plan was fixed in docs/studies/earnings-drift.md before any result existed.
 
 import hashlib
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -41,9 +41,16 @@ def collect(edgar: Edgar, root: Path, *, count: int = COMPANIES) -> dict:
 
 
 def save_prices(
-    root: Path, *, clock: Callable[[], datetime] = lambda: datetime.now(UTC)
+    root: Path,
+    *,
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    extra: Collection[str] = (),
+    floor: float = 0.0,
 ) -> dict:
-    """Freeze the prices once, so that the study can be repeated exactly."""
+    """Freeze the prices once, so that the study can be repeated exactly.
+
+    Stocks whose usual trading never reached the floor are listed in thin.txt instead.
+    """
     folder = root / "prices"
     folder.mkdir(exist_ok=True)
     through = root / "through.txt"
@@ -51,14 +58,29 @@ def save_prices(
         # The newest prices can be blank or revised for days.
         through.write_text(str(completed_sessions(START, clock())[-1 - SETTLED]))
     sessions = frozen_sessions(root)
-    wanted = {MARKET} | {r["ticker"] for r in read_rows(root / "filings.jsonl")}
-    missing = sorted(t for t in wanted if not (folder / f"{t}.csv").exists())
+    wanted = {MARKET, *extra}
+    wanted |= {r["ticker"] for r in read_rows(root / "filings.jsonl")}
+    listed = root / "thin.txt"
+    thin = set(listed.read_text().split()) if listed.exists() else set()
+    have = {p.stem for p in folder.glob("*.csv")} | thin
+    missing = sorted(wanted - have)
     for i in range(0, len(missing), 60):
         for ticker, frame in download(missing[i : i + 60], sessions).items():
-            if frame["Close"].notna().any():
+            if frame["Close"].isna().all():
+                continue
+            have.add(ticker)
+            if floor and usual(frame) < floor:
+                with listed.open("a", encoding="utf8") as out:
+                    out.write(f"{ticker}\n")
+            else:
                 frame.to_csv(folder / f"{ticker}.csv")
-    have = {p.stem for p in folder.glob("*.csv")}
     return {"saved": len(have & wanted), "missing": sorted(wanted - have)}
+
+
+def usual(frame: pd.DataFrame) -> float:
+    """The highest usual trading per day that the stock ever reached, in dollars."""
+    dollars = frame["Close"] * frame["Volume"]
+    return float(dollars.rolling(PAST, min_periods=1).median().max())
 
 
 def frozen_sessions(root: Path) -> tuple[date, ...]:

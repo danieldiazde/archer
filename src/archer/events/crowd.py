@@ -138,9 +138,16 @@ def events(
 
 
 def edges(
-    data: dict[str, np.ndarray], table: pd.DataFrame, horizon: int, dropped: Counter
+    data: dict[str, np.ndarray],
+    table: pd.DataFrame,
+    horizon: int,
+    dropped: Counter,
+    among: np.ndarray | None = None,
 ) -> pd.Series:
-    """Return of each event over the other stocks of its group, from the same open."""
+    """Return of each event over the other stocks of its group, from the same open.
+
+    `among` marks the stocks to compare with. By default that is all of them.
+    """
     returns, tier = data[f"return_{horizon}"], groups(data["dollars"])
     values, days = [], []
     for column, at, session, number in table[
@@ -150,24 +157,30 @@ def edges(
         if not np.isfinite(own):
             dropped[f"no complete {horizon}-session return"] += 1
             continue
-        peers = returns[at, tier[at] == number]
+        same = tier[at] == number
+        if among is not None:
+            same &= among
+        same[column] = False
+        peers = returns[at, same]
         peers = peers[np.isfinite(peers)]
-        if len(peers) - 1 < PEERS:
+        if len(peers) < PEERS:
             dropped["too few other stocks"] += 1
             continue
-        values.append(own - (peers.sum() - own) / (len(peers) - 1))
+        values.append(own - peers.mean())
         days.append(session)
     return pd.Series(values, index=pd.DatetimeIndex(days), dtype=float).sort_index()
 
 
-def verdict(whole: dict, early: dict, late: dict) -> str:
+def verdict(
+    whole: dict, early: dict, late: dict, *, small: float = SMALL_EDGE_BP
+) -> str:
     """Pass if such stocks clearly do worse, so that avoiding them helps."""
     parts = (whole, early, late)
     if any("mean_bp" not in p for p in parts):
         return "inconclusive"
     if whole["high_bp"] < 0 and all(p["mean_bp"] < 0 for p in parts):
         return "pass"
-    return "fail" if whole["low_bp"] > -SMALL_EDGE_BP else "inconclusive"
+    return "fail" if whole["low_bp"] > -small else "inconclusive"
 
 
 def measure(root: Path) -> dict:

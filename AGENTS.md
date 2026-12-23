@@ -18,7 +18,7 @@ The owner delegates implementation and wants to learn engineering judgment. Expl
 | Test research policies on synthetic cases | [Benchmark](docs/research-benchmark.md) |
 | Check market eligibility and timing | [Fixed profiles](docs/investable.md), [dated membership](docs/point-in-time.md), [daily inputs](src/archer/data/daily.py) and [sessions](src/archer/sessions.py) |
 | Add or change a forecast | [Forecast log](docs/forecast-log.md) and its [arms](src/archer/forecasts/arms.py). The [July study](docs/forecast.md) is frozen |
-| Study what prices do after dated news | [Earnings](docs/studies/earnings-drift.md), [crowd](docs/studies/crowd-jumps.md), [crowd repeat](docs/studies/crowd-jumps-repeat.md) and [departure](docs/studies/ceo-departures.md) plans, and the [filing reader](src/archer/events/edgar.py) |
+| Study what prices do after dated news | [Earnings](docs/studies/earnings-drift.md), [crowd](docs/studies/crowd-jumps.md), [crowd repeat](docs/studies/crowd-jumps-repeat.md), [late filing](docs/studies/late-filings.md) and [departure](docs/studies/ceo-departures.md) plans, and the [filing reader](src/archer/events/edgar.py) |
 | Change what the AI reads, asks or may spend | [Reader design](docs/decisions/0016-release-reader.md), [checklist](src/archer/reader/earnings.py) and [paid calls](src/archer/reader/calls.py) |
 | Add a strategy or allocation | [Typed policy](src/archer/strategy.py) and [allocation rules](src/archer/allocation.py) |
 | Review a single-asset cap or fill | [Risk review](src/archer/risk.py) and [paper ledger](docs/paper-ledger.md) |

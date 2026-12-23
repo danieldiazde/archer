@@ -41,4 +41,23 @@ uv run --frozen python -m archer.events runs/crowd-jumps-2 crowd-measure
 
 ## Result
 
-Not run yet.
+**Inconclusive, with a data fault.** Run once on December 23, 2026, with prices through December 15, 2026. Input fingerprint `b7e1a1e0382f`.
+
+| 21 sessions, compared with similar stocks | Average | Median | 95% range | Events |
+| --- | --- | --- | --- | --- |
+| **Jump without a filing** | **+12.10%** | −1.75% | −0.86% to +37.15% | 1,726 |
+| Before 2021 | +26.92% | −1.18% | −1.04% to +77.23% | 776 |
+| From 2021 | −0.00% | −2.15% | −1.64% to +1.76% | 950 |
+| Jump with a filing | −0.47% | −0.52% | −2.21% to +0.66% | 3,107 |
+
+**The averages cannot be trusted.** Before 2021 the spread is 8,099% per event. In the first study it was 17%. A single price series is almost certainly broken, probably by a reverse split that the provider missed. The study had no check for that. That gap is a mistake in the design of both studies.
+
+**It is still no confirmation.** The years from 2021 do not show such a spread, and their average is zero. In the first study it was −1.92%. The typical stock fell in both studies, but a few large gains made up for it here. The first study shows no sign of the same fault: its spread is ordinary, and its average and median agree.
+
+## What follows
+
+1. List every sudden price change in both studies' frozen prices, without showing which ones belong to events.
+2. Fix one rule for broken prices from that list, before computing any new average.
+3. Register that rule as a revision, and apply it to both studies. The results above stay as they are.
+
+Until then the nightly warning keeps logging, and nothing is built on it.

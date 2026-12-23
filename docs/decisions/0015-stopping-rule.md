@@ -26,7 +26,8 @@ Surviving earns a prospective paper record. It does not authorize real money, wh
 | --- | --- |
 | [Earnings drift](../studies/earnings-drift.md) | Failed, December 22, 2026 |
 | [Crowd jumps](../studies/crowd-jumps.md) | Passed, December 22, 2026 |
-| [Crowd jumps, other companies](../studies/crowd-jumps-repeat.md) | Not run |
+| [Crowd jumps, other companies](../studies/crowd-jumps-repeat.md) | Inconclusive with a data fault, December 23, 2026 |
+| [Late filing notices](../studies/late-filings.md) | Not run |
 | [Executive departures](../studies/ceo-departures.md) | Not run |
 
 ## Consequences and review
