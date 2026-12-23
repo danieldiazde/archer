@@ -37,7 +37,7 @@ Published effects usually shrink, so an inconclusive result is likely if there a
 
 ## Before it runs
 
-The [crowd repeat](crowd-jumps-repeat.md) showed that one broken price can decide an average. This study must not run until a rule for broken prices is fixed and written here. No notice or price has been collected yet.
+The [crowd repeat](crowd-jumps-repeat.md) showed that one broken price can decide an average. So the study uses the [rule for broken prices](crowd-jumps-revision.md#the-rule), added on December 23, 2026, before any notice or price was collected. A company that goes bankrupt after a late notice and returns with new shares drops out, and is counted. Its loss is not in the average, which again makes a pass cautious.
 
 ## Known limits
 

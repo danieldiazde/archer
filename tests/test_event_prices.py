@@ -18,6 +18,32 @@ def test_a_missed_reverse_split_is_listed_with_its_context():
     assert row["times"] == pytest.approx(20, rel=0.1)
     assert row["times_after_5"] == pytest.approx(20, rel=0.2)
     assert row["splits_nearby"] == {str(DAYS[402]): 0.05} and row["in_a_group"]
+    assert row["broken"]
+
+
+@pytest.mark.parametrize(
+    ("times", "volume", "expected"),
+    [
+        # A missed reverse split and new shares after a bankruptcy.
+        (3.1, 0.3, True),
+        (250, 0.6, True),
+        (3.1, 1.0, True),
+        # News brings a rush of trading.
+        (3.1, 2.0, False),
+        # Large but possible without news, and a fall.
+        (2.5, 0.5, False),
+        (0.2, 0.5, False),
+    ],
+)
+def test_only_a_tripling_without_more_trading_is_broken(times, volume, expected):
+    frame = prices(5, 0.0001)
+    frame.loc[INDEX[400] :, PRICES] *= times
+    frame.loc[INDEX[400] :, "Volume"] *= volume
+    marks = sudden.broken(frame)
+    assert marks.sum() == expected and marks[400] == expected
+    # Blank days in between do not hide it.
+    frame.loc[INDEX[390:400], PRICES] = float("nan")
+    assert sudden.broken(frame)[400] == expected
 
 
 def test_a_spike_and_a_change_across_blank_days_are_both_seen():

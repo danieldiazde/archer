@@ -19,6 +19,7 @@ NEW_YORK = ZoneInfo("America/New_York")
 # The SEC allows ten requests per second.
 PAUSE = 0.2
 READING_TIME = timedelta(minutes=15)
+OFF_EXCHANGE = (None, "OTC")
 
 
 class Filing(_Contract):
@@ -61,6 +62,36 @@ class Edgar:
         for row in rows.values():
             found.setdefault(row["cik_str"], row)
         return list(found.values())
+
+    def listings(self) -> list[dict[str, Any]]:
+        """Listed companies with their exchange, one entry each, main ticker first."""
+        url = "https://www.sec.gov/files/company_tickers_exchange.json"
+        page = self._get(url).json()
+        found: dict[int, dict[str, Any]] = {}
+        for values in page["data"]:
+            row = dict(zip(page["fields"], values, strict=True))
+            # A company can also have shares off the exchanges. Prefer a listed one.
+            before = found.get(row["cik"])
+            if before is None or (
+                before["exchange"] in OFF_EXCHANGE
+                and row["exchange"] not in OFF_EXCHANGE
+            ):
+                found[row["cik"]] = row
+        return list(found.values())
+
+    def facts(self, cik: int) -> dict[str, Any] | None:
+        """Every number from a company's reports, or None if it never filed one."""
+        url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
+        try:
+            return self._get(url).json()
+        except requests.HTTPError as exc:
+            if exc.response is not None and exc.response.status_code == 404:
+                return None
+            raise
+
+    def about(self, cik: int) -> dict[str, Any]:
+        """The company's own page, which names its industry."""
+        return self._get(f"https://data.sec.gov/submissions/CIK{cik:010d}.json").json()
 
     def filings(
         self, cik: int, ticker: str, form: str = "8-K", *, archive: bool = True
