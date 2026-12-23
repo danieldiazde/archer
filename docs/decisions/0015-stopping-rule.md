@@ -20,6 +20,14 @@ Surviving earns a prospective paper record. It does not authorize real money, wh
 
 **Main study.** [Price drift after earnings](../studies/earnings-drift.md) replaces executive departures as the first priority. It offers thousands of dated events instead of a few hundred, and smaller companies, where large funds have less room. [Departures](../studies/ceo-departures.md) remain registered as a trial of the filing reader.
 
+## Attempts so far
+
+| Study | Result |
+| --- | --- |
+| [Earnings drift](../studies/earnings-drift.md) | Failed, December 22, 2026 |
+| [Crowd jumps](../studies/crowd-jumps.md) | Not run |
+| [Executive departures](../studies/ceo-departures.md) | Not run |
+
 ## Consequences and review
 
 Trying more signals makes a lucky pass more likely. Report the number tried beside any pass. Review the evidence at the end of June and December 2027.
