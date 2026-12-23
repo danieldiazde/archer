@@ -448,6 +448,37 @@ BUGS = (
         'whole["high_bp"] < 0 and all(p["mean_bp"] < 0 for p in parts)',
         'whole["low_bp"] > 0 and all(p["mean_bp"] > 0 for p in parts)',
     ),
+    # Late filing study
+    Bug(
+        "late-notice-traded-the-same-day",
+        "events/late.py",
+        'side="right")) - 1',
+        'side="left")) - 1',
+    ),
+    Bug(
+        "chronic-late-filers-count-again",
+        "events/late.py",
+        "filed - before <= QUIET",
+        "filed - before <= timedelta(0)",
+    ),
+    Bug(
+        "late-filers-compared-with-each-other",
+        "events/crowd.py",
+        "            same &= among\n",
+        "            same &= among | True\n",
+    ),
+    Bug(
+        "active-stocks-called-thin",
+        "events/earnings.py",
+        ".median().max())",
+        ".median().min())",
+    ),
+    Bug(
+        "broken-price-drops-hidden",
+        "events/prices.py",
+        "(ratio <= 1 / SUDDEN)",
+        "(ratio <= 0)",
+    ),
     # Nightly crowd warning
     Bug(
         "warning-ignores-the-news",

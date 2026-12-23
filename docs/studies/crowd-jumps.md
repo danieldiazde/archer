@@ -74,5 +74,5 @@ The average was negative at 5 sessions (−0.46%) and larger at 63 (−2.65%). I
 
 ## What follows
 
-1. The same test on [1,000 other companies](crowd-jumps-repeat.md).
+1. The same test on [1,000 other companies](crowd-jumps-repeat.md). It did not confirm this result, and a broken price spoiled its averages.
 2. A [nightly warning](../forecast-log.md#crowd-warnings), scored a month later. With about 140 events a year, chance alone moves the yearly average by about 1.5% either way. So a year of live results can expose a failure but not prove a success.

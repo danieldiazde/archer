@@ -5,7 +5,7 @@ import json
 import random
 from pathlib import Path
 
-from . import crowd, earnings
+from . import crowd, earnings, late, prices
 from .edgar import Edgar
 from .files import read_rows
 from .study import clock_check, collect, measure
@@ -28,6 +28,13 @@ def main() -> None:
     )
     commands.add_parser("crowd-prices", help="freeze prices for those companies")
     commands.add_parser("crowd-measure", help="run the study of jumps without news")
+    overdue = commands.add_parser("late-collect", help="save notices of late reports")
+    overdue.add_argument(
+        "--compare", type=Path, required=True, help="company list to compare with"
+    )
+    commands.add_parser("check-prices", help="list sudden changes in frozen prices")
+    commands.add_parser("late-prices", help="freeze prices for those companies")
+    commands.add_parser("late-measure", help="run the study of late reports")
     args = parser.parse_args()
     if args.command == "collect":
         edgar = Edgar()
@@ -49,6 +56,12 @@ def main() -> None:
         report = earnings.collect(Edgar(), args.root)
     elif args.command == "crowd-collect":
         report = crowd.collect(Edgar(), args.root, earlier=args.earlier)
+    elif args.command == "late-collect":
+        report = late.collect(Edgar(), args.root, compare=args.compare)
+    elif args.command == "check-prices":
+        report = prices.check(args.root)
+    elif args.command == "late-prices":
+        report = late.save_prices(args.root)
     elif args.command in ("earnings-prices", "crowd-prices"):
         report = earnings.save_prices(args.root)
     else:
@@ -56,6 +69,7 @@ def main() -> None:
             "measure": measure,
             "earnings-measure": earnings.measure,
             "crowd-measure": crowd.measure,
+            "late-measure": late.measure,
         }
         report = studies[args.command](args.root)
         (args.root / "result.json").write_text(json.dumps(report, indent=2) + "\n")
