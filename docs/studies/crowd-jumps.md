@@ -56,4 +56,23 @@ If it passes, log it as a warning on new jumps, and test whether leaving those s
 
 ## Result
 
-Not run yet.
+**Pass.** Run once on December 22, 2026, with prices through December 15, 2026. Input fingerprint `7b126efc3ce5`.
+
+| 21 sessions, compared with similar stocks | Average | 95% range | Events |
+| --- | --- | --- | --- |
+| **Jump without a filing** | **−1.48%** | **−2.43% to −0.58%** | 1,616 |
+| Before 2021 | −0.98% | −2.06% to +0.02% | 756 |
+| From 2021 | −1.92% | −3.41% to −0.52% | 860 |
+| Jump with a filing | +0.14% | −0.37% to +0.63% | 3,108 |
+| Fall without a filing | +0.35% | −0.39% to +1.09% | 1,788 |
+
+The average was negative at 5 sessions (−0.46%) and larger at 63 (−2.65%). It was negative in all three trading groups. Jumps with a filing held, so the missing news matters and not only the jump.
+
+**What it means.** Such jumps faded in this sample. The idea is old: [Chan (2003)](https://www.sciencedirect.com/science/article/abs/pii/S0304405X03001466) found that large moves without news stories tend to reverse in the next month. It is still one sample, chosen from companies that exist today, and the second study tried. In simulations without any effect, about 1 in 20 passed.
+
+**What it is worth.** Leaving these stocks out adds little to a broad portfolio. There were about 140 events a year among 1,000 companies. Avoiding them would have added roughly 0.2% a year, before any cost.
+
+## What follows
+
+1. The same test on [1,000 other companies](crowd-jumps-repeat.md).
+2. A [nightly warning](../forecast-log.md#crowd-warnings), scored a month later. With about 140 events a year, chance alone moves the yearly average by about 1.5% either way. So a year of live results can expose a failure but not prove a success.

@@ -22,7 +22,10 @@ def main() -> None:
     commands.add_parser("earnings-collect", help="save earnings filing times")
     commands.add_parser("earnings-prices", help="freeze prices for those companies")
     commands.add_parser("earnings-measure", help="run the earnings study")
-    commands.add_parser("crowd-collect", help="save the times of every 8-K")
+    again = commands.add_parser("crowd-collect", help="save the times of every 8-K")
+    again.add_argument(
+        "--earlier", type=Path, help="company list to leave out, for the repeat"
+    )
     commands.add_parser("crowd-prices", help="freeze prices for those companies")
     commands.add_parser("crowd-measure", help="run the study of jumps without news")
     args = parser.parse_args()
@@ -45,7 +48,7 @@ def main() -> None:
     elif args.command == "earnings-collect":
         report = earnings.collect(Edgar(), args.root)
     elif args.command == "crowd-collect":
-        report = crowd.collect(Edgar(), args.root)
+        report = crowd.collect(Edgar(), args.root, earlier=args.earlier)
     elif args.command in ("earnings-prices", "crowd-prices"):
         report = earnings.save_prices(args.root)
     else:

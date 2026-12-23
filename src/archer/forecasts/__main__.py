@@ -9,7 +9,7 @@ from ..events.edgar import Edgar
 from ..reader.calls import Calls
 from ..reader.client import Anthropic
 from ..reader.models import HAIKU, MONTHLY_USD
-from . import earnings, rank
+from . import crowd, earnings, rank
 from .daily import HORIZONS, run
 from .log import ForecastLog
 from .score import compare, coverage
@@ -26,6 +26,7 @@ def main() -> None:
     score.add_argument("candidate")
     score.add_argument("--target", choices=("variance", "return"), default="variance")
     commands.add_parser("earnings", help="read new earnings releases and rank them")
+    commands.add_parser("crowd", help="warn about jumps without company news")
     ranks = commands.add_parser("rank", help="compare two arms on earnings releases")
     ranks.add_argument("control")
     ranks.add_argument("candidate")
@@ -41,8 +42,11 @@ def main() -> None:
         if report["failed"] or report["missed_deadline"] or report["problems"]:
             raise SystemExit(1)
         return
-    if args.command == "run":
-        report = run(args.root, profile=args.profile)
+    if args.command in ("run", "crowd"):
+        if args.command == "run":
+            report = run(args.root, profile=args.profile)
+        else:
+            report = crowd.run(args.root, edgar=Edgar())
         print(json.dumps(report, indent=2))
         # A scheduler must notice an incomplete day.
         if report["failed"] or report["missed_deadline"] or report["problems"]:
