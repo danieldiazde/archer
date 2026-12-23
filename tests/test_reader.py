@@ -11,9 +11,11 @@ from archer.reader.earnings import (
     QUESTIONS,
     SYSTEM,
     VERSION,
+    Answer,
     read,
     recipe,
     series,
+    supported,
 )
 from archer.reader.models import HAIKU, MONTHLY_USD
 from archer.reader.release import Release, clean
@@ -78,12 +80,29 @@ def test_reading_averages_supported_answers(calls):
 def test_invented_quotes_do_not_count(calls):
     fake = {"score": -2, "quote": "The chief executive was arrested on Monday."}
     short = {"score": -2, "quote": "$410"}
-    curly = {"score": 2, "quote": "revenue  grew 12%\nto $410 million"}
+    curly = {"score": 2, "quote": "revenue  grew 12%\nto 410 million"}
     model = Fake(reply(problems=fake, cash=short, overall=fake, results=curly))
     got = read(RELEASE, NOW, model, calls)
     assert set(got.unsupported) == {"problems", "cash", OVERALL}
     assert got.checklist == 1.0
     assert got.direct is None
+
+
+@pytest.mark.parametrize(
+    ("quote", "found"),
+    [
+        ("iPhone 57,583 49,025", True),
+        ("iPhone $57,583 $49,025", True),
+        ("Term debt (12,396)", True),
+        ("iPhone 57,583 49,026", False),
+        ("iPhone 57,583 49,02", False),
+        ("Phone 57,583 49,025", False),
+        ("49,025 iPhone 57,583", False),
+    ],
+)
+def test_table_quotes_need_every_word_and_number(quote, found):
+    page = "Net sales iPhone $ 57,583 $ 49,025 Term debt ( 12,396 )"
+    assert supported(Answer(score=1, quote=quote), page) is found
 
 
 def test_too_few_answers_is_no_view(calls):
@@ -156,9 +175,11 @@ def test_substituted_model_is_refused(calls):
 
 def test_questions_cannot_change_without_a_new_version():
     # If this fails, raise VERSION and add a line. Never edit an existing line.
-    assert {"1": "95a521f30c3568c1e17f340c36f051378390619a0b95967c12a4dbf43209dcdf"}[
-        VERSION
-    ] == recipe()
+    known = {
+        "1": "95a521f30c3568c1e17f340c36f051378390619a0b95967c12a4dbf43209dcdf",
+        "2": "3b67a7489d81d4b0c206e215578ed88c316ed55f877c43081f2086a121ad01f9",
+    }
+    assert known[VERSION] == recipe()
 
 
 def test_first_model_is_fully_described():

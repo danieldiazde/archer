@@ -42,6 +42,10 @@ An arm is one way of answering, with a version. Change the version whenever its 
 
 An analyst that reads filings or news is another arm, as described below. It can abstain. Its `evidence` field lists the documents it used, and `cost_usd` records what the answer cost.
 
+## When the newest close is missing
+
+For hours after the close, Yahoo can send the finished day without its closing price. The run then uses the closing quote, but only if it was made within an hour after the close and lies inside the day's range. Such forecasts carry the evidence `closing-quote`. If there is no valid quote, the forecast fails and is tried again before the open.
+
 ## Earnings releases
 
 A separate log asks one question per release: **how will this company do over the next month, compared with the others that reported?**

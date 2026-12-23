@@ -50,7 +50,7 @@ uv run --frozen python -m archer.events runs/ceo-departures sample
 uv run --frozen python -m archer.events runs/ceo-departures measure
 ```
 
-The SEC asks automated readers to identify themselves. The address is sent only to the SEC. Collecting takes about an hour at a polite speed and can be resumed. The report compares the feed's clock with the filings' own time. The code assumes the later reading until that check is reviewed.
+The SEC asks automated readers to identify themselves. The address is sent only to the SEC. Collecting takes about an hour at a polite speed and can be resumed. The feed's clock is UTC, and the report checks it against the filings' own time. The first version read it as New York time. This was corrected before any filing was collected.
 
 ## AI comparison, later
 

@@ -248,8 +248,8 @@ BUGS = (
     Bug(
         "filing-clock-runs-early",
         "events/edgar.py",
-        "return stamp.replace(tzinfo=NEW_YORK)",
-        "return stamp.replace(tzinfo=NEW_YORK) - timedelta(hours=10)",
+        "return datetime.fromisoformat(accepted)",
+        "return datetime.fromisoformat(accepted) - timedelta(hours=10)",
     ),
     Bug(
         "event-return-starts-at-the-close",
@@ -403,6 +403,19 @@ BUGS = (
         "reader/drift.py",
         "min(size, shift) < FALSE_ALARM",
         "min(size, shift) < 0",
+    ),
+    # The newest close
+    Bug(
+        "stale-quote-used-as-close",
+        "data/daily.py",
+        "if not closed <= when < closed + timedelta(hours=1):",
+        "if False:",
+    ),
+    Bug(
+        "quote-outside-the-day-accepted",
+        "data/daily.py",
+        'if not row["Low"] * 0.9999 <= price <= row["High"] * 1.0001:',
+        "if False:",
     ),
     # Single-asset risk limit
     Bug(

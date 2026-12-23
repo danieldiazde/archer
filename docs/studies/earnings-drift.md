@@ -1,6 +1,6 @@
 # Do stocks that jump on earnings keep rising for a month?
 
-Registered December 22, 2026, before collecting any filing or price. This is Archer's main study.
+Registered December 22, 2026, before collecting any filing or price. **Revision 2**, the same evening, before any result was seen. This is Archer's main study.
 
 ## Question
 
@@ -45,9 +45,16 @@ A pass is a reason to log forecasts on new announcements. It is not a reason to 
 
 - The list holds companies that exist today. Failed and acquired companies are missing, so the plain returns of this group look better than they were. The study compares announcers with each other, which removes most of that, not all. Never quote its returns as what an investor would have earned.
 - The spread of each stock is not measured. The three cost levels are rough.
-- The two-session window catches a release shortly before its filing and works whichever way the SEC's clock is read. It misses releases filed more than a day late.
+- The two-session window catches a release shortly before its filing. It misses releases filed more than a day late.
 - Announcements with missing prices are dropped and counted, including those where prices stop after the purchase.
 - The price reaction is a crude measure of surprise. Analyst estimates would be better and are not free.
+
+## Revision 2
+
+Two faults were found while the first run was still collecting filings. Neither changes the question, the rule or the pass mark. If the first run still produces a result, revision 2 replaces it, whatever either one says.
+
+- **Clock.** The feed's times are UTC. The first version read them as New York time, to be safe, so a release published before the open was traded a session later than necessary. A real filing showed a gap of exactly five hours. Before measuring, the scheduled run compares filings from different years with the time printed inside them, and stops if any differ.
+- **Last prices.** The newest closing prices can be blank for hours. The sample now ends five sessions before the download.
 
 ## Run it
 

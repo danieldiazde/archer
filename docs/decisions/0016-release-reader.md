@@ -22,7 +22,7 @@ These are mostly recent working papers, read in part. They guide the design and 
 
 - **Checklist.** Twelve fixed questions, each scored from −2 to 2 or left empty. The checklist score is their plain average. At least four answers are needed.
 - **Direct answer.** One overall question in the same call. It is scored as a second reader, to show whether the checklist helps.
-- **Quotes.** Every score needs a passage copied from the release. If the passage is not there, the score is dropped and counted.
+- **Quotes.** Every score needs a passage copied from the release. If the passage is not there, the score is dropped and counted. Only words and numbers are compared, because signs and spacing in tables change when copied. Version 1 also compared the signs, and dropped one answer about a table in its first real reading.
 - **Untrusted text.** Text hidden from people is removed and measured. A release that speaks to a model is refused. The reader has no tools and returns only scores, so the worst result is a wrong score.
 - **No old news.** A release from on or before the model's training date is refused.
 - **Money.** Every call is written down first at its highest estimated cost and counts toward a limit of USD 5 per calendar month. Expect about USD 11–16 a year. Set the same limit at the provider, because a run that dies before saving cannot remember what it spent. The same release is never paid for twice. A bad reply is retried once.
@@ -36,7 +36,7 @@ These are mostly recent working papers, read in part. They guide the design and 
 
 ## Consequences and review
 
-Equal weights are crude. Weights may be learned later from recorded answers, as a new version. White text on a white background is not detected as hidden, though instructions in it are still refused. The way attachments are found has been tested on made-up listings and not yet on a real filing.
+Equal weights are crude. Weights may be learned later from recorded answers, as a new version. White text on a white background is not detected as hidden, though instructions in it are still refused. The attachment was found correctly in the first real filing, and reading it cost USD 0.0014.
 
 The first real season will be a trial of the machinery as much as of the idea. Add memory only as a rival version, next to one given random cases.
 

@@ -68,12 +68,13 @@ def test_reaction_and_return_never_share_a_session():
     assert one(later).iloc[0]["21"] > plain["21"] + 0.08
 
 
-@pytest.mark.parametrize("clock", ["07:00:00", "12:00:00"])
-def test_either_clock_reading_sees_a_morning_release(clock):
-    # Released before the open of 800, stamped in New York time or in UTC.
+@pytest.mark.parametrize(("clock", "seen"), [("12:00:00", 800), ("16:00:00", 801)])
+def test_morning_release_is_traded_after_its_own_reaction(clock, seen):
+    # 12:00 UTC is before the open of 800. 16:00 UTC is during that session.
     frame = prices(2)
     raise_from(frame, 800, 0.1)
     line = one(frame, clock=clock).iloc[0]
+    assert line["session"] == INDEX[seen]
     assert line["surprise"] > 3
     assert abs(line["21"] - one(prices(2), clock=clock).iloc[0]["21"]) < 1e-9
 
@@ -207,6 +208,7 @@ def study(tmp_path, monkeypatch):
 def test_study_finds_a_planted_drift(study):
     saved, report = study(0.04)
     assert saved == {"saved": 41, "missing": []}
+    assert report["through"] == str(DAYS[-6])
     assert report["verdict"] == "pass"
     assert 200 < report["horizons"]["21"]["gross"]["mean_bp"] < 400
     count = len(study.calls)
