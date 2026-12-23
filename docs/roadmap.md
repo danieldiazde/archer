@@ -46,7 +46,7 @@ The first checkpoint records five USD 1,000 simulated books at the December 21 c
 
 **Stopping rule.** If no registered signal survives its costs in a historical test by December 31, 2027, drop the profit goal and keep Archer as a research project ([decision 0015](decisions/0015-stopping-rule.md)).
 
-**After earnings.** Purchases by company insiders need their own registered plan. The [crowd study](studies/crowd-jumps.md) is registered and not run. It asks which jumps to avoid.
+**After earnings.** Purchases by company insiders need their own registered plan. The [crowd study](studies/crowd-jumps.md) passed: jumps without company news faded. Next comes the [same test on other companies](studies/crowd-jumps-repeat.md) and a [nightly warning](forecast-log.md#crowd-warnings).
 
 Freeze the changing-universe screener, the synthetic research benchmark and the HTML inspector meanwhile. The five core paper books are a rehearsal.
 

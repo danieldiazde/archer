@@ -29,9 +29,12 @@ def gather(
     count: int,
     step: int = 1,
     archive: bool = True,
+    skip: frozenset[int] = frozenset(),
     extra: Callable[[Filing], dict[str, Any]] = lambda filing: {},
 ) -> int:
     """Save the 8-Ks of active companies, all or with one item.
+
+    Skipped companies are removed before every `step`-th one is taken.
 
     Return the number of companies used.
     """
@@ -41,7 +44,8 @@ def gather(
     done = {row["cik"] for row in read_rows(done_path)}
     used = sum(row["used"] for row in read_rows(done_path))
     recent = (datetime.now(UTC) - timedelta(days=730)).date().isoformat()
-    for company in edgar.companies()[::step]:
+    listed = [c for c in edgar.companies() if c["cik_str"] not in skip]
+    for company in listed[::step]:
         if used >= count:
             break
         cik, ticker = company["cik_str"], company["ticker"]

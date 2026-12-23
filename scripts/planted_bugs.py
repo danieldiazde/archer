@@ -448,6 +448,31 @@ BUGS = (
         'whole["high_bp"] < 0 and all(p["mean_bp"] < 0 for p in parts)',
         'whole["low_bp"] > 0 and all(p["mean_bp"] > 0 for p in parts)',
     ),
+    # Nightly crowd warning
+    Bug(
+        "warning-ignores-the-news",
+        "forecasts/crowd.py",
+        "kinds = events(data, rows, index)",
+        "kinds = events(data, [], index)",
+    ),
+    Bug(
+        "crowd-outcome-starts-a-day-late",
+        "forecasts/crowd.py",
+        "index.get_loc(day)",
+        "index.get_loc(day) + 1",
+    ),
+    Bug(
+        "crowd-settles-on-blank-prices",
+        "forecasts/crowd.py",
+        "q.last_session <= sessions[-2]",
+        "q.last_session <= sessions[-1]",
+    ),
+    Bug(
+        "repeat-reuses-the-first-companies",
+        "events/files.py",
+        'if c["cik_str"] not in skip]',
+        "]",
+    ),
     # Single-asset risk limit
     Bug(
         "cap-ignored",

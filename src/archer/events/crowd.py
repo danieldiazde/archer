@@ -40,9 +40,26 @@ PEERS = 10
 CROWD, REPORTED, FALL = "crowd", "jump_with_filing", "fall_without_filing"
 
 
-def collect(edgar: Edgar, root: Path, *, count: int = COMPANIES) -> dict:
-    """Save every 8-K. Any of them may explain a jump."""
-    used = gather(edgar, root, item=None, start=START, count=count, step=STEP)
+def collect(
+    edgar: Edgar, root: Path, *, count: int = COMPANIES, earlier: Path | None = None
+) -> dict:
+    """Save every 8-K. Any of them may explain a jump.
+
+    `earlier` is the company list of the first study. Its companies are left out, and
+    every second one of the rest is taken.
+    """
+    skip = frozenset(row["cik"] for row in read_rows(earlier)) if earlier else None
+    if skip is not None and not skip:
+        raise ValueError(f"No earlier companies in {earlier}.")
+    used = gather(
+        edgar,
+        root,
+        item=None,
+        start=START,
+        count=count,
+        step=STEP if skip is None else STEP - 1,
+        skip=skip or frozenset(),
+    )
     return {"companies": used, "filings": len(read_rows(root / "filings.jsonl"))}
 
 

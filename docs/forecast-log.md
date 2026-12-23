@@ -71,6 +71,20 @@ The target is `rank`: only the order of the answers matters. The outcome is the 
 - **Score.** Companies are ranked within a quarter and among stocks with similar trading costs. The report shows the rank correlation, and what the top fifth earned over the group after costs. It counts only releases that both arms answered, and gives no range before six months of outcomes.
 - **Cases.** Every reading is saved with its answers and quotes. These are the cases a later version with memory could look up.
 
+## Crowd warnings
+
+A third log looks every night for the event of the [crowd study](studies/crowd-jumps.md): a large jump on heavy trading. If no Form 8-K explains it, the log predicts that the stock will do worse than similar ones over the next 21 sessions. Jumps that have a filing are logged too, as a comparison.
+
+| Field | Meaning |
+| --- | --- |
+| Target `peers` | Return from the next open to the last close, minus the average of the other stocks that trade similar amounts |
+| Value of a warning | −1.48%, the average of the first study |
+| Value of an explained jump | 0 |
+
+It uses the study's own code for the event and the outcome. It asks the SEC only about stocks that jumped, and needs no model. Outcomes are settled a day late, because the newest prices can be blank. The list of companies comes from the studies.
+
+A warning is a forecast on paper. Nothing acts on it.
+
 ## How scoring works
 
 - Only questions that both arms answered count. Coverage is printed beside the score, so skipping hard days is visible.

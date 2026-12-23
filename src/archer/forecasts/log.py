@@ -25,7 +25,9 @@ Key = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
 # that open could not have been captured, so it earns no credit.
 # rank: any number, where only the order matters. The outcome is the return from the
 # next open to the last close, minus SPY over the same time.
-Target = Literal["variance", "return", "rank"]
+# peers: that same return minus the average of the other stocks that trade similar
+# amounts.
+Target = Literal["variance", "return", "rank", "peers"]
 
 
 class Question(_Contract):
