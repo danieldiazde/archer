@@ -479,6 +479,43 @@ BUGS = (
         "(ratio <= 1 / SUDDEN)",
         "(ratio <= 0)",
     ),
+    Bug(
+        "missed-split-counts-as-a-gain",
+        "events/crowd.py",
+        "usable(frame) & ~broken(frame)",
+        "usable(frame)",
+    ),
+    Bug(
+        "real-jump-called-broken",
+        "events/prices.py",
+        "volume <= volume.shift(1)",
+        "volume >= 0",
+    ),
+    # Company table
+    Bug(
+        "report-known-on-its-filing-day",
+        "companies/facts.py",
+        "if fact.filed < as_of:",
+        "if fact.filed <= as_of:",
+    ),
+    Bug(
+        "past-year-forgets-the-old-months",
+        "companies/facts.py",
+        "year.value + now.value - before.value",
+        "year.value + now.value",
+    ),
+    Bug(
+        "split-counted-twice",
+        "companies/facts.py",
+        "scaled(last.value, last.filed)",
+        "scaled(last.value, last.end)",
+    ),
+    Bug(
+        "year-return-includes-the-last-month",
+        "companies/table.py",
+        "gain(at - TWELVE, at - MONTH)",
+        "gain(at - TWELVE, at)",
+    ),
     # Nightly crowd warning
     Bug(
         "warning-ignores-the-news",

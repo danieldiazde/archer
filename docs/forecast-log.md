@@ -81,7 +81,7 @@ A third log looks every night for the event of the [crowd study](studies/crowd-j
 | Value of a warning | −1.48%, the average of the first study |
 | Value of an explained jump | 0 |
 
-It uses the study's own code for the event and the outcome. It asks the SEC only about stocks that jumped, and needs no model. Outcomes are settled a day late, because the newest prices can be blank. The list of companies comes from the studies.
+It uses the study's own code for the event and the outcome. It asks the SEC only about stocks that jumped, and needs no model. Outcomes are settled a day late, because the newest prices can be blank. The list of companies comes from the studies. Version 2 leaves out [broken prices](studies/crowd-jumps-revision.md#the-rule).
 
 A warning is a forecast on paper. Nothing acts on it.
 

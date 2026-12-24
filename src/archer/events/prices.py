@@ -1,7 +1,7 @@
-"""List sudden price changes in frozen prices, so that a person can judge them.
+"""Find price changes that no holder earned, and list sudden ones for a person.
 
 A reverse split that the provider missed looks like a huge gain. One such stock can
-decide the average of a whole study, as an event or as a stock to compare with. This
+decide the average of a whole study, as an event or as a stock to compare with. The
 list shows only prices. It says nothing about events, so reading it cannot tell
 anyone which rule would help a study pass.
 """
@@ -17,6 +17,20 @@ SUDDEN = 3.0
 NEAR = 5
 
 
+def broken(frame: pd.DataFrame) -> np.ndarray:
+    """Mark sessions where the series no longer continues the same share.
+
+    The price at least triples while trading does not rise. News that triples a price
+    brings a rush of trading. A missed split or new shares after a bankruptcy do not.
+    See docs/studies/crowd-jumps-revision.md for the cases behind this.
+    """
+    good = usable(frame)
+    price, volume = frame["Adj Close"][good], frame["Volume"][good]
+    # Compare with the last good session, also across blank days.
+    odd = (price >= SUDDEN * price.shift(1)) & (volume <= volume.shift(1))
+    return odd.reindex(frame.index, fill_value=False).to_numpy()
+
+
 def sudden(name: str, frame: pd.DataFrame) -> list[dict]:
     """Every close that is three times, or a third of, the close before it."""
     good = frame[usable(frame)]
@@ -25,6 +39,7 @@ def sudden(name: str, frame: pd.DataFrame) -> list[dict]:
     usual = (good["Close"] * volume).rolling(PAST, min_periods=1).median().shift(1)
     floor = min(least for _, least, _ in TIERS)
     splits = frame.get("Stock Splits", pd.Series(0.0, index=frame.index)).fillna(0.0)
+    odd = broken(good)
     found = []
     for at in np.flatnonzero((ratio >= SUDDEN) | (ratio <= 1 / SUDDEN)):
         day, before = good.index[at], good.index[at - 1]
@@ -48,6 +63,7 @@ def sudden(name: str, frame: pd.DataFrame) -> list[dict]:
                 },
                 "usual_dollars": round(float(usual.iloc[at])),
                 "in_a_group": bool(usual.iloc[at] >= floor),
+                "broken": bool(odd[at]),
             }
         )
     return found

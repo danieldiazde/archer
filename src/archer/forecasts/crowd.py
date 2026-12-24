@@ -33,7 +33,8 @@ from ..experiments import _engine
 from ..sessions import advance, market_hours
 from .log import Forecast, ForecastLog, Outcome, Question, Recorded
 
-ARM, VERSION = "crowd_warning", "1"
+# Version 2 leaves out prices that no holder earned.
+ARM, VERSION = "crowd_warning", "2"
 # The average of the first study. Jumps with a filing did about as well as their peers.
 WARNED, EXPLAINED = -0.0148, 0.0
 # Enough for 63 usual days before a jump and a month after it.

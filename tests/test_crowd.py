@@ -241,3 +241,31 @@ def test_study_finds_a_planted_crowd(study):
 
 def test_study_does_not_pass_without_a_fall(study):
     assert study(0.0)["verdict"] != "pass"
+
+
+def test_a_broken_price_spoils_neither_the_event_nor_its_peers():
+    clean = world()
+    jump(clean["N03"], 400, 0.15)
+    data, table = find(clean)
+    others = crowd.edges(data, table, 21, Counter()).iloc[0]
+
+    def with_break(name, at):
+        frames = world()
+        jump(frames["N03"], 400, 0.15)
+        frames[name].loc[INDEX[at] :, PRICES] *= 250
+        frames[name].loc[INDEX[at] :, "Volume"] *= 0.5
+        return find(frames)
+
+    # A peer with new shares inside the month is left out of the comparison.
+    data, table = with_break("N04", 410)
+    left = crowd.edges(data, table, 21, Counter()).iloc[0]
+    assert abs(left - others) < 0.01 and np.isnan(data["return_21"][400, 4])
+    # The stock's own gain is unknown, and counted as such.
+    data, table = with_break("N03", 410)
+    dropped = Counter()
+    assert crowd.edges(data, table, 21, dropped).empty
+    assert dropped == {"no complete 21-session return": 1}
+    # The break itself is not a jump, and its return is never earned.
+    data, table = with_break("N04", 300)
+    assert table["ticker"].tolist() == ["N03"]
+    assert np.nanmax(data["return_63"]) < 2

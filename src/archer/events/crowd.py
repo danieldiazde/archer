@@ -28,6 +28,7 @@ from .earnings import (
 )
 from .edgar import Edgar, available
 from .files import gather, read_rows
+from .prices import broken
 from .study import forward, summarize
 
 # A jump is this many times the stock's usual daily move, on this many times its
@@ -76,7 +77,8 @@ def panels(
     parts: dict[str, list[np.ndarray]] = {}
     for name in names:
         frame = frames[name].reindex(index)
-        good = pd.Series(usable(frame), index=index)
+        # A return across a broken price is unknown, for the event and for its peers.
+        good = pd.Series(usable(frame) & ~broken(frame), index=index)
         move = (np.log(frame["Adj Close"].where(good)) - base).diff()
         volume = frame["Volume"].where(good)
         dollars = (frame["Close"] * frame["Volume"]).where(good)

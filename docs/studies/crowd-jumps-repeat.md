@@ -60,4 +60,6 @@ uv run --frozen python -m archer.events runs/crowd-jumps-2 crowd-measure
 2. Fix one rule for broken prices from that list, before computing any new average.
 3. Register that rule as a revision, and apply it to both studies. The results above stay as they are.
 
+The rule and the plan are in the [revision](crowd-jumps-revision.md). The fault was not a missed split. A company left bankruptcy with new shares, and the provider joined them to the cancelled ones.
+
 Until then the nightly warning keeps logging, and nothing is built on it.
