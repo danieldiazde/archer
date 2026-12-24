@@ -40,13 +40,25 @@ The first checkpoint records five USD 1,000 simulated books at the December 21 c
 | --- | --- |
 | 1. [Forecast log](forecast-log.md) and scorer | Built. Needs a first run on live data |
 | 2. Daily schedule with backup and an alert | Built in a [private repository](decisions/0014-forecast-host.md). Done after three sessions in a row without help. The outside monitor is not connected |
-| 3. [All liquid US stocks](decisions/0017-stock-universe.md) | The [company table](company-table.md) is built and not yet run on real companies. Then the quant arm scores it every month, with ETFs as the benchmark |
+| 3. [All liquid US stocks](decisions/0017-stock-universe.md) | The [company table](company-table.md) is built. The [stock score](stock-score.md) ranks it every four weeks. Both wait for a check of the first real table |
 | 4. Event forecasts, rule first and AI second | The [earnings study](studies/earnings-drift.md) failed: strong reactions did not continue. [Departures](studies/ceo-departures.md) are registered and not run. The rule and the [AI reader](decisions/0016-release-reader.md) can now [answer the same new releases](forecast-log.md#earnings-releases). Not started on real data |
 | 5. One allocator with portfolio limits | Forecasts from promoted arms become capped paper positions |
 
+### New information first
+
+Every idea is one of two kinds. The second kind keeps Archer running and honest. Only the first can earn money. A public number is not new information just because Archer had not read it before.
+
+| Could be new information | Handles known information better |
+| --- | --- |
+| What a model finds in the text of [earnings releases](decisions/0016-release-reader.md), quarterly reports and other filings | [Forecast log](forecast-log.md), scoring, status page and tests |
+| Companies that supply a growing trend, found by reading many filings together | [Company table](company-table.md) and [stock score](stock-score.md), built from numbers everyone has |
+| Quiet signs that few people follow, such as [late filing notices](studies/late-filings.md) | Portfolio limits, costs and paper accounting |
+
+None of the first kind is proven. The second kind is close to complete, so new work should come from the first column.
+
 **Stopping rule.** If no registered signal survives its costs in a historical test by December 31, 2027, drop the profit goal and keep Archer as a research project ([decision 0015](decisions/0015-stopping-rule.md)).
 
-**After earnings.** Purchases by company insiders need their own registered plan. The [crowd study](studies/crowd-jumps.md) passed: jumps without company news faded. The [same test on other companies](studies/crowd-jumps-repeat.md) did not confirm it, and a broken price spoiled its averages. A [rule for broken prices](studies/crowd-jumps-revision.md) is fixed, and both will run again with it. A [nightly warning](forecast-log.md#crowd-warnings) keeps logging. [Late filing notices](studies/late-filings.md) are registered as a second reason to avoid a stock.
+**After earnings.** Purchases by company insiders need their own registered plan. The [crowd study](studies/crowd-jumps.md) passed: jumps without company news faded. The [same test on other companies](studies/crowd-jumps-repeat.md) did not confirm it, and a broken price spoiled its averages. [Without broken prices](studies/crowd-jumps-revision.md) it is still not confirmed, so nothing is built on it. A [nightly warning](forecast-log.md#crowd-warnings) keeps logging. [Late filing notices](studies/late-filings.md) are registered as a second reason to avoid a stock.
 
 Freeze the changing-universe screener, the synthetic research benchmark and the HTML inspector meanwhile. The five core paper books are a rehearsal.
 

@@ -123,7 +123,13 @@ class Edgar:
 
     def _headers(self, filing: Filing) -> str:
         folder = filing.url.rsplit("/", 1)[0]
-        return self._get(f"{folder}/{filing.accession}-index-headers.html").text
+        try:
+            return self._get(f"{folder}/{filing.accession}-index-headers.html").text
+        except requests.HTTPError as exc:
+            if exc.response is None or exc.response.status_code != 404:
+                raise
+        # Some older filings have no separate page. The full text starts with it.
+        return self._get(f"{folder}/{filing.accession}.txt").text
 
     def exhibit(self, filing: Filing, kind: str = "EX-99") -> str | None:
         """The page of the first attachment of one kind, such as a press release."""

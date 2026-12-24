@@ -42,4 +42,18 @@ Everything else stays the same: the frozen filings and prices, the events, the c
 
 ## Result
 
-Not run yet.
+**Only the first study passes.** Run once on December 23, 2026, on the same frozen inputs, with prices through December 15, 2026.
+
+| 21 sessions, compared with similar stocks | First study | Repeat |
+| --- | --- | --- |
+| **Jump without a filing** | **−1.48%** (−2.43 to −0.58), 1,616 events | **−0.09%** (−1.11 to +1.06), 1,725 events |
+| Before 2021 | −0.98% (−2.06 to +0.02) | −0.19% (−1.31 to +1.09) |
+| From 2021 | −1.91% (−3.41 to −0.51) | −0.00% (−1.64 to +1.76) |
+| Median | −1.64% | −1.67% |
+| Jump with a filing | +0.14% | +0.20% |
+
+IGR changed the first study by less than 0.01 points. CHRD had moved the repeat by 12.
+
+**What it means.** The signal stays unproven, as the plan set out for this case. The repeat used other companies and the same rule, and found nothing on average. The typical stock did fall in both. In the repeat, a few large gains made up for it. A holder or a short seller gets the average, and not the median. Taken together, all 3,341 events average about −0.76%. That is a description after the fact and not a test.
+
+The nightly warning goes on as a record. Nothing is built on it. A new test would need a new reason, and not another try at the same rule.

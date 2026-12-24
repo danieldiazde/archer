@@ -85,6 +85,10 @@ It uses the study's own code for the event and the outcome. It asks the SEC only
 
 A warning is a forecast on paper. Nothing acts on it.
 
+## Stock scores
+
+A fourth log holds the [stock score](stock-score.md) of every company, every four weeks. Its target is `rank` with 20 sessions. The AI arm will later answer the same questions.
+
 ## How scoring works
 
 - Only questions that both arms answered count. Coverage is printed beside the score, so skipping hard days is visible.

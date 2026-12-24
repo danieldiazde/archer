@@ -18,6 +18,7 @@ Start with the [roadmap and handoff](docs/roadmap.md). It identifies the last re
 | See how changes are checked | [Verification](docs/verification.md) |
 | Compare forecasting ideas as they happen | [Forecast log](docs/forecast-log.md) |
 | See what is known about each company | [Company table](docs/company-table.md) |
+| See how stocks are ranked | [Stock score](docs/stock-score.md) |
 | Follow the event studies | [Earnings drift](docs/studies/earnings-drift.md), [crowd jumps](docs/studies/crowd-jumps.md) and [chief executive departures](docs/studies/ceo-departures.md) |
 | Work on the code | [Contributing](CONTRIBUTING.md) · [Working instructions](AGENTS.md) · [Change log](CHANGELOG.md) |
 

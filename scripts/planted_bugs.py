@@ -516,6 +516,37 @@ BUGS = (
         "gain(at - TWELVE, at - MONTH)",
         "gain(at - TWELVE, at)",
     ),
+    # Stock score
+    Bug(
+        "fast-growth-rewarded",
+        "companies/score.py",
+        "part([-growth], 1)",
+        "part([growth], 1)",
+    ),
+    Bug(
+        "unknown-figures-scored-anyway",
+        "companies/score.py",
+        "mean(axis=1, skipna=False)",
+        "mean(axis=1)",
+    ),
+    Bug(
+        "vanished-stocks-left-out",
+        "forecasts/stocks.py",
+        "elif trusted and advance(q.last_session, PATIENCE) <= session:",
+        "elif False:",
+    ),
+    Bug(
+        "score-bought-at-the-old-close",
+        "forecasts/stocks.py",
+        'entry = float(first["Open"] * first["Adj Close"] / first["Close"])',
+        'entry = float(frame["Adj Close"].iloc[at])',
+    ),
+    Bug(
+        "trading-costs-forgotten",
+        "forecasts/stocks.py",
+        '"against_index": chosen - paid,',
+        '"against_index": chosen,',
+    ),
     # Nightly crowd warning
     Bug(
         "warning-ignores-the-news",
