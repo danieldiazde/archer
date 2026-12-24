@@ -1,6 +1,6 @@
 # The company table
 
-One row for every US company that Archer could trade, with its prices and its reported figures **as they were known on one day**. The quant and AI arms will score these rows. The table itself recommends nothing.
+One row for every US company that Archer could trade, with its prices and its reported figures **as they were known on one day**. The [stock score](stock-score.md) ranks these rows, and the AI arm will later. The table itself recommends nothing.
 
 ## Run it
 

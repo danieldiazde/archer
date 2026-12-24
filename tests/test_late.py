@@ -6,9 +6,11 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 import pytest
+import requests
 from test_crowd import DAYS, INDEX, NAMES, PRICES, prices, world
 
 from archer.events import crowd, earnings, late
+from archer.events.edgar import Edgar
 
 LATE = [f"L{i:02d}" for i in range(40)]
 
@@ -145,6 +147,28 @@ def test_dates_before_publication_are_reported():
     assert late.too_late(Header(), [notice("A", "2025-03-10")]) == []
     Header.header_time = lambda self, filing: pd.Timestamp("2025-03-11 08:00")
     assert late.too_late(Header(), [notice("A", "2025-03-10")]) == ["A-2025-03-10"]
+
+
+@pytest.mark.parametrize("status", [404, 500])
+def test_older_filings_carry_their_stamp_in_the_full_text(monkeypatch, status):
+    asked = []
+
+    def get(self, url):
+        asked.append(url)
+        if url.endswith("-index-headers.html"):
+            response = type("R", (), {"status_code": status})()
+            raise requests.HTTPError(response=response)
+        text = "<SEC-HEADER>x\n<ACCEPTANCE-DATETIME>20140318061133\n"
+        return type("R", (), {"text": text})
+
+    monkeypatch.setattr(Edgar, "_get", get)
+    row = notice("A", "2014-03-18")
+    if status == 404:
+        assert late.too_late(Edgar("A b@c.d"), [row]) == []
+        assert asked[-1].endswith("/A-2014-03-18.txt")
+    else:
+        with pytest.raises(requests.HTTPError):
+            late.too_late(Edgar("A b@c.d"), [row])
 
 
 def save(root, frames, rows):

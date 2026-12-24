@@ -25,8 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A [registered study](docs/studies/crowd-jumps.md) of jumps on heavy trading without company news. It passed: they did worse than similar stocks over the next month.
 - A [repeat on other companies](docs/studies/crowd-jumps-repeat.md), inconclusive with a data fault, and a [nightly crowd warning](docs/forecast-log.md#crowd-warnings) scored a month later.
 - A registered study of [late filing notices](docs/studies/late-filings.md). No result yet.
-- A [rule for broken prices](docs/studies/crowd-jumps-revision.md#the-rule), such as new shares after a bankruptcy. Both crowd studies are registered to run again with it.
+- A [rule for broken prices](docs/studies/crowd-jumps-revision.md#the-rule), such as new shares after a bankruptcy. With it, the first crowd study still passes and its repeat shows nothing, so the signal is not confirmed.
 - A [company table](docs/company-table.md) of all liquid US companies with prices and reported figures as known on one day. Stocks become the universe and ETFs the benchmark ([decision 0017](docs/decisions/0017-stock-universe.md)).
+- A [stock score](docs/stock-score.md) with one fixed formula, locked every four weeks and compared with an index fund and with all other companies. Stocks that leave the market keep their last known result. Not started on real data.
+- A working rule: say whether a change brings [new information](docs/roadmap.md#new-information-first) or handles known information better, and prefer the first.
 - `check-prices` lists sudden changes in a study's frozen prices.
 - The [earnings study](docs/studies/earnings-drift.md#result) failed. Buying after a strong price reaction earned nothing before costs.
 

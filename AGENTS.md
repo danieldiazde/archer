@@ -6,6 +6,8 @@ This file is the shared operating manual. [CLAUDE.md](CLAUDE.md) imports it. Kee
 
 Check `git status -sb`, recent changes, the [handoff](docs/roadmap.md), [vision](docs/vision.md) and relevant [decisions](docs/decisions/README.md). Preserve unrelated work. Identify the requested outcome, affected state and verification plan.
 
+Before building anything, ask: **does this give Archer new information, or only handle the same information better?** Archer needs some of the second kind to run and to measure. Only the first can lead to profit. New means not yet in the price, and not merely new to Archer. Say which kind a change is, and [prefer the first](docs/roadmap.md#new-information-first).
+
 The owner delegates implementation and wants to learn engineering judgment. Explain consequential choices, alternatives and failure modes in plain language. Discuss material changes of direction before committing to them. Handle routine details autonomously. For discussion-only requests, leave the checkout and run state unchanged.
 
 ## Where to look
@@ -17,6 +19,7 @@ The owner delegates implementation and wants to learn engineering judgment. Expl
 | Register a comparison or inspect prior attempts | [Experiment guide](docs/experiments.md), [registry](src/archer/experiments/__init__.py) and [scoring](src/archer/experiments/study.py) |
 | Test research policies on synthetic cases | [Benchmark](docs/research-benchmark.md) |
 | Change what is known about a company | [Company table](docs/company-table.md), its [dated figures](src/archer/companies/facts.py) and [build](src/archer/companies/table.py) |
+| Score stocks or follow their results | [Stock score](docs/stock-score.md), its [formula](src/archer/companies/score.py) and [record](src/archer/forecasts/stocks.py) |
 | Check market eligibility and timing | [Fixed profiles](docs/investable.md), [dated membership](docs/point-in-time.md), [daily inputs](src/archer/data/daily.py) and [sessions](src/archer/sessions.py) |
 | Add or change a forecast | [Forecast log](docs/forecast-log.md) and its [arms](src/archer/forecasts/arms.py). The [July study](docs/forecast.md) is frozen |
 | Study what prices do after dated news | [Earnings](docs/studies/earnings-drift.md), [crowd](docs/studies/crowd-jumps.md), [crowd repeat](docs/studies/crowd-jumps-repeat.md), [crowd revision](docs/studies/crowd-jumps-revision.md), [late filing](docs/studies/late-filings.md) and [departure](docs/studies/ceo-departures.md) plans, and the [filing reader](src/archer/events/edgar.py) |
