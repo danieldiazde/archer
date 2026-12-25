@@ -9,6 +9,7 @@ Tests show that code handles the cases someone imagined. Archer also checks whet
 | Lint and the full test suite | Does known behavior still hold? | Every push and pull request |
 | [Generated accounting cases](../tests/test_accounting_properties.py) | Does settlement agree with a second calculation on portfolios nobody wrote by hand? Can a future price change a recorded decision? | Every push with fixed cases, weekly with 5,000 fresh ones for most checks |
 | [Planted bugs](../scripts/planted_bugs.py) | Would a test fail if a known kind of bug came back? | Weekly, and on pull requests that change money code |
+| [List of planted bugs](../tests/test_planted_bugs.py) | Does every entry still fit the code? | Every push |
 
 ```sh
 uv run --frozen pytest -q tests/test_accounting_properties.py --hypothesis-profile=explore
@@ -16,7 +17,7 @@ uv run --frozen python scripts/planted_bugs.py
 uv run --frozen python scripts/planted_bugs.py --list
 ```
 
-The planted-bug script works on temporary copies and never edits the checkout. A miss means the tests have a gap. The code itself may be fine. The full run takes several minutes.
+The planted-bug script works on temporary copies and never edits the checkout. A miss means the tests have a gap. The code itself may be fine. Each bug names the test file that should notice it, and the whole suite runs only if that file does not. The full run takes about half an hour.
 
 The second calculation must stay independent. Do not import settlement code into it or adjust it to match a new result without a hand-worked example.
 
@@ -42,6 +43,8 @@ The author of a change should not be its only reviewer. Ask a separate reviewer 
 | Date | What escaped | Why it was missed | What catches it now |
 | --- | --- | --- | --- |
 | 2026-12-21 | No bug reached a paper book. Planted bugs showed gaps around the opening deadline, review schedules, research verdicts and vendor revisions. | Tests used the runner's own settings as the expected answer, or stayed far from the limits. | Explicit schedules and boundary cases in [test_core.py](../tests/test_core.py) and [test_experiments.py](../tests/test_experiments.py) |
+| 2026-12-24 | The first real company table held wrong market values and lacked every company on the new Texas Stock Exchange. | Invented companies had clean share counts and only the exchanges we knew. | [Published market values](company-table.md) that every table is compared with, and cases in [test_companies.py](../tests/test_companies.py) |
+| 2026-12-24 | The planted-bug run was cut off by its time limit on a pull request, and one entry no longer fitted the code. | Nothing looked at the list between full runs. | [test_planted_bugs.py](../tests/test_planted_bugs.py), and a named test file for every bug |
 
 ## What this cannot show
 

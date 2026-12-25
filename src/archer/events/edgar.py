@@ -1,11 +1,12 @@
 """Read company filings from the SEC, slowly and with a contact address."""
 
+import gzip
 import html
 import os
 import re
 import time
 from bisect import bisect_left
-from collections.abc import Iterator, Sequence
+from collections.abc import Collection, Iterator, Sequence
 from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -18,8 +19,11 @@ from ..strategy import Identifier, _Contract
 NEW_YORK = ZoneInfo("America/New_York")
 # The SEC allows ten requests per second.
 PAUSE = 0.2
+# A busy or slow server can answer later.
+RETRIED = (429, 500, 502, 503, 504)
 READING_TIME = timedelta(minutes=15)
 OFF_EXCHANGE = (None, "OTC")
+ARCHIVES = "https://www.sec.gov/Archives/edgar"
 
 
 class Filing(_Contract):
@@ -31,6 +35,15 @@ class Filing(_Contract):
     url: Identifier
 
 
+def on_exchange(company: dict[str, Any]) -> bool:
+    """Whether the SEC's list names a stock exchange for this company.
+
+    Exchanges are not listed here by name. The Texas Stock Exchange opened in 2026, and
+    a fixed list left its companies out without a word.
+    """
+    return str(company["exchange"] or "OTC").upper() != "OTC"
+
+
 class Edgar:
     def __init__(self, contact: str | None = None) -> None:
         contact = contact or os.environ.get("SEC_CONTACT", "")
@@ -40,7 +53,7 @@ class Edgar:
         self.session.headers["User-Agent"] = contact
 
     def _get(self, url: str) -> requests.Response:
-        for wait in (2, 10, 60, None):
+        for wait in (2, 10, 60, 180, None):
             time.sleep(PAUSE)
             try:
                 response = self.session.get(url, timeout=30)
@@ -50,7 +63,7 @@ class Edgar:
             else:
                 if response.ok:
                     return response
-                if wait is None or response.status_code not in (429, 500, 502, 503):
+                if wait is None or response.status_code not in RETRIED:
                     response.raise_for_status()
             time.sleep(wait)
         raise AssertionError("unreachable")
@@ -94,11 +107,20 @@ class Edgar:
         return self._get(f"https://data.sec.gov/submissions/CIK{cik:010d}.json").json()
 
     def filings(
-        self, cik: int, ticker: str, form: str = "8-K", *, archive: bool = True
+        self,
+        cik: int,
+        ticker: str,
+        form: str = "8-K",
+        *,
+        archive: bool = True,
+        page: dict[str, Any] | None = None,
     ) -> Iterator[Filing]:
-        """Every filing of one form. The first page holds at least the last year."""
+        """Every filing of one form. The first page holds at least the last year.
+
+        Pass the page from `about` to avoid asking for it twice.
+        """
         base = "https://data.sec.gov/submissions/"
-        page = self._get(f"{base}CIK{cik:010d}.json").json()["filings"]
+        page = (page or self.about(cik))["filings"]
         tables = [page["recent"]]
         if archive:
             tables += [self._get(base + f["name"]).json() for f in page["files"]]
@@ -126,19 +148,53 @@ class Edgar:
         try:
             return self._get(f"{folder}/{filing.accession}-index-headers.html").text
         except requests.HTTPError as exc:
-            if exc.response is None or exc.response.status_code != 404:
+            missing = (404, *RETRIED)
+            if exc.response is None or exc.response.status_code not in missing:
                 raise
-        # Some older filings have no separate page. The full text starts with it.
+        # Some older filings have no separate page, and single pages can fail for
+        # days. The full text starts with the same lines.
         return self._get(f"{folder}/{filing.accession}.txt").text
+
+    def attachments(self, filing: Filing) -> list[tuple[str, str]]:
+        """The type and file name of each document in a filing, the main one first."""
+        listing = re.sub(r"(?i)</?a\b[^>]*>", "", html.unescape(self._headers(filing)))
+        parts = re.findall(r"<TYPE>([^<\n]+).*?<FILENAME>([^\s<]+)", listing, re.S)
+        return [(kind.strip(), name) for kind, name in parts]
+
+    def page(self, filing: Filing, name: str) -> str:
+        return self._get(f"{filing.url.rsplit('/', 1)[0]}/{name}").text
 
     def exhibit(self, filing: Filing, kind: str = "EX-99") -> str | None:
         """The page of the first attachment of one kind, such as a press release."""
-        listing = re.sub(r"(?i)</?a\b[^>]*>", "", html.unescape(self._headers(filing)))
-        parts = re.findall(r"<TYPE>([^\s<]+).*?<FILENAME>([^\s<]+)", listing, re.S)
-        for found, name in parts:
+        for found, name in self.attachments(filing):
             if found == kind or found.startswith(f"{kind}."):
-                return self._get(f"{filing.url.rsplit('/', 1)[0]}/{name}").text
+                return self.page(filing, name)
         return None
+
+    def offer_page(self, filing: Filing) -> str:
+        """The offer to purchase: the longest (a)(1) attachment, else the main page."""
+        parts = readable(self.attachments(filing))
+        if not parts:
+            raise ValueError(f"No readable document in {filing.accession}.")
+        offers = [
+            self.page(filing, name)
+            for kind, name in parts
+            if plain_kind(kind).startswith("EX-99A1")
+        ]
+        if offers:
+            return max(offers, key=lambda page: len(plain_text(page)))
+        return self.page(filing, parts[0][1])
+
+    def amendment_text(self, filing: Filing) -> str:
+        """The main page of an amendment and its press releases, as plain text."""
+        parts = readable(self.attachments(filing))
+        chosen = parts[:1] + [
+            part
+            for part in parts[1:]
+            # Offer papers are (a)(1) to (a)(4). Press releases come after them.
+            if re.match(r"EX-99A(?:[5-9]|1\d)", plain_kind(part[0]))
+        ]
+        return "\n".join(plain_text(self.page(filing, name)) for _, name in chosen)
 
     def header_time(self, filing: Filing) -> datetime:
         """The acceptance time printed in the filing itself, in New York time."""
@@ -147,6 +203,36 @@ class Edgar:
         if not found:
             raise ValueError("No acceptance time in the filing header.")
         return datetime.strptime(found[1], "%Y%m%d%H%M%S").replace(tzinfo=NEW_YORK)
+
+
+def index_rows(
+    edgar: Edgar, year: int, quarter: int, forms: Collection[str]
+) -> Iterator[dict]:
+    """Every filing of some forms in a quarter, also from companies that are gone."""
+    page = edgar._get(f"{ARCHIVES}/full-index/{year}/QTR{quarter}/master.gz").content
+    if page[:2] == b"\x1f\x8b":
+        page = gzip.decompress(page)
+    for line in page.decode("latin-1").splitlines():
+        parts = line.split("|")
+        if len(parts) == 5 and parts[2] in forms:
+            cik, _, form, filed, name = parts
+            accession = name.rsplit("/", 1)[-1].removesuffix(".txt")
+            yield {
+                "cik": int(cik),
+                "form": form,
+                "filed": filed,
+                "accession": accession,
+            }
+
+
+def readable(parts: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Leave out pictures, data files and PDFs, which plain_text cannot read."""
+    return [p for p in parts if p[1].lower().endswith((".htm", ".html", ".txt"))]
+
+
+def plain_kind(kind: str) -> str:
+    """An attachment type without spaces, dots and brackets, such as EX-99A1A."""
+    return re.sub(r"[\s.()\[\]]", "", kind).upper()
 
 
 def plain_text(page: str) -> str:

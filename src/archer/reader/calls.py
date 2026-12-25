@@ -83,7 +83,7 @@ class Calls:
         self,
         path: Path,
         *,
-        monthly_usd: float,
+        monthly_usd: float | Callable[[str], float],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -104,29 +104,58 @@ class Calls:
             out.flush()
             os.fsync(out.fileno())
 
-    def spent(self) -> float:
-        """Dollars used in the current calendar month, in UTC."""
-        month = self.clock().astimezone(UTC).strftime("%Y-%m")
+    @staticmethod
+    def key(spec: ModelSpec, system: str, user: str, occasion: str = "") -> str:
+        """One name for one request. An equal request is paid for once."""
+        parts = "\0".join((spec.identity(), system, user, occasion))
+        return hashlib.sha256(parts.encode()).hexdigest()
+
+    def saved(self, key: str) -> str | None:
+        """The usable reply to a request, if one was ever received."""
+        for row in self.rows:
+            if row["key"] != key:
+                continue
+            if row.get("reply") is not None and row["problem"] is None:
+                return row["reply"]
+        return None
+
+    def unfinished(self, call: int) -> bool:
+        return "problem" not in self.rows[call]
+
+    def _month(self) -> str:
+        return self.clock().astimezone(UTC).strftime("%Y-%m")
+
+    def limit(self, month: str) -> float:
+        if callable(self.monthly_usd):
+            return self.monthly_usd(month)
+        return self.monthly_usd
+
+    def spent(self, month: str | None = None) -> float:
+        """Dollars used in a calendar month in UTC, by default the current one."""
+        month = month or self._month()
         return sum(r["usd"] for r in self.rows if r["at"].startswith(month))
 
     def _start(self, key: str, spec: ModelSpec, prompt: str) -> str | int:
         """Return a saved reply, or the number of a newly reserved call."""
         with self.lock:
+            saved = self.saved(key)
+            if saved is not None:
+                return saved
             earlier = [r for r in self.rows if r["key"] == key]
-            for row in earlier:
-                if row.get("reply") is not None and row["problem"] is None:
-                    return row["reply"]
             tried = [r for r in earlier if r["usd"] > 0]
             if len(tried) >= ATTEMPTS:
                 problem = tried[-1].get("problem") or "interrupted"
                 raise ValueError(f"No usable reply: {problem}")
             worst = spec.worst(prompt)
-            if self.spent() + worst > self.monthly_usd:
+            # One reading of the clock, so that a call at midnight has one month.
+            now = self.clock().astimezone(UTC)
+            month = now.strftime("%Y-%m")
+            if self.spent(month) + worst > self.limit(month):
                 raise BudgetReached("The monthly limit would be exceeded.")
             row = {
                 "call": len(self.rows),
                 "key": key,
-                "at": self.clock().astimezone(UTC).isoformat(),
+                "at": now.isoformat(),
                 "model": spec.identity(),
                 "usd": worst,
             }
@@ -139,6 +168,44 @@ class Calls:
             row = {"call": call, "usd": usd, "reply": reply, "problem": problem}
             self._write(row)
             self.rows[call] |= row
+
+    def reserve(
+        self, spec: ModelSpec, system: str, user: str, occasion: str = ""
+    ) -> str | int:
+        """Return a saved reply, or set money aside and return the call's number."""
+        key = self.key(spec, system, user, occasion)
+        return self._start(key, spec, system + user)
+
+    def settle(
+        self,
+        call: int,
+        spec: ModelSpec,
+        answer: Reply | str | None,
+        check: Callable[[str], object],
+        worst: float,
+    ) -> float:
+        """Finish one reservation and return what it cost.
+
+        A string says why the provider never processed the request, which is free.
+        None means that nobody knows what happened, so the worst cost stands.
+        """
+        if isinstance(answer, str):
+            self._finish(call, 0.0, None, answer[:300])
+            return 0.0
+        if answer is None:
+            self._finish(call, worst, None, "No answer came back.")
+            return worst
+        usd, problem = spec.cost(answer.tokens_in, answer.tokens_out), None
+        try:
+            if answer.model != spec.name:
+                raise ValueError(f"Another model answered: {answer.model}")
+            if not answer.finished:
+                raise ValueError("The answer was cut off or refused.")
+            check(answer.text)
+        except Exception as exc:
+            problem = f"{type(exc).__name__}: {exc}"[:300]
+        self._finish(call, usd, answer.text, problem)
+        return usd
 
     def ask(
         self,
@@ -153,27 +220,20 @@ class Calls:
         Name an occasion to ask the same thing again on purpose.
         """
         spec = model.spec
-        prompt = "\0".join((spec.identity(), system, user, occasion))
-        key = hashlib.sha256(prompt.encode()).hexdigest()
         paid = 0.0
         while True:
-            started = self._start(key, spec, system + user)
+            started = self.reserve(spec, system, user, occasion)
             if isinstance(started, str):
                 return started, paid
-            text, problem, usd = None, None, spec.worst(system + user)
+            worst = spec.worst(system + user)
             try:
                 answer = model(system, user)
-                text = answer.text
-                usd = spec.cost(answer.tokens_in, answer.tokens_out)
-                if answer.model != spec.name:
-                    raise ValueError(f"Another model answered: {answer.model}")
-                if not answer.finished:
-                    raise ValueError("The answer was cut off or refused.")
-                check(text)
             except NotCharged as exc:
-                self._finish(started, 0.0, None, str(exc)[:300])
+                self.settle(started, spec, str(exc), check, worst)
                 raise
             except Exception as exc:
                 problem = f"{type(exc).__name__}: {exc}"[:300]
-            self._finish(started, usd, text, problem)
-            paid += usd
+                self._finish(started, worst, None, problem)
+                paid += worst
+            else:
+                paid += self.settle(started, spec, answer, check, worst)

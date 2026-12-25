@@ -30,10 +30,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A [stock score](docs/stock-score.md) with one fixed formula, locked every four weeks and compared with an index fund and with all other companies. Stocks that leave the market keep their last known result. Not started on real data.
 - A working rule: say whether a change brings [new information](docs/roadmap.md#new-information-first) or handles known information better, and prefer the first.
 - `check-prices` lists sudden changes in a study's frozen prices.
+- A [test of the AI reader on releases it has never seen](docs/studies/unseen-releases.md), registered in two seasons. The model was trained up to June 30, 2026, so releases from July on are new to it. No result yet.
+- Old releases are read in batches at half the price. An interrupted run does not pay twice.
+- One [common test](docs/bench.md) for every new idea about stocks. It compares with similar stocks, counts costs, checks the result against chance in two ways, and shows how many ideas were tried.
+- A nightly search for [small buyback offers](docs/studies/small-offers.md) that favor holders of fewer than 100 shares, logged on paper, and a registered look back. No result yet.
+- A [paper portfolio](docs/paper-portfolio.md) of 40 stocks that follows the stock score inside [fixed limits](docs/decisions/0018-paper-portfolio.md) and is compared with an index fund after costs.
+- [A merge starts the waiting jobs](docs/decisions/0019-waiting-jobs.md) of the private runner, and they restart themselves after an outage.
 - The [earnings study](docs/studies/earnings-drift.md#result) failed. Buying after a strong price reaction earned nothing before costs.
 
 ### Changed
 
+- The [company table](docs/company-table.md) checks each share count against the public float that companies report, leaves out funds, joins the figures of a company that changed its number, and is compared with published market values before a score relies on it. It accepts every stock exchange, so companies on the new Texas Stock Exchange are no longer missing. The first real table held clear errors.
+- Requests to the SEC wait longer and are repeated after a gateway time-out. A page that keeps failing is read from the full filing.
+- Following the stock score no longer stops at a stock without a first price, and a price file is only used once it is complete.
+- Each planted bug names the test that should notice it, so the whole check ends before its time limit again. A quick test on every push shows entries that no longer fit the code.
 - Archer now requires Python 3.14. CI takes its version from `.python-version`, which already selected 3.14 locally. The frozen [v0.2-forecast](https://github.com/danieldiazde/archer/tree/v0.2-forecast) study keeps its original environment.
 - The core paper series logs small vendor price revisions and holds material ones for explicit review. It previously stopped on any difference ([decision 0010](docs/decisions/0010-revisions.md)).
 - Expanded the [working instructions](AGENTS.md) with task-specific sources, operating modes, failure handling and repository health rules for comments, dead code and merged branches.

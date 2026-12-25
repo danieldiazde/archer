@@ -101,7 +101,8 @@ def _held(frame: pd.DataFrame, index: pd.DatetimeIndex, at: int) -> pd.Series:
     # New shares at the very first open are simply what was bought.
     odd = broken(frame) & (np.arange(len(index)) > at + 1)
     if at + 1 >= len(index) or not good[at + 1]:
-        return pd.Series(dtype=float)
+        # Without dates as its index, the caller could not cut it at a date.
+        return pd.Series(dtype=float, index=index[:0])
     first = frame.iloc[at + 1]
     entry = float(first["Open"] * first["Adj Close"] / first["Close"])
     # Nothing after a broken price belongs to the share that was bought.
@@ -177,8 +178,13 @@ def follow(
                 continue
             if len(own) and own.index[-1] == end:
                 value = float(own.iloc[-1])
-            # One bad download must not declare hundreds of stocks gone.
-            elif trusted and advance(q.last_session, PATIENCE) <= session:
+            # One bad download must not declare hundreds of stocks gone. A stock that has
+            # prices and only lacks its first one is not gone either.
+            elif (
+                trusted
+                and (len(own) or q.asset not in frames)
+                and advance(q.last_session, PATIENCE) <= session
+            ):
                 value = notes[q.asset][1]
                 report["from_last_note"].append(q.asset)
             else:

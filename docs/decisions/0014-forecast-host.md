@@ -18,4 +18,4 @@ Use a scheduled GitHub Actions workflow in the private `archer-runs` repository.
 
 ## Consequences and review
 
-GitHub can start a schedule late or skip it, and it cannot report a run that never started. Each push adds a timestamp outside the owner's computer. Move to a small server if a session is missed despite five tries, or if Yahoo Finance rejects GitHub's servers. Review after the first ten sessions.
+GitHub can start a schedule late or skip it, and it cannot report a run that never started. Each push adds a timestamp outside the owner's computer. Move to a small server if a session is missed despite five tries, or if Yahoo Finance rejects GitHub's servers. Review after the first ten sessions. Studies and tables run in the same place, and [a merge starts them](0019-waiting-jobs.md).

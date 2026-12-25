@@ -30,7 +30,10 @@ Surviving earns a prospective paper record. It does not authorize real money, wh
 | [Both crowd studies, without broken prices](../studies/crowd-jumps-revision.md) | Only the first passes, so not confirmed, December 23, 2026 |
 | [Late filing notices](../studies/late-filings.md) | Not run |
 | [Executive departures](../studies/ceo-departures.md) | Not run |
+| [AI reader on unseen releases, season 1](../studies/unseen-releases.md) | Not run |
+| [AI reader on unseen releases, season 2](../studies/unseen-releases.md) | Not run |
+| [Small buyback offers](../studies/small-offers.md) | Not run |
 
 ## Consequences and review
 
-Trying more signals makes a lucky pass more likely. Report the number tried beside any pass. Review the evidence at the end of June and December 2027.
+Trying more signals makes a lucky pass more likely. Report the number tried beside any pass. The [common test](../bench.md) turns that number into the chance of a lucky pass. It is counted from this table, so every registered study needs a row here before it runs. Review the evidence at the end of June and December 2027.

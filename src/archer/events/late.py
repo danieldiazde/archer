@@ -3,7 +3,6 @@
 The plan was fixed in docs/studies/late-filings.md before any result existed.
 """
 
-import gzip
 import hashlib
 import json
 from collections import Counter
@@ -17,7 +16,7 @@ import pandas as pd
 from . import crowd, earnings
 from .crowd import edges, groups, panels
 from .earnings import SPLIT, TIERS, frozen_sessions
-from .edgar import Edgar, Filing
+from .edgar import ARCHIVES, Edgar, Filing, index_rows
 from .files import append_row, read_rows
 from .study import summarize
 
@@ -27,25 +26,11 @@ FIRST_YEAR = 2014
 PRIMARY = 63
 QUIET = timedelta(days=365)
 SMALL_EDGE_BP = 75.0
-ARCHIVES = "https://www.sec.gov/Archives/edgar"
 
 
 def notices(edgar: Edgar, year: int, quarter: int) -> Iterator[dict]:
     """Every late notice of a quarter, also from companies that no longer exist."""
-    page = edgar._get(f"{ARCHIVES}/full-index/{year}/QTR{quarter}/master.gz").content
-    if page[:2] == b"\x1f\x8b":
-        page = gzip.decompress(page)
-    for line in page.decode("latin-1").splitlines():
-        parts = line.split("|")
-        if len(parts) == 5 and parts[2] in FORMS:
-            cik, _, form, filed, name = parts
-            accession = name.rsplit("/", 1)[-1].removesuffix(".txt")
-            yield {
-                "cik": int(cik),
-                "form": form,
-                "filed": filed,
-                "accession": accession,
-            }
+    return index_rows(edgar, year, quarter, FORMS)
 
 
 def collect(

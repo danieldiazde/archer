@@ -117,15 +117,9 @@ def supported(answer: Answer, text: str) -> bool:
     return len(quote.strip()) >= 10 and quote in _words(text)
 
 
-def read(
-    release: Release,
-    published: datetime,
-    model: Model,
-    calls: Calls,
-    occasion: str = "",
-) -> Reading:
-    """Raise ValueError when there is no answer worth recording. Say why."""
-    if published.date() <= model.spec.trained_through:
+def prompt(release: Release, published: datetime, spec: ModelSpec) -> str:
+    """The text sent with the instructions. Raise ValueError if it must not be sent."""
+    if published.date() <= spec.trained_through:
         raise ValueError("The model may already know what happened next.")
     if release.orders:
         raise ValueError("The release contains text written for a model.")
@@ -133,8 +127,12 @@ def read(
     if len(text) < 500:
         raise ValueError("The release is too short.")
     # The release must not be able to close its own frame.
-    framed = f"<release>\n{text.replace('</release', '')}\n</release>"
-    raw, cost = calls.ask(model, SYSTEM, framed, parse, occasion)
+    return f"<release>\n{text.replace('</release', '')}\n</release>"
+
+
+def score(raw: str, release: Release, spec: ModelSpec, cost: float) -> Reading:
+    """Turn a reply into scores. Quotes that are not in the release are dropped."""
+    text = release.text[:MAX_CHARACTERS]
     answers = parse(raw)
     given = {key: a for key, a in answers.items() if a.score is not None}
     unsupported = tuple(k for k, a in given.items() if not supported(a, text))
@@ -142,8 +140,8 @@ def read(
     direct = kept.pop(OVERALL, None)
     return Reading(
         version=VERSION,
-        series=series(model.spec),
-        model=model.spec,
+        series=series(spec),
+        model=spec,
         answers=answers,
         unsupported=unsupported,
         checklist=sum(kept.values()) / len(kept) if len(kept) >= ENOUGH else None,
@@ -152,3 +150,16 @@ def read(
         hidden=release.hidden,
         cost_usd=cost,
     )
+
+
+def read(
+    release: Release,
+    published: datetime,
+    model: Model,
+    calls: Calls,
+    occasion: str = "",
+) -> Reading:
+    """Raise ValueError when there is no answer worth recording. Say why."""
+    framed = prompt(release, published, model.spec)
+    raw, cost = calls.ask(model, SYSTEM, framed, parse, occasion)
+    return score(raw, release, model.spec, cost)

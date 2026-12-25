@@ -1,6 +1,8 @@
 # Current state and handoff
 
-**Reviewed December 22, 2026 (Mexico City).** Implementation baseline [#19](https://github.com/danieldiazde/archer/pull/19) plus the forecast log. This is a dated engineering snapshot. Check the private ledger for the latest operating status.
+**Reviewed December 24, 2026 (Mexico City).** Implementation baseline [#31](https://github.com/danieldiazde/archer/pull/31) plus the pieces listed under [where to resume](#where-to-resume-research). This is a dated engineering snapshot. Check the private ledger for the latest operating status.
+
+**Where Archer stands.** The machinery runs. No signal has a proven edge. Two ideas failed, one did not repeat, and one was never measured because the SEC's server timed out.
 
 ## Resume from a clean machine
 
@@ -40,9 +42,9 @@ The first checkpoint records five USD 1,000 simulated books at the December 21 c
 | --- | --- |
 | 1. [Forecast log](forecast-log.md) and scorer | Built. Needs a first run on live data |
 | 2. Daily schedule with backup and an alert | Built in a [private repository](decisions/0014-forecast-host.md). Done after three sessions in a row without help. The outside monitor is not connected |
-| 3. [All liquid US stocks](decisions/0017-stock-universe.md) | The [company table](company-table.md) is built. The [stock score](stock-score.md) ranks it every four weeks. Both wait for a check of the first real table |
-| 4. Event forecasts, rule first and AI second | The [earnings study](studies/earnings-drift.md) failed: strong reactions did not continue. [Departures](studies/ceo-departures.md) are registered and not run. The rule and the [AI reader](decisions/0016-release-reader.md) can now [answer the same new releases](forecast-log.md#earnings-releases). Not started on real data |
-| 5. One allocator with portfolio limits | Forecasts from promoted arms become capped paper positions |
+| 3. [All liquid US stocks](decisions/0017-stock-universe.md) | The first real [company table](company-table.md) agreed with 50 of 57 published market values. Six others were far off, and companies on the new Texas Stock Exchange were missing. The repaired version fixes both and is compared with published values on every run. The [stock score](stock-score.md) locks its first round only after that check |
+| 4. Event forecasts, rule first and AI second | The [earnings study](studies/earnings-drift.md) failed: strong reactions did not continue. The [AI reader](decisions/0016-release-reader.md) is tested first on [releases it has never seen](studies/unseen-releases.md), and reads new ones [every night](forecast-log.md#earnings-releases). [Departures](studies/ceo-departures.md) are registered and not run |
+| 5. One allocator with portfolio limits | A [paper portfolio](paper-portfolio.md) of 40 stocks follows the stock score inside [fixed limits](decisions/0018-paper-portfolio.md). It is a container. A signal that passes twice gets its own version |
 
 ### New information first
 
@@ -50,13 +52,16 @@ Every idea is one of two kinds. The second kind keeps Archer running and honest.
 
 | Could be new information | Handles known information better |
 | --- | --- |
-| What a model finds in the text of [earnings releases](decisions/0016-release-reader.md), quarterly reports and other filings | [Forecast log](forecast-log.md), scoring, status page and tests |
+| What a model finds in the text of [earnings releases](studies/unseen-releases.md), quarterly reports and other filings | [Forecast log](forecast-log.md), the [common test](bench.md), status page and planted bugs |
 | Companies that supply a growing trend, found by reading many filings together | [Company table](company-table.md) and [stock score](stock-score.md), built from numbers everyone has |
-| Quiet signs that few people follow, such as [late filing notices](studies/late-filings.md) | Portfolio limits, costs and paper accounting |
+| Quiet signs that few people follow, such as [late filing notices](studies/late-filings.md) | [Portfolio limits](paper-portfolio.md), costs and paper accounting |
+| Deals too small for large funds, such as [small buyback offers](studies/small-offers.md) | |
 
-None of the first kind is proven. The second kind is close to complete, so new work should come from the first column.
+None of the first kind is proven. The second kind is close to complete, so new work should come from the first column. Every new idea about stocks is judged by the [common test](bench.md), and every attempt is counted.
 
 **Stopping rule.** If no registered signal survives its costs in a historical test by December 31, 2027, drop the profit goal and keep Archer as a research project ([decision 0015](decisions/0015-stopping-rule.md)).
+
+**Next, in this order.** Read the results of the [late notices](studies/late-filings.md), the first season of [unseen releases](studies/unseen-releases.md) and the look back at [small offers](studies/small-offers.md). Run the second season in January 2027. Only then decide whether the reader moves on to quarterly reports together with the company's figures.
 
 **After earnings.** Purchases by company insiders need their own registered plan. The [crowd study](studies/crowd-jumps.md) passed: jumps without company news faded. The [same test on other companies](studies/crowd-jumps-repeat.md) did not confirm it, and a broken price spoiled its averages. [Without broken prices](studies/crowd-jumps-revision.md) it is still not confirmed, so nothing is built on it. A [nightly warning](forecast-log.md#crowd-warnings) keeps logging. [Late filing notices](studies/late-filings.md) are registered as a second reason to avoid a stock.
 
@@ -83,7 +88,7 @@ Freeze the changing-universe screener, the synthetic research benchmark and the 
 | [Research](experiments.md) | Registered paired historical comparisons and a [synthetic search benchmark](research-benchmark.md). | Prospective component evaluation, independent confirmation and version-transfer studies. |
 | [Verification](verification.md) | Generated accounting cases, an independent settlement calculation and planted bugs, weekly and on money-code changes. | Live data, scheduling and alerts. No independent reviewer runs automatically. |
 | [Inspection](operations.md) | Local HTML for recorded basket studies and feed status. | Live decision tracing, alerts and owner approval are future work. |
-| Intelligence | Typed policies and deterministic controls can support future experiments. | The [release reader](decisions/0016-release-reader.md) ranks earnings releases and has not run on real ones. No LLM trader, wider news pipeline, trading memory, learned allocator or automatic promotion. |
+| Intelligence | Typed policies and deterministic controls can support future experiments. The [release reader](decisions/0016-release-reader.md) answers fixed questions, one release at a time or in batches. | Its first [real test](studies/unseen-releases.md) has not run. No LLM trader, wider news pipeline, trading memory, learned allocator or automatic promotion. |
 
 ## Earlier work worth remembering
 

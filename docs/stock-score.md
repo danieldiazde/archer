@@ -47,7 +47,7 @@ A [price that no holder earned](studies/crowd-jumps-revision.md#the-rule) ends a
 - **After 26 rounds**, about two years, the formula is reviewed. If the best tenth did not beat everyone after costs on average, it stays only as the AI's opponent and never feeds a paper portfolio.
 - A good result does not authorize real money. A small edge takes several years to show.
 
-The limits per stock and per theme need their own decision before a funded paper portfolio follows these scores.
+A [paper portfolio](paper-portfolio.md) of 40 stocks follows these scores inside the owner's [limits](decisions/0018-paper-portfolio.md).
 
 ## Known limits
 
