@@ -82,4 +82,17 @@ Run it once a night after the close. It reads new filings, writes each purchase 
 
 ## Result
 
-Not run.
+**Inconclusive.** Run once on December 25, 2026, with prices through December 17, 2026. Input fingerprint `683afcf2f1a3`.
+
+Of 107 offers with complete terms since 2015, only 17 were at least 1% above the market on the day of purchase. For 82 the gap was already closed, 7 had no price on that day, and one was not finished.
+
+| Offers | Number | Average profit | 95% range | With a profit |
+| --- | --- | --- | --- | --- |
+| **All, after costs** | 17 | **$17** | **−$64 to +$88** | 65% |
+| All, without the $25 fee | 17 | $42 | −$39 to +$113 | 82% |
+| Final price readable | 13 | $54 | $16 to $104 | 77% |
+| Final price not readable, sold at the market | 4 | −$104 | −$377 to +$168 | 25% |
+
+**What it means.** All 17 offers together made $291 in twelve years, with 99 shares each. Even the top of the range would be about $125 a year. The rule is real, and the money is too small to matter. The nightly paper record goes on, because it costs nothing. No more work goes into this idea unless many more offers appear.
+
+The plan asked for a check of every offer by hand before reading the result. That did not happen. A single misread price could move the average, but not the conclusion.

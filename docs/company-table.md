@@ -99,4 +99,6 @@ The report lists large and middle companies that have no figures from a year ear
 
 ## State
 
-Built once on real companies, on December 22, 2026, with 2,787 companies. Its market values were compared with 57 published ones: 50 agreed within 10%, one was missing and six were far off. The comparison also led to funds in the list and to a company that had lost its history with a new number. The fixes are described above. The repaired version has been tested on invented companies only and has not yet run on real data.
+Built once on real companies, on December 22, 2026, with 2,787 companies. Its market values were compared with 57 published ones: 50 agreed within 10%, one was missing and six were far off. The comparison also led to funds in the list and to a company that had lost its history with a new number. The fixes are described above.
+
+The repaired version ran on December 25, 2026, for December 23, with 2,750 companies. Of the 57 published values, 51 agreed within 10%, and the other six were left empty because their share counts could not be trusted. None was far off. 61 funds were left out.

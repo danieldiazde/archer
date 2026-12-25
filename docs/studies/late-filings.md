@@ -62,4 +62,29 @@ If it passes, log new notices every night like the crowd warnings, and offer it 
 
 ## Result
 
-Not run yet.
+**Pass.** Run once on December 25, 2026, with prices through December 17, 2026. Input fingerprint `3e911519f424`.
+
+| 63 sessions, compared with stocks of the same trading group | Average | 95% range | Notices |
+| --- | --- | --- | --- |
+| **All first notices** | **−4.68%** | **−8.30% to −1.20%** | 521 |
+| Before 2021 | −1.46% | −4.82% to +2.62% | 180 |
+| From 2021 | −6.38% | −11.88% to −1.51% | 341 |
+
+| Secondary | Average | 95% range | Notices |
+| --- | --- | --- | --- |
+| 5 sessions | −1.32% | −2.42% to −0.38% | 531 |
+| 21 sessions | −0.57% | −2.95% to +1.66% | 530 |
+| Large stocks | −4.01% | −10.25% to +4.75% | 85 |
+| Middle | −2.29% | −8.06% to +4.15% | 188 |
+| Small | −6.72% | −10.98% to −2.59% | 248 |
+| Annual reports | −2.43% | −8.02% to +2.43% | 281 |
+| Quarterly reports | −7.32% | −11.27% to −3.31% | 240 |
+
+**How far to trust it.**
+
+- It says which stocks to avoid. It does not say what to buy. With about 45 notices a year, a portfolio of 40 stocks would rarely hold one.
+- The loss before 2021 is small, and its range includes zero. The average was negative in both parts, which is all the plan asked for.
+- The loss is uneven: some in the first week, little after a month, most of it later. A steady slide would be easier to believe.
+- The comparison only matches the trading size. Late companies have often been falling, and falling stocks tend to do worse. **Whether the notice adds anything to that is open**, and it decides whether this is new information. The same notices should be judged once more by the [common test](../bench.md), against similar stocks.
+- Companies that failed later are missing. In 2016, 367 of 1,710 late companies were still listed, in 2025 it was 669 of 1,006. For 44 tickers there were no prices. Both make the result cautious.
+- It contains no costs. Avoiding a stock costs nothing. Betting against one needs borrowed shares, and their price is not known here.
