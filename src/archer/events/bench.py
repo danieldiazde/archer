@@ -29,7 +29,7 @@ CHUNK = 4_000_000
 VISIBLE = 2.8
 # Registered attempts so far: the rows of the table in
 # docs/decisions/0015-stopping-rule.md. A test keeps both equal.
-ATTEMPTS = 9
+ATTEMPTS = 10
 # Two draws that differ only by rounding count as equally good.
 EQUAL = 1e-12
 # The past year without its last month, and the last month, in sessions.

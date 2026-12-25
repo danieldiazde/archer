@@ -309,8 +309,8 @@ def test_a_planted_link_passes_and_is_reported_in_full(world):
     assert report["prices_through"] == str(DAYS[-6])
     assert (report["from"], report["to"]) == ("2026-07-02", "2026-09-30")
     assert report["spent_usd"] == round(COUNT * (9000 * 0.05 + 1500 * 0.25) / 1e6, 4)
-    assert report["tries"] == bench.ATTEMPTS == 9
-    assert report["lucky_chance"] == round(1 - 0.975**9, 4)
+    assert report["tries"] == bench.ATTEMPTS == 10
+    assert report["lucky_chance"] == round(1 - 0.975**10, 4)
     assert report["reader"]["series"] == series(HAIKU)
     assert report["unsupported_quotes"] == 0 and report["cut_for_length"] == 0
     second = report["secondary"]

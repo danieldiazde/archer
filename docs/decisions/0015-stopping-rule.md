@@ -28,11 +28,12 @@ Surviving earns a prospective paper record. It does not authorize real money, wh
 | [Crowd jumps](../studies/crowd-jumps.md) | Passed, December 22, 2026 |
 | [Crowd jumps, other companies](../studies/crowd-jumps-repeat.md) | Inconclusive with a data fault, December 23, 2026 |
 | [Both crowd studies, without broken prices](../studies/crowd-jumps-revision.md) | Only the first passes, so not confirmed, December 23, 2026 |
-| [Late filing notices](../studies/late-filings.md) | Not run |
+| [Late filing notices](../studies/late-filings.md) | Passed, December 25, 2026. It says what to avoid, and has not been compared with similar stocks |
 | [Executive departures](../studies/ceo-departures.md) | Not run |
 | [AI reader on unseen releases, season 1](../studies/unseen-releases.md) | Not run |
 | [AI reader on unseen releases, season 2](../studies/unseen-releases.md) | Not run |
-| [Small buyback offers](../studies/small-offers.md) | Not run |
+| [Small buyback offers](../studies/small-offers.md) | Inconclusive, December 25, 2026. 17 offers in twelve years, about $17 each |
+| [Rewritten reports](../studies/report-changes.md) | Not run |
 
 ## Consequences and review
 

@@ -9,8 +9,8 @@ from ..reader.calls import Calls
 from ..reader.earnings import parse
 from ..reader.errand import Errand
 from ..reader.models import HAIKU_BATCH, study_limit
-from . import crowd, earnings, late, offers, prices, unseen
-from .edgar import Edgar
+from . import changes, crowd, earnings, late, offers, prices, unseen
+from .edgar import Edgar, Pace
 from .files import read_rows
 from .study import clock_check, collect, measure
 
@@ -54,6 +54,18 @@ def _unseen(args: argparse.Namespace) -> dict:
     return unseen.measure(root, season=season, errand=errand, spec=HAIKU_BATCH)
 
 
+def _changes(args: argparse.Namespace) -> dict:
+    root = args.root
+    if args.command == "changes-collect":
+        return changes.collect(Edgar(), root, only=args.only)
+    if args.command == "changes-prices":
+        return changes.save_prices(root)
+    if args.command == "changes-compare":
+        pace = Pace()
+        return changes.compare(root, edgar=lambda: Edgar(pace=pace))
+    return changes.measure(root)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
@@ -95,8 +107,19 @@ def main() -> None:
             step.add_argument(
                 "--paid", type=Path, help="folder of calls.jsonl and batches.jsonl"
             )
+    for name, text in (
+        ("changes-collect", "save the listed companies"),
+        ("changes-prices", "freeze prices for those companies"),
+        ("changes-compare", "compare each report with the one a year earlier"),
+        ("changes-measure", "judge the study of changed reports"),
+    ):
+        step = commands.add_parser(name, help=text)
+        if name == "changes-collect":
+            step.add_argument("--only", nargs="+", help="some tickers, for a check")
     args = parser.parse_args()
-    if args.command.startswith("unseen-"):
+    if args.command.startswith("changes-"):
+        report = _changes(args)
+    elif args.command.startswith("unseen-"):
         report = _unseen(args)
     elif args.command == "collect":
         edgar = Edgar()

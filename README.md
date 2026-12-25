@@ -20,7 +20,7 @@ Start with the [roadmap and handoff](docs/roadmap.md). It identifies the last re
 | See what is known about each company | [Company table](docs/company-table.md) |
 | See how stocks are ranked, and what a small paper portfolio does with it | [Stock score](docs/stock-score.md) · [Paper portfolio](docs/paper-portfolio.md) |
 | See how every new idea is judged | [Common test](docs/bench.md) |
-| Follow the studies | [AI on unseen releases](docs/studies/unseen-releases.md), [small buyback offers](docs/studies/small-offers.md), [late notices](docs/studies/late-filings.md), [earnings drift](docs/studies/earnings-drift.md), [crowd jumps](docs/studies/crowd-jumps.md) and [chief executive departures](docs/studies/ceo-departures.md) |
+| Follow the studies | [AI on unseen releases](docs/studies/unseen-releases.md), [small buyback offers](docs/studies/small-offers.md), [rewritten reports](docs/studies/report-changes.md), [late notices](docs/studies/late-filings.md), [earnings drift](docs/studies/earnings-drift.md), [crowd jumps](docs/studies/crowd-jumps.md) and [chief executive departures](docs/studies/ceo-departures.md) |
 | Work on the code | [Contributing](CONTRIBUTING.md) · [Working instructions](AGENTS.md) · [Change log](CHANGELOG.md) |
 
 ## Run locally

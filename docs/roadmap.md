@@ -1,8 +1,8 @@
 # Current state and handoff
 
-**Reviewed December 24, 2026 (Mexico City).** Implementation baseline [#31](https://github.com/danieldiazde/archer/pull/31) plus the pieces listed under [where to resume](#where-to-resume-research). This is a dated engineering snapshot. Check the private ledger for the latest operating status.
+**Reviewed December 25, 2026 (Mexico City).** Implementation baseline [#32](https://github.com/danieldiazde/archer/pull/32) plus the pieces listed under [where to resume](#where-to-resume-research). This is a dated engineering snapshot. Check the private ledger for the latest operating status.
 
-**Where Archer stands.** The machinery runs. No signal has a proven edge. Two ideas failed, one did not repeat, and one was never measured because the SEC's server timed out.
+**Where Archer stands.** The machinery runs by itself. One idea passed its test on December 25, 2026: after a company [announces a late report](studies/late-filings.md), its stock does worse for three months. That helps to avoid stocks. It is not a proven edge yet, because it still has to beat a comparison with similar stocks and hold on new notices. Two other ideas failed, one did not repeat, and [small buyback offers](studies/small-offers.md#result) are too few to matter.
 
 ## Resume from a clean machine
 
@@ -42,7 +42,7 @@ The first checkpoint records five USD 1,000 simulated books at the December 21 c
 | --- | --- |
 | 1. [Forecast log](forecast-log.md) and scorer | Built. Needs a first run on live data |
 | 2. Daily schedule with backup and an alert | Built in a [private repository](decisions/0014-forecast-host.md). Done after three sessions in a row without help. The outside monitor is not connected |
-| 3. [All liquid US stocks](decisions/0017-stock-universe.md) | The first real [company table](company-table.md) agreed with 50 of 57 published market values. Six others were far off, and companies on the new Texas Stock Exchange were missing. The repaired version fixes both and is compared with published values on every run. The [stock score](stock-score.md) locks its first round only after that check |
+| 3. [All liquid US stocks](decisions/0017-stock-universe.md) | The first real [company table](company-table.md) agreed with 50 of 57 published market values. Six others were far off, and companies on the new Texas Stock Exchange were missing. The repaired version ran on December 25: 51 of the 57 agree, and six are left empty instead of wrong. The [stock score](stock-score.md) can lock its first round |
 | 4. Event forecasts, rule first and AI second | The [earnings study](studies/earnings-drift.md) failed: strong reactions did not continue. The [AI reader](decisions/0016-release-reader.md) is tested first on [releases it has never seen](studies/unseen-releases.md), and reads new ones [every night](forecast-log.md#earnings-releases). [Departures](studies/ceo-departures.md) are registered and not run |
 | 5. One allocator with portfolio limits | A [paper portfolio](paper-portfolio.md) of 40 stocks follows the stock score inside [fixed limits](decisions/0018-paper-portfolio.md). It is a container. A signal that passes twice gets its own version |
 
@@ -54,16 +54,26 @@ Every idea is one of two kinds. The second kind keeps Archer running and honest.
 | --- | --- |
 | What a model finds in the text of [earnings releases](studies/unseen-releases.md), quarterly reports and other filings | [Forecast log](forecast-log.md), the [common test](bench.md), status page and planted bugs |
 | Companies that supply a growing trend, found by reading many filings together | [Company table](company-table.md) and [stock score](stock-score.md), built from numbers everyone has |
-| Quiet signs that few people follow, such as [late filing notices](studies/late-filings.md) | [Portfolio limits](paper-portfolio.md), costs and paper accounting |
+| Quiet signs that few people follow, such as [late filing notices](studies/late-filings.md) and [how much a company rewrites its report](studies/report-changes.md) | [Portfolio limits](paper-portfolio.md), costs and paper accounting |
 | Deals too small for large funds, such as [small buyback offers](studies/small-offers.md) | |
 
 None of the first kind is proven. The second kind is close to complete, so new work should come from the first column. Every new idea about stocks is judged by the [common test](bench.md), and every attempt is counted.
 
 **Stopping rule.** If no registered signal survives its costs in a historical test by December 31, 2027, drop the profit goal and keep Archer as a research project ([decision 0015](decisions/0015-stopping-rule.md)).
 
-**Next, in this order.** Read the results of the [late notices](studies/late-filings.md), the first season of [unseen releases](studies/unseen-releases.md) and the look back at [small offers](studies/small-offers.md). Run the second season in January 2027. Only then decide whether the reader moves on to quarterly reports together with the company's figures.
+**Next, in this order.** Judge the [late notices](studies/late-filings.md#result) once more against similar stocks, and log new ones every night, as their plan says. Read the results of the first season of [unseen releases](studies/unseen-releases.md) and of the count of [rewritten reports](studies/report-changes.md). Run the second season in January 2027. If the count passes, let the reader look at the changed passages only, before most annual reports come out in February and March.
 
-**After earnings.** Purchases by company insiders need their own registered plan. The [crowd study](studies/crowd-jumps.md) passed: jumps without company news faded. The [same test on other companies](studies/crowd-jumps-repeat.md) did not confirm it, and a broken price spoiled its averages. [Without broken prices](studies/crowd-jumps-revision.md) it is still not confirmed, so nothing is built on it. A [nightly warning](forecast-log.md#crowd-warnings) keeps logging. [Late filing notices](studies/late-filings.md) are registered as a second reason to avoid a stock.
+**Ideas looked at on December 25, 2026, without a plan yet.**
+
+| Idea | Why it waits |
+| --- | --- |
+| Best ideas of patient hedge funds, from the [quarterly lists of holdings](https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets) (Form 13F) | The next candidate. Free tables since 2013. The lists are up to 45 days old when they appear, and the [evidence](https://spiral.imperial.ac.uk/entities/publication/59bae988-0303-450f-8b11-62ebe5d8cb03) ends in 2019 |
+| Shortages: orders signed but not delivered that grow faster than sales | Also a candidate. [Free figures](https://data.sec.gov/api/xbrl/frames/us-gaap/RevenueRemainingPerformanceObligation/USD/CY2025Q4I.json) from 753 companies at the end of 2025. An [old study](https://www.researchgate.net/publication/253971718_Changes_in_Order_Backlog_and_Future_Returns) found a large gain from the growth of these orders. [Another one](https://business.columbia.edu/sites/default/files-efs/pubfiles/12953/Rajgopal_does_stock_mkt.pdf) found that investors overrate their size. No newer evidence was found |
+| Purchases by company insiders (Form 4) | In a [study of small companies](https://arxiv.org/abs/2602.06198) from 2018 to 2024, the reaction was over after two or three sessions. A portfolio that skipped the first day had no reliable gain, and Archer cannot be that fast |
+| Which company sells to which | The simple version [lost more than half its strength](https://arxiv.org/abs/2301.11394) after 2004 and was no longer reliable |
+| Trades of members of Congress | [Copying them](https://ieee-dataport.org/documents/does-congress-beat-market-returns-after-46000-congressional-stock-trades-2016-2026) from the public reports trailed the index from 2016 to 2026. The House voted in December 2026 to forbid new purchases |
+
+**After earnings.** The [crowd study](studies/crowd-jumps.md) passed: jumps without company news faded. The [same test on other companies](studies/crowd-jumps-repeat.md) did not confirm it, and a broken price spoiled its averages. [Without broken prices](studies/crowd-jumps-revision.md) it is still not confirmed, so nothing is built on it. A [nightly warning](forecast-log.md#crowd-warnings) keeps logging. [Late filing notices](studies/late-filings.md#result) are a second reason to avoid a stock, and passed.
 
 Freeze the changing-universe screener, the synthetic research benchmark and the HTML inspector meanwhile. The five core paper books are a rehearsal.
 

@@ -4,6 +4,7 @@ import gzip
 import html
 import os
 import re
+import threading
 import time
 from bisect import bisect_left
 from collections.abc import Collection, Iterator, Sequence
@@ -44,17 +45,41 @@ def on_exchange(company: dict[str, Any]) -> bool:
     return str(company["exchange"] or "OTC").upper() != "OTC"
 
 
+class Pace:
+    """Lets requests start one after another with a fixed gap, also across threads."""
+
+    def __init__(self, gap: float = PAUSE) -> None:
+        self.gap = gap
+        self._next = 0.0
+        self._lock = threading.Lock()
+
+    def wait(self) -> None:
+        while True:
+            with self._lock:
+                now = time.monotonic()
+                if now >= self._next:
+                    # Counted from the real start. A late sleeper pushes the next one.
+                    self._next = now + self.gap
+                    return
+                left = self._next - now
+            time.sleep(left)
+
+
 class Edgar:
-    def __init__(self, contact: str | None = None) -> None:
+    def __init__(self, contact: str | None = None, pace: Pace | None = None) -> None:
         contact = contact or os.environ.get("SEC_CONTACT", "")
         if "@" not in contact:
             raise ValueError("Set SEC_CONTACT to a name and email address.")
         self.session = requests.Session()
         self.session.headers["User-Agent"] = contact
+        self.pace = pace
 
     def _get(self, url: str) -> requests.Response:
         for wait in (2, 10, 60, 180, None):
-            time.sleep(PAUSE)
+            if self.pace is None:
+                time.sleep(PAUSE)
+            else:
+                self.pace.wait()
             try:
                 response = self.session.get(url, timeout=30)
             except requests.RequestException:
@@ -119,26 +144,52 @@ class Edgar:
 
         Pass the page from `about` to avoid asking for it twice.
         """
+        page = page or self.about(cik)
+        for table, i, accession, url in self._filed(cik, (form,), page, archive):
+            yield Filing(
+                cik=cik,
+                ticker=ticker,
+                accession=accession,
+                accepted=table["acceptanceDateTime"][i],
+                items=tuple(x for x in table["items"][i].split(",") if x),
+                url=url,
+            )
+
+    def reports(
+        self, cik: int, forms: Collection[str], page: dict[str, Any]
+    ) -> Iterator[dict]:
+        """Every filing of these forms that names the period it reports on."""
+        for table, i, accession, url in self._filed(cik, forms, page, archive=True):
+            if period := table["reportDate"][i]:
+                yield {
+                    "accession": accession,
+                    "form": table["form"][i],
+                    "accepted": table["acceptanceDateTime"][i],
+                    "period": period,
+                    "url": url,
+                }
+
+    def _filed(
+        self, cik: int, forms: Collection[str], page: dict[str, Any], archive: bool
+    ) -> Iterator[tuple[dict, int, str, str]]:
+        """The place of each filing of these forms that has a main document, with its
+        accession number and address."""
         base = "https://data.sec.gov/submissions/"
-        page = (page or self.about(cik))["filings"]
-        tables = [page["recent"]]
+        tables = [page["filings"]["recent"]]
         if archive:
-            tables += [self._get(base + f["name"]).json() for f in page["files"]]
+            files = page["filings"]["files"]
+            tables += [self._get(base + f["name"]).json() for f in files]
         for table in tables:
             for i, kind in enumerate(table["form"]):
-                if kind != form or not table["primaryDocument"][i]:
+                if kind not in forms or not table["primaryDocument"][i]:
                     continue
                 accession = table["accessionNumber"][i]
                 folder = f"{cik}/{accession.replace('-', '')}"
-                yield Filing(
-                    cik=cik,
-                    ticker=ticker,
-                    accession=accession,
-                    accepted=table["acceptanceDateTime"][i],
-                    items=tuple(x for x in table["items"][i].split(",") if x),
-                    url="https://www.sec.gov/Archives/edgar/data/"
-                    f"{folder}/{table['primaryDocument'][i]}",
-                )
+                url = f"{ARCHIVES}/data/{folder}/{table['primaryDocument'][i]}"
+                yield table, i, accession, url
+
+    def document(self, url: str) -> str:
+        return self._get(url).text
 
     def text(self, filing: Filing) -> str:
         return plain_text(self._get(filing.url).text)
