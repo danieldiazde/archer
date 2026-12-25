@@ -38,6 +38,8 @@ These are mostly recent working papers, read in part. They guide the design and 
 
 Equal weights are crude. Weights may be learned later from recorded answers, as a new version. White text on a white background is not detected as hidden, though instructions in it are still refused. The attachment was found correctly in the first real filing, and reading it cost USD 0.0014.
 
+**Old releases in batches.** Added on December 24, 2026. The model was trained on data up to June 30, 2026, so releases published later are an [honest test](../studies/unseen-releases.md) although their outcome is known. They are read through the provider's batch service at half the price. The questions, settings and series are the same as every night. The monthly limit stays at USD 5 and is divided in advance between that study and the nightly reading. Money is reserved at its highest cost before a batch is sent. If nobody can tell whether a send arrived, the money stays counted until the provider's list of batches shows it. Only a case that the list cannot settle waits for a person.
+
 The first real season will be a trial of the machinery as much as of the idea. Add memory only as a rival version, next to one given random cases.
 
 **Checking the model.** The provider [states](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions) that a model name always means the same weights, and that updates get a new name. Its serving software can still change. So the check is small:
