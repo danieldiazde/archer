@@ -43,15 +43,38 @@ COVER = "EntityCommonStockSharesOutstanding"
 COUNTS = (
     "WeightedAverageNumberOfSharesOutstandingBasic",
     "CommonStockSharesOutstanding",
+    "WeightedAverageNumberOfDilutedSharesOutstanding",
 )
+# The value of all shares held by outsiders, on the cover of each annual report.
+FLOAT = "EntityPublicFloat"
+# The part of subsidiaries that belongs to others. Redeemable means that they can
+# demand money for it.
+OTHERS = "MinorityInterest"
+OTHERS_REDEEMABLE = "RedeemableNoncontrollingInterestEquityCarryingAmount"
 WANTED = {t for tags in (*FLOWS.values(), *LEVELS.values()) for t in tags}
-WANTED |= {COVER, *COUNTS}
+WANTED |= {COVER, *COUNTS, FLOAT, OTHERS, OTHERS_REDEEMABLE}
 # A small company has 90 days for its annual report, after a last report on nine months.
 STALE = timedelta(days=270)
 YEAR = timedelta(days=365)
 NEAR = timedelta(days=10)
 # Counts that differ this much mean a wrong scale or a missing class of shares.
 DISAGREE = 5.0
+# All shares against those of outsiders. Below one leaves room for buybacks and for a
+# price from another day. Insiders can own most of a company.
+FEWEST_PER_PUBLIC, MOST_PER_PUBLIC = 0.6, 10.0
+# A larger count than the chosen one may mean that shares are missing from it.
+MOST_LARGER = 1.5
+# This many times larger and outside the float is a number typed in the wrong unit.
+UNIT_ERROR = 500
+# With a larger part for others, the whole company's figures say little about the value
+# of the listed company.
+MOST_FOR_OTHERS = 0.25
+# Unless their part is below this share of the company's value.
+LEAST_FOR_OTHERS = 0.10
+# Below this part of the assets, a profit is too small to split.
+LEAST_PROFIT = 0.01
+# How far the price may be from the day of the public float.
+PRICE_NEAR = timedelta(days=20)
 
 
 class Fact(NamedTuple):
@@ -154,12 +177,30 @@ def _first(
     return None
 
 
+def public_shares(facts: Facts, as_of: date, closes: dict[str, float]) -> float | None:
+    """Shares held by outsiders on the scale of today's prices, or None.
+
+    `closes` holds closing prices by date, already restated for every split.
+    """
+    floats = [f for f in known(facts, FLOAT, as_of).values() if f.value > 0]
+    if not floats or not closes:
+        return None
+    last = max(floats, key=lambda f: f.end)
+    prices = {date.fromisoformat(day): price for day, price in closes.items()}
+    day = min(prices, key=lambda d: abs(d - last.end))
+    return last.value / prices[day] if abs(day - last.end) <= PRICE_NEAR else None
+
+
 def shares(
-    facts: Facts, as_of: date, splits: dict[date, float]
+    facts: Facts,
+    as_of: date,
+    splits: dict[date, float],
+    public: float | None = None,
 ) -> tuple[float | None, str]:
     """Shares outstanding on the scale of today's prices, or why they are unknown.
 
-    `splits` holds new shares per old share on each split's date.
+    `splits` holds new shares per old share on each split's date. `public` is the
+    number of shares held by outsiders, if known.
     """
 
     def scaled(value: float, since: date) -> float:
@@ -183,9 +224,57 @@ def shares(
     if not counts:
         return None, "no share count"
     numbers = [n for _, n in counts]
-    if max(numbers) > DISAGREE * min(numbers):
+    if public is None:
+        if max(numbers) > DISAGREE * min(numbers):
+            return None, "share counts disagree"
+        chosen, fitting = numbers[0], numbers
+    else:
+        low, high = FEWEST_PER_PUBLIC, MOST_PER_PUBLIC
+        fitting = [n for n in numbers if low <= n / public <= high]
+        if not fitting:
+            return None, "share count does not fit the public float"
+        chosen = fitting[0]
+    # A float can be older than a merger, so a count outside it still speaks.
+    larger = [n for n in numbers if n in fitting or n <= UNIT_ERROR * chosen]
+    if max(larger) > MOST_LARGER * chosen:
         return None, "share counts disagree"
-    return numbers[0], ""
+    return chosen, ""
+
+
+def others_own_much(
+    facts: Facts, as_of: date, end: date, value: float | None = None
+) -> bool:
+    """Whether outsiders of the listed company own more than a quarter of the whole.
+
+    They can be partners or holders of another class in a subsidiary. The reported
+    figures include their part, and the listed shares do not.
+    """
+
+    def level(tag: str) -> float | None:
+        found = known(facts, tag, as_of).get((None, end))
+        return found.value if found else None
+
+    minority = level(OTHERS) or 0.0
+    theirs = minority + (level(OTHERS_REDEEMABLE) or 0.0)
+    if theirs > 0:
+        own, both = (level(tag) for tag in LEVELS["equity"])
+        if own is None and both is not None:
+            own = both - minority
+        total = None if own is None else own + theirs
+        # Years of buybacks can leave no equity. Then a tiny part looks like a large one.
+        small = value is not None and theirs < LEAST_FOR_OTHERS * (value + theirs)
+        if not small and (
+            total is None or total <= 0 or theirs / total > MOST_FOR_OTHERS
+        ):
+            return True
+    ours = _first(facts, ("NetIncomeLoss",), as_of, end, flow=True)
+    whole = _first(facts, ("ProfitLoss",), as_of, end, flow=True)
+    assets = level("Assets")
+    if not (ours and whole and assets and assets > 0):
+        return False
+    if abs(whole[0]) < LEAST_PROFIT * assets:
+        return False
+    return 1 - ours[0] / whole[0] > MOST_FOR_OTHERS
 
 
 def figures(facts: Facts, as_of: date) -> dict | None:

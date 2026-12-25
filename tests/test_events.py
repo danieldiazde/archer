@@ -327,6 +327,18 @@ def test_busy_server_is_retried_and_refusal_is_not(monkeypatch):
     with pytest.raises(sec.requests.HTTPError):
         reader._get("x")
     assert codes == []
+    for code in (500, 502, 504):
+        codes[:], waits[:] = [code, 200], []
+        assert reader._get("x").text == "fine"
+        assert [w for w in waits if w != sec.PAUSE] == [2]
+    codes[:], waits[:] = [404], []
+    with pytest.raises(sec.requests.HTTPError, match="404"):
+        reader._get("x")
+    assert waits == [sec.PAUSE]
+    codes[:], waits[:] = [504] * 5, []
+    with pytest.raises(sec.requests.HTTPError, match="504"):
+        reader._get("x")
+    assert codes == [] and [w for w in waits if w != sec.PAUSE] == [2, 10, 60, 180]
 
 
 def test_sample_command_shows_both_kinds(tmp_path, monkeypatch, capsys):
