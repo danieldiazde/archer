@@ -196,6 +196,17 @@ def test_a_stock_that_disappears_keeps_its_last_known_result(go):
     assert go.results()["T003"] == pytest.approx(expected)
 
 
+def test_a_stock_without_a_first_price_does_not_stop_the_others(go):
+    go.record()
+    go.frames["T003"].loc[INDEX[AT + 1], PRICES] = np.nan
+    assert go.follow(AT + 5)["open"] == 60
+    notes = json.loads((go.root / "notes" / f"{DAY}.json").read_text())
+    assert len(notes) == 59 and "T003" not in notes
+    # Nobody could buy it, so it stays unknown.
+    assert go.follow(END + stocks.PATIENCE)["settled"] == 59
+    assert "T003" not in go.results()
+
+
 def test_one_bad_download_declares_nobody_gone(go):
     go.record()
     go.follow(AT + 10)
@@ -205,6 +216,22 @@ def test_one_bad_download_declares_nobody_gone(go):
     assert report["problems"] == ["20 stocks have no prices."]
     go.frames |= lost
     assert go.follow(END + stocks.PATIENCE)["settled"] == 20
+
+
+def test_a_lost_first_price_settles_nobody_from_an_old_note(go):
+    go.record()
+    go.follow(AT + 5)
+    whole = {t: go.frames[t].copy() for t in list(go.frames)[:20]}
+    for ticker in whole:
+        go.frames[ticker].loc[INDEX[AT + 1], PRICES] = np.nan
+    report = go.follow(END + stocks.PATIENCE)
+    assert report["settled"] == 40 and report["from_last_note"] == []
+    # Once the price is back, the real result counts.
+    go.frames |= whole
+    assert go.follow(END + stocks.PATIENCE)["settled"] == 20
+    ticker = next(iter(whole))
+    expected = gain(whole[ticker]) - gain(go.frames["SPY"])
+    assert go.results()[ticker] == pytest.approx(expected)
 
 
 def test_a_gain_that_nobody_earned_does_not_count(go):
