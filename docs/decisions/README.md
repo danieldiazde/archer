@@ -21,5 +21,7 @@ These records reconstruct material choices through [#13](https://github.com/dani
 | [0015 · Stopping rule and main study](0015-stopping-rule.md) | Accepted |
 | [0016 · First AI reader](0016-release-reader.md) | Accepted |
 | [0017 · Stocks as the universe, ETFs as the benchmark](0017-stock-universe.md) | Accepted |
+| [0018 · Limits of the first paper stock portfolio](0018-paper-portfolio.md) | Accepted |
+| [0019 · A merge starts the waiting jobs](0019-waiting-jobs.md) | Accepted |
 
 Create a numbered record for a consequential choice that a future contributor might reasonably reverse. Include status, context, alternatives, decision, trade-offs, supporting evidence and the condition for reconsideration. Mark a proposal as proposed until accepted. If a decision changes, link the replacement from the original and mark it superseded. Preserve the reasoning. Use the registry for trial-specific receipts and the change log for delivered behavior.

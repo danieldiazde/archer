@@ -25,6 +25,8 @@ class Bug:
     file: str
     find: str
     replace: str
+    # The test file that should notice it. It runs first, so a catch takes seconds.
+    tests: str
 
 
 BUGS = (
@@ -34,36 +36,42 @@ BUGS = (
         "portfolio.py",
         "h.shares * b.dividend_per_old_share",
         "2 * h.shares * b.dividend_per_old_share",
+        tests="test_accounting_properties.py",
     ),
     Bug(
         "fees-ten-times-too-low",
         "portfolio.py",
         "rate = cost_bp / 10000",
         "rate = cost_bp / 100000",
+        tests="test_accounting_properties.py",
     ),
     Bug(
         "split-ignored",
         "portfolio.py",
         "[h.shares * b.split for",
         "[h.shares for",
+        tests="test_accounting_properties.py",
     ),
     Bug(
         "fills-at-the-close",
         "portfolio.py",
         "initial = [q * b.open for",
         "initial = [q * b.close for",
+        tests="test_accounting_properties.py",
     ),
     Bug(
         "cash-interest-dropped",
         "portfolio.py",
         "before.cash * (1 + bars[0].cash_return_bp / 10000)",
         "before.cash",
+        tests="test_accounting_properties.py",
     ),
     Bug(
         "cash-alarm-disabled",
         "portfolio.py",
         "abs_tol=(cash + fsum(initial)) * 1e-12",
         "abs_tol=(cash + fsum(initial)) / 1e-12",
+        tests="test_accounting_properties.py",
     ),
     # Allocation rules
     Bug(
@@ -71,18 +79,21 @@ BUGS = (
         "allocation.py",
         "slot if view.return_252 > 0 else",
         "slot if view.return_252 >= 0 else",
+        tests="test_accounting_properties.py",
     ),
     Bug(
         "volatility-weights-not-inverted",
         "allocation.py",
         "scores.append(1 / view.volatility_63)",
         "scores.append(view.volatility_63)",
+        tests="test_accounting_properties.py",
     ),
     Bug(
         "worst-two-instead-of-top-two",
         "allocation.py",
         "ranks.append((-view.return_252,",
         "ranks.append((view.return_252,",
+        tests="test_accounting_properties.py",
     ),
     # Information and timing
     Bug(
@@ -90,30 +101,35 @@ BUGS = (
         "baskets.py",
         "view = _snapshot(k, books[k], i, levels)",
         "view = _snapshot(k, books[k], i + 1, levels)",
+        tests="test_accounting_properties.py",
     ),
     Bug(
         "decision-accepted-at-the-bell",
         "core.py",
         "if now >= deadline:",
         "if now > deadline:",
+        tests="test_core.py",
     ),
     Bug(
         "slow-download-crosses-the-bell",
         "core.py",
         "if not now <= locked < deadline:",
         "if not now <= locked <= deadline:",
+        tests="test_core.py",
     ),
     Bug(
         "missed-session-accepted",
         "core.py",
         'if previous["next_open"] != str(session):',
         "if False:",
+        tests="test_core.py",
     ),
     Bug(
         "five-session-trend-runs-every-six",
         "core.py",
         '"trend_5": Arm(rule="trend_cash", interval=5)',
         '"trend_5": Arm(rule="trend_cash", interval=6)',
+        tests="test_core.py",
     ),
     # Vendor revisions
     Bug(
@@ -121,42 +137,49 @@ BUGS = (
         "revisions.py",
         "LIMIT_BP = 10",
         "LIMIT_BP = 20",
+        tests="test_core.py",
     ),
     Bug(
         "revision-limit-halved",
         "revisions.py",
         "LIMIT_BP = 10",
         "LIMIT_BP = 5",
+        tests="test_core.py",
     ),
     Bug(
         "distribution-change-skips-review",
         "revisions.py",
         'if field == "dividend_per_old_share" or gap',
         "if gap",
+        tests="test_core.py",
     ),
     Bug(
         "any-token-accepted",
         "revisions.py",
         "if accept != token:",
         "if accept is None:",
+        tests="test_core.py",
     ),
     Bug(
         "split-can-be-accepted",
         "revisions.py",
         "if abs(shift) > LIMIT_BP / 10000:",
         "if False:",
+        tests="test_core.py",
     ),
     Bug(
         "late-dividend-on-the-wrong-holdings",
         "core.py",
         'WHERE session < ? "',
         'WHERE session <= ? "',
+        tests="test_core.py",
     ),
     Bug(
         "late-dividend-never-paid",
         "core.py",
         'cash = state["cash"] + owed[key]',
         'cash = state["cash"]',
+        tests="test_core.py",
     ),
     # Research verdicts
     Bug(
@@ -164,24 +187,28 @@ BUGS = (
         "experiments/study.py",
         'net["gap_bp"] > plan.hurdle_bp',
         'net["gap_bp"] >= plan.hurdle_bp',
+        tests="test_experiments.py",
     ),
     Bug(
         "drawdown-read-from-the-control",
         "experiments/study.py",
         'net["candidate_drawdown_pct"] <= plan',
         'net["control_drawdown_pct"] <= plan',
+        tests="test_experiments.py",
     ),
     Bug(
         "drawdown-tie-rejected",
         "experiments/study.py",
         "<= plan.drawdown_budget_pct",
         "< plan.drawdown_budget_pct",
+        tests="test_experiments.py",
     ),
     Bug(
         "excluded-year-enters-the-study",
         "core.py",
         "if bar.session <= end:",
         "if True:",
+        tests="test_core.py",
     ),
     # Forecast log and scoring
     Bug(
@@ -189,54 +216,63 @@ BUGS = (
         "forecasts/log.py",
         "if not closed <= now < opens:",
         "if not closed <= now:",
+        tests="test_forecasts.py",
     ),
     Bug(
         "outcome-recorded-early",
         "forecasts/log.py",
         "if now < market_hours(o.question.last_session)[1]:",
         "if False:",
+        tests="test_forecasts.py",
     ),
     Bug(
         "log-edits-go-unnoticed",
         "forecasts/log.py",
         "if seq != i or _digest(previous, raw) != digest:",
         "if seq != i:",
+        tests="test_forecasts.py",
     ),
     Bug(
         "overnight-jump-earns-credit",
         "forecasts/arms.py",
         "np.log(self.close.loc[last] / self.open.loc[window[0]])",
         "np.log(self.close.loc[last] / self.close.loc[origin])",
+        tests="test_forecasts.py",
     ),
     Bug(
         "momentum-trains-on-the-future",
         "forecasts/arms.py",
         "opens, closes = np.log(h.open.loc[:as_of]), np.log(h.close.loc[:as_of])",
         "opens, closes = np.log(h.open), np.log(h.close)",
+        tests="test_forecasts.py",
     ),
     Bug(
         "arms-scored-on-different-questions",
         "forecasts/score.py",
         "answers[control].keys() & answers[candidate].keys(),",
         "answers[control].keys(),",
+        tests="test_forecasts.py",
     ),
     Bug(
         "assets-counted-as-separate-days",
         "forecasts/score.py",
         'daily = by_day.groupby("day").mean()',
         'daily = by_day.drop(columns="day")',
+        tests="test_forecasts.py",
     ),
     Bug(
         "log-forecast-level-not-corrected",
         "models/log_har.py",
         "values = self.scale_ * np.exp(",
         "values = np.exp(",
+        tests="test_forecasts.py",
     ),
     Bug(
         "retry-overwrites-an-answer",
         "forecasts/daily.py",
         'if f.body.status != "failed"\n    }',
         "if False\n    }",
+        tests="test_forecasts.py",
     ),
     # Filing events
     Bug(
@@ -244,36 +280,42 @@ BUGS = (
         "events/edgar.py",
         "ready = known + READING_TIME",
         "ready = known - READING_TIME * 40",
+        tests="test_earnings.py",
     ),
     Bug(
         "filing-clock-runs-early",
         "events/edgar.py",
         "return datetime.fromisoformat(accepted)",
         "return datetime.fromisoformat(accepted) - timedelta(hours=10)",
+        tests="test_crowd.py",
     ),
     Bug(
         "event-return-starts-at-the-close",
         "events/study.py",
         "- opens.shift(-1)",
         '- np.log(frame["Adj Close"])',
+        tests="test_crowd.py",
     ),
     Bug(
         "winners-compared-with-zero",
         "events/study.py",
         "return hit - quiet.mean() if",
         "return hit if",
+        tests="test_events.py",
     ),
     Bug(
         "study-passes-on-one-good-half",
         "events/study.py",
         '> COST_BP and all(sign * p["mean_bp"] > 0 for p in parts)',
         "> COST_BP",
+        tests="test_events.py",
     ),
     Bug(
         "study-ignores-costs",
         "events/study.py",
         "if edge > COST_BP and",
         "if edge > 0 and",
+        tests="test_events.py",
     ),
     # Earnings study
     Bug(
@@ -281,85 +323,99 @@ BUGS = (
         "events/earnings.py",
         "line[str(h)] = later[h][after]",
         "line[str(h)] = later[h][after - 1]",
+        tests="test_earnings.py",
     ),
     Bug(
         "ranks-against-later-announcements",
         "events/earnings.py",
         "last = np.searchsorted(at, at)",
         "last = np.full(len(at), len(at))",
+        tests="test_earnings.py",
     ),
     Bug(
         "ranks-against-the-same-day",
         "events/earnings.py",
         "last = np.searchsorted(at, at)",
         'last = np.searchsorted(at, at, side="right")',
+        tests="test_earnings.py",
     ),
     Bug(
         "group-uses-later-trading",
         "events/earnings.py",
         "np.median(dollars[before - PAST + 1 : before + 1])",
         "np.median(dollars[before - PAST + 1 : before + 40])",
+        tests="test_earnings.py",
     ),
     Bug(
         "earnings-study-forgets-costs",
         "events/earnings.py",
         '"net": (gross - cost).to_numpy()',
         '"net": gross.to_numpy()',
+        tests="test_earnings.py",
     ),
     Bug(
         "stopped-prices-look-complete",
         "events/earnings.py",
         "if len(whole) == h and not whole.all():",
         "if False:",
+        tests="test_earnings.py",
     ),
     # Release reader
     Bug(
         "spending-limit-checked-too-late",
         "reader/calls.py",
-        "if self.spent() + worst > self.monthly_usd:",
-        "if self.spent() > self.monthly_usd:",
+        "if self.spent(month) + worst > self.limit(month):",
+        "if self.spent(month) > self.limit(month):",
+        tests="test_reader_calls.py",
     ),
     Bug(
         "crashed-call-looks-free",
         "reader/calls.py",
         '"usd": worst,',
         '"usd": 0.0,',
+        tests="test_reader.py",
     ),
     Bug(
         "same-release-paid-twice",
         "reader/calls.py",
         'if row.get("reply") is not None and row["problem"] is None:',
         "if False:",
+        tests="test_forecasts_earnings.py",
     ),
     Bug(
         "changed-setting-reuses-old-answer",
         "reader/calls.py",
         '"\\0".join((spec.identity(), system, user, occasion))',
         '"\\0".join((spec.name, system, user, occasion))',
+        tests="test_reader.py",
     ),
     Bug(
         "another-model-answers-unnoticed",
         "reader/calls.py",
         "if answer.model != spec.name:",
         "if False:",
+        tests="test_reader.py",
     ),
     Bug(
         "reader-sees-hidden-text",
         "reader/release.py",
         "(self.unseen if hidden else self.seen).append(data)",
         "self.seen.append(data)",
+        tests="test_reader.py",
     ),
     Bug(
         "invented-quotes-count",
         "reader/earnings.py",
         "if k not in unsupported}",
         "}",
+        tests="test_reader.py",
     ),
     Bug(
         "reads-releases-the-model-remembers",
         "reader/earnings.py",
-        "if published.date() <= model.spec.trained_through:",
+        "if published.date() <= spec.trained_through:",
         "if False:",
+        tests="test_reader.py",
     ),
     # Daily earnings forecasts
     Bug(
@@ -367,42 +423,49 @@ BUGS = (
         "forecasts/earnings.py",
         "== sessions[-2]:",
         "== sessions[-1]:",
+        tests="test_forecasts_earnings.py",
     ),
     Bug(
         "settles-against-the-wrong-session",
         "forecasts/earnings.py",
         "i = sessions.index(q.as_of)",
         "i = sessions.index(q.as_of) + 1",
+        tests="test_forecasts_earnings.py",
     ),
     Bug(
         "outcome-forgets-the-market",
         "forecasts/earnings.py",
         "np.expm1(own) - np.expm1(other)",
         "np.expm1(own)",
+        tests="test_forecasts_earnings.py",
     ),
     Bug(
         "pays-after-the-open",
         "forecasts/earnings.py",
         '"missed_deadline": bool(lines) and clock() >= deadline,',
         '"missed_deadline": False,',
+        tests="test_forecasts_earnings.py",
     ),
     Bug(
         "ranking-ignores-costs",
         "forecasts/rank.py",
         ' - table["cost"]\n',
         "\n",
+        tests="test_forecasts_earnings.py",
     ),
     Bug(
         "cut-off-answer-is-used",
         "reader/calls.py",
         "if not answer.finished:",
         "if False:",
+        tests="test_reader_calls.py",
     ),
     Bug(
         "changed-model-goes-unnoticed",
         "reader/drift.py",
         "min(size, shift) < FALSE_ALARM",
         "min(size, shift) < 0",
+        tests="test_reader_calls.py",
     ),
     # The newest close
     Bug(
@@ -410,12 +473,14 @@ BUGS = (
         "data/daily.py",
         "if not closed <= when < closed + timedelta(hours=1):",
         "if False:",
+        tests="test_last_close.py",
     ),
     Bug(
         "quote-outside-the-day-accepted",
         "data/daily.py",
         'if not row["Low"] * 0.9999 <= price <= row["High"] * 1.0001:',
         "if False:",
+        tests="test_last_close.py",
     ),
     # Crowd study
     Bug(
@@ -423,30 +488,35 @@ BUGS = (
         "events/crowd.py",
         "times[first] <= closes[at]",
         "times[first] <= closes[min(at + 2, len(closes) - 1)]",
+        tests="test_crowd.py",
     ),
     Bug(
         "jump-defines-its-own-normal",
         "events/crowd.py",
         "move / move.rolling(PAST).std().shift(1)",
         "move / move.rolling(PAST).std()",
+        tests="test_crowd.py",
     ),
     Bug(
         "crowd-return-starts-at-the-jump",
         "events/crowd.py",
         "own = returns[at, column]",
         "own = returns[at - 1, column]",
+        tests="test_crowd.py",
     ),
     Bug(
         "stopped-stock-gets-a-return",
         "events/crowd.py",
         "gain.where(later)",
         "gain.ffill()",
+        tests="test_crowd.py",
     ),
     Bug(
         "crowd-verdict-points-the-wrong-way",
         "events/crowd.py",
         'whole["high_bp"] < 0 and all(p["mean_bp"] < 0 for p in parts)',
         'whole["low_bp"] > 0 and all(p["mean_bp"] > 0 for p in parts)',
+        tests="test_crowd.py",
     ),
     # Late filing study
     Bug(
@@ -454,42 +524,49 @@ BUGS = (
         "events/late.py",
         'side="right")) - 1',
         'side="left")) - 1',
+        tests="test_late.py",
     ),
     Bug(
         "chronic-late-filers-count-again",
         "events/late.py",
         "filed - before <= QUIET",
         "filed - before <= timedelta(0)",
+        tests="test_late.py",
     ),
     Bug(
         "late-filers-compared-with-each-other",
         "events/crowd.py",
         "            same &= among\n",
         "            same &= among | True\n",
+        tests="test_late.py",
     ),
     Bug(
         "active-stocks-called-thin",
         "events/earnings.py",
         ".median().max())",
         ".median().min())",
+        tests="test_late.py",
     ),
     Bug(
         "broken-price-drops-hidden",
         "events/prices.py",
         "(ratio <= 1 / SUDDEN)",
         "(ratio <= 0)",
+        tests="test_event_prices.py",
     ),
     Bug(
         "missed-split-counts-as-a-gain",
         "events/crowd.py",
         "usable(frame) & ~broken(frame)",
         "usable(frame)",
+        tests="test_crowd.py",
     ),
     Bug(
         "real-jump-called-broken",
         "events/prices.py",
         "volume <= volume.shift(1)",
         "volume >= 0",
+        tests="test_event_prices.py",
     ),
     # Company table
     Bug(
@@ -497,24 +574,28 @@ BUGS = (
         "companies/facts.py",
         "if fact.filed < as_of:",
         "if fact.filed <= as_of:",
+        tests="test_companies.py",
     ),
     Bug(
         "past-year-forgets-the-old-months",
         "companies/facts.py",
         "year.value + now.value - before.value",
         "year.value + now.value",
+        tests="test_companies.py",
     ),
     Bug(
         "split-counted-twice",
         "companies/facts.py",
         "scaled(last.value, last.filed)",
         "scaled(last.value, last.end)",
+        tests="test_companies.py",
     ),
     Bug(
         "year-return-includes-the-last-month",
         "companies/table.py",
         "gain(at - TWELVE, at - MONTH)",
         "gain(at - TWELVE, at)",
+        tests="test_companies.py",
     ),
     # Stock score
     Bug(
@@ -522,30 +603,35 @@ BUGS = (
         "companies/score.py",
         "part([-growth], 1)",
         "part([growth], 1)",
+        tests="test_stock_score.py",
     ),
     Bug(
         "unknown-figures-scored-anyway",
         "companies/score.py",
         "mean(axis=1, skipna=False)",
         "mean(axis=1)",
+        tests="test_stock_score.py",
     ),
     Bug(
         "vanished-stocks-left-out",
         "forecasts/stocks.py",
-        "elif trusted and advance(q.last_session, PATIENCE) <= session:",
-        "elif False:",
+        "and advance(q.last_session, PATIENCE) <= session",
+        "and False",
+        tests="test_stock_score.py",
     ),
     Bug(
         "score-bought-at-the-old-close",
         "forecasts/stocks.py",
         'entry = float(first["Open"] * first["Adj Close"] / first["Close"])',
         'entry = float(frame["Adj Close"].iloc[at])',
+        tests="test_stock_score.py",
     ),
     Bug(
         "trading-costs-forgotten",
         "forecasts/stocks.py",
         '"against_index": chosen - paid,',
         '"against_index": chosen,',
+        tests="test_stock_score.py",
     ),
     # Nightly crowd warning
     Bug(
@@ -553,24 +639,321 @@ BUGS = (
         "forecasts/crowd.py",
         "kinds = events(data, rows, index)",
         "kinds = events(data, [], index)",
+        tests="test_forecasts_crowd.py",
     ),
     Bug(
         "crowd-outcome-starts-a-day-late",
         "forecasts/crowd.py",
         "index.get_loc(day)",
         "index.get_loc(day) + 1",
+        tests="test_forecasts_crowd.py",
     ),
     Bug(
         "crowd-settles-on-blank-prices",
         "forecasts/crowd.py",
         "q.last_session <= sessions[-2]",
         "q.last_session <= sessions[-1]",
+        tests="test_forecasts_crowd.py",
     ),
     Bug(
         "repeat-reuses-the-first-companies",
         "events/files.py",
         'if c["cik_str"] not in skip]',
         "]",
+        tests="test_forecasts_crowd.py",
+    ),
+    # Requests to the SEC and the company table
+    Bug(
+        "sec-time-out-gives-up",
+        "events/edgar.py",
+        "RETRIED = (429, 500, 502, 503, 504)",
+        "RETRIED = (429, 500, 502, 503)",
+        tests="test_events.py",
+    ),
+    Bug(
+        "public-float-upside-down",
+        "companies/facts.py",
+        "low <= n / public <= high",
+        "low <= public / n <= high",
+        tests="test_companies.py",
+    ),
+    Bug(
+        "missing-shares-accepted",
+        "companies/facts.py",
+        "if max(larger) > MOST_LARGER * chosen:",
+        "if False:",
+        tests="test_companies.py",
+    ),
+    Bug(
+        "float-price-from-the-future",
+        "companies/table.py",
+        '_month_closes(frame.iloc[: at + 1][good[: at + 1]]["Close"])',
+        '_month_closes(frame[good]["Close"])',
+        tests="test_companies.py",
+    ),
+    Bug(
+        "old-company-number-never-ends",
+        "companies/table.py",
+        "earlier = [row for row in rows if row[3] < str(moved)]",
+        "earlier = rows",
+        tests="test_companies.py",
+    ),
+    Bug(
+        "part-of-others-counted-as-ours",
+        "companies/table.py",
+        'others_own_much(facts, as_of, date.fromisoformat(found["period_end"]), cap):',
+        "cap is not None and cap < 0:",
+        tests="test_companies.py",
+    ),
+    Bug(
+        "known-trap-tolerated",
+        "companies/check.py",
+        '            problems.append(f"A known trap got through: {line}")\n',
+        "",
+        tests="test_companies.py",
+    ),
+    Bug(
+        "half-written-prices-count",
+        "events/earnings.py",
+        'part = folder / f"{ticker}.part"',
+        'part = folder / f"{ticker}.csv"',
+        tests="test_earnings.py",
+    ),
+    # The common test for every idea
+    Bug(
+        "bench-forgets-a-cost",
+        "events/bench.py",
+        "(worst, -worst * (value + cost))",
+        "(worst, -worst * value)",
+        tests="test_bench.py",
+    ),
+    Bug(
+        "bench-shuffles-across-weeks",
+        "events/bench.py",
+        "np.argsort(mixed + rng.random((rows, len(value))), axis=1)",
+        "np.argsort(rng.random((rows, len(value))), axis=1)",
+        tests="test_bench.py",
+    ),
+    Bug(
+        "bench-ignores-luck",
+        "events/bench.py",
+        "elif low > 0 and luck <= LUCK:",
+        "elif low > 0:",
+        tests="test_bench.py",
+    ),
+    Bug(
+        "luck-forgets-the-costs",
+        "events/bench.py",
+        "seen = lean @ value - paid",
+        "seen = lean @ value",
+        tests="test_bench.py",
+    ),
+    Bug(
+        "bench-knows-next-month",
+        "events/bench.py",
+        "gain(MONTH, 0),",
+        "gain(0, -MONTH),",
+        tests="test_bench.py",
+    ),
+    # The AI on releases it has never seen
+    Bug(
+        "unseen-day-in-utc",
+        "events/unseen.py",
+        "return available(accepted).astimezone(NEW_YORK).date()",
+        "return available(accepted).date()",
+        tests="test_unseen.py",
+    ),
+    Bug(
+        "unseen-echo-of-the-price-passes",
+        "events/unseen.py",
+        "for j in (plain, beyond)):",
+        "for j in (plain,)):",
+        tests="test_unseen.py",
+    ),
+    Bug(
+        "similar-stocks-without-their-industry",
+        "events/unseen.py",
+        "bench.neutral(data, frames, index, sectors)",
+        "bench.neutral(data, frames, index, {})",
+        tests="test_unseen.py",
+    ),
+    Bug(
+        "new-exchange-left-out",
+        "events/edgar.py",
+        'return str(company["exchange"] or "OTC").upper() != "OTC"',
+        'return company["exchange"] in ("NYSE", "Nasdaq", "CBOE")',
+        tests="test_companies.py",
+    ),
+    Bug(
+        "unseen-judged-before-all-answers",
+        "events/unseen.py",
+        'if pending := unanswered["no answer yet"]:',
+        'if pending := 0 * unanswered["no answer yet"]:',
+        tests="test_unseen.py",
+    ),
+    Bug(
+        "study-and-nights-spend-the-same-money",
+        "reader/models.py",
+        "return MONTHLY_USD - study_limit(month)",
+        "return MONTHLY_USD",
+        tests="test_unseen.py",
+    ),
+    # Paid batches
+    Bug(
+        "wait-counted-from-before-the-send",
+        "reader/errand.py",
+        'datetime.fromisoformat(b["since"]) >= SETTLING',
+        'datetime.fromisoformat(b["at"]) >= SETTLING',
+        tests="test_batch.py",
+    ),
+    Bug(
+        "money-for-an-unsent-batch-stays-locked",
+        "reader/errand.py",
+        "        self._free_unsent()\n",
+        "",
+        tests="test_batch.py",
+    ),
+    Bug(
+        "batch-under-way-counted-as-free",
+        "reader/errand.py",
+        "if call not in noted and self.calls.unfinished(call):",
+        "if self.calls.unfinished(call):",
+        tests="test_batch.py",
+    ),
+    Bug(
+        "uncertain-batch-sent-again",
+        "reader/errand.py",
+        "if key in held or key in self.closed or key in worn:",
+        "if key in self.closed or key in worn:",
+        tests="test_batch.py",
+    ),
+    Bug(
+        "batch-sent-before-it-is-noted",
+        "reader/errand.py",
+        "        try:\n            self._save()\n        except NotSaved:\n            self._release",
+        "        try:\n            pass\n        except NotSaved:\n            self._release",
+        tests="test_batch.py",
+    ),
+    Bug(
+        "broken-send-counts-as-free",
+        "reader/batch.py",
+        'raise Uncertain(f"The send broke off: {kind}.") from None',
+        'raise NotCharged(f"The send broke off: {kind}.") from None',
+        tests="test_batch.py",
+    ),
+    Bug(
+        "key-goes-to-any-address",
+        "reader/batch.py",
+        'if not url.startswith(f"{BATCHES}/"):',
+        "if False:",
+        tests="test_batch.py",
+    ),
+    # Small buyback offers
+    Bug(
+        "offer-fee-forgotten",
+        "events/offers.py",
+        "return money - SHARES * opened - 2 * TRADE_USD - fee",
+        "return money - SHARES * opened - 2 * TRADE_USD",
+        tests="test_offers.py",
+    ),
+    Bug(
+        "offer-ends-as-hoped",
+        "events/offers.py",
+        'return End("end not found", nth_after(expires, END_SESSIONS), None, expires)',
+        'return End("paid", nth_after(expires, END_SESSIONS), high, expires)',
+        tests="test_offers.py",
+    ),
+    Bug(
+        "offer-record-date-ignored",
+        "events/offers.py",
+        'reason = "record date" if found.restricted else None',
+        "reason = None",
+        tests="test_offers.py",
+    ),
+    Bug(
+        "offer-bought-after-a-price-cut",
+        "forecasts/offers.py",
+        "if repriced(found.low, found.high, book.changes(name)):",
+        "if False:",
+        tests="test_offers.py",
+    ),
+    Bug(
+        "offer-split-not-undone",
+        "events/offers.py",
+        'opened = float(good.loc[pd.Timestamp(buy), "Open"]) * splits(frame, filed)',
+        'opened = float(good.loc[pd.Timestamp(buy), "Open"])',
+        tests="test_offers.py",
+    ),
+    Bug(
+        "offer-ordered-after-the-open",
+        "forecasts/offers.py",
+        "    elif book.clock() < opens:\n",
+        "    else:\n",
+        tests="test_offers.py",
+    ),
+    # The paper portfolio
+    Bug(
+        "portfolio-nine-in-an-industry",
+        "forecasts/holdings.py",
+        "if room and filled[sectors[name]] < MOST_IN_SECTOR:",
+        "if room and filled[sectors[name]] <= MOST_IN_SECTOR:",
+        tests="test_holdings.py",
+    ),
+    Bug(
+        "portfolio-sells-for-free",
+        "forecasts/holdings.py",
+        "return fsum(r * abs(t - s) for r, t, s in moves)",
+        "return fsum(r * max(t - s, 0) for r, t, s in moves)",
+        tests="test_holdings.py",
+    ),
+    Bug(
+        "portfolio-chosen-after-the-open",
+        "forecasts/holdings.py",
+        '    if now >= market_hours(advance(session, 1))[0]:\n        raise ValueError("A round must',
+        '    if False:\n        raise ValueError("A round must',
+        tests="test_holdings.py",
+    ),
+    Bug(
+        "portfolio-loses-a-stuck-stock",
+        "forecasts/holdings.py",
+        "held = stuck | {n: buy[n] for n in bought}",
+        "held = {n: buy[n] for n in bought}",
+        tests="test_holdings.py",
+    ),
+    Bug(
+        "failed-download-looks-like-cash",
+        "forecasts/holdings.py",
+        "if len(silent) > MOST_MISSING * len(held):",
+        "if False:",
+        tests="test_holdings.py",
+    ),
+    Bug(
+        "stock-without-a-first-price-stops-all",
+        "forecasts/stocks.py",
+        "return pd.Series(dtype=float, index=index[:0])",
+        "return pd.Series(dtype=float)",
+        tests="test_stock_score.py",
+    ),
+    Bug(
+        "loss-forgotten-with-the-stock",
+        "forecasts/holdings.py",
+        "notes = _notes(root, rounds, results)",
+        "notes = _notes(root, rounds, {})",
+        tests="test_holdings.py",
+    ),
+    Bug(
+        "stuck-stock-takes-no-place",
+        "forecasts/holdings.py",
+        "filled = Counter(sectors[n] for n in stuck)",
+        "filled: Counter = Counter()",
+        tests="test_holdings.py",
+    ),
+    Bug(
+        "lost-first-price-settles-old-notes",
+        "forecasts/stocks.py",
+        "                and (len(own) or q.asset not in frames)\n",
+        "",
+        tests="test_stock_score.py",
     ),
     # Single-asset risk limit
     Bug(
@@ -578,6 +961,7 @@ BUGS = (
         "risk.py",
         "final_weight_bp=cap_weight(_weight(snapshot, selected), cap_bp)",
         "final_weight_bp=_weight(snapshot, selected)",
+        tests="test_risk.py",
     ),
 )
 
@@ -618,7 +1002,14 @@ def run_tests(bug: Bug | None) -> tuple[bool, str]:
         where = python("-c", "import archer; print(archer.__file__)").stdout.strip()
         if not where or not Path(where).resolve().is_relative_to(copy.resolve()):
             raise SystemExit(f"Tests would import the wrong copy: {where or 'none'}")
-        result = python("-m", "pytest", "-x", "-q", "-p", "no:cacheprovider")
+        for chosen in ([f"tests/{bug.tests}"], []) if bug else ([],):
+            # That test compares this list with the code, so any planted bug fails it.
+            skip = "--ignore=tests/test_planted_bugs.py"
+            result = python(
+                "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider", skip, *chosen
+            )
+            if result.returncode != 0:
+                break
         failed = [x for x in result.stdout.splitlines() if x.startswith("FAILED ")]
         # An import or collection error is a broken run. It does not count as a catch.
         if result.returncode != 0 and not failed:
