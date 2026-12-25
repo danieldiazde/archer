@@ -5,10 +5,53 @@ import json
 import random
 from pathlib import Path
 
-from . import crowd, earnings, late, prices
+from ..reader.calls import Calls
+from ..reader.earnings import parse
+from ..reader.errand import Errand
+from ..reader.models import HAIKU_BATCH, study_limit
+from . import crowd, earnings, late, offers, prices, unseen
 from .edgar import Edgar
 from .files import read_rows
 from .study import clock_check, collect, measure
+
+
+class _SavedOnly:
+    """Stands in for the provider where only saved answers may be read."""
+
+    spec = HAIKU_BATCH
+
+    def submit(self, requests: list[tuple[str, str, str]]) -> str:
+        raise RuntimeError("Measuring never calls the provider.")
+
+    def collect(self, batch: str) -> None:
+        raise RuntimeError("Measuring never calls the provider.")
+
+    def recent(self) -> list:
+        raise RuntimeError("Measuring never calls the provider.")
+
+
+def _nothing_to_save() -> None:
+    raise RuntimeError("Measuring never changes the paid state.")
+
+
+def _unseen(args: argparse.Namespace) -> dict:
+    root, season = args.root, args.season
+    if args.command == "unseen-collect":
+        return unseen.collect(Edgar(), root, season=season, only=args.only)
+    if args.command == "unseen-prices":
+        return unseen.save_prices(root, season=season)
+    if args.command == "unseen-texts":
+        return unseen.save_texts(Edgar(), root, season=season)
+    # Both seasons share one folder for money and batches.
+    paid = args.paid or root.resolve().parent / "unseen-paid"
+    errand = Errand(
+        paid,
+        provider=_SavedOnly(),
+        calls=Calls(paid / "calls.jsonl", monthly_usd=study_limit),
+        check=parse,
+        save=_nothing_to_save,
+    )
+    return unseen.measure(root, season=season, errand=errand, spec=HAIKU_BATCH)
 
 
 def main() -> None:
@@ -35,8 +78,27 @@ def main() -> None:
     commands.add_parser("check-prices", help="list sudden changes in frozen prices")
     commands.add_parser("late-prices", help="freeze prices for those companies")
     commands.add_parser("late-measure", help="run the study of late reports")
+    commands.add_parser("offers-collect", help="save past small buyback offers")
+    commands.add_parser("offers-prices", help="freeze prices for those companies")
+    commands.add_parser("offers-measure", help="run the study of small offers")
+    for name, text in (
+        ("unseen-collect", "save earnings filings of one season"),
+        ("unseen-prices", "freeze prices for those companies"),
+        ("unseen-texts", "save the press releases that can be judged"),
+        ("unseen-measure", "judge the saved answers, without calling the AI"),
+    ):
+        step = commands.add_parser(name, help=text)
+        step.add_argument("--season", type=int, choices=(1, 2), required=True)
+        if name == "unseen-collect":
+            step.add_argument("--only", nargs="+", help="some tickers, for a check")
+        if name == "unseen-measure":
+            step.add_argument(
+                "--paid", type=Path, help="folder of calls.jsonl and batches.jsonl"
+            )
     args = parser.parse_args()
-    if args.command == "collect":
+    if args.command.startswith("unseen-"):
+        report = _unseen(args)
+    elif args.command == "collect":
         edgar = Edgar()
         report = collect(edgar, args.root, count=args.companies)
         report["clock"] = clock_check(edgar, read_rows(args.root / "filings.jsonl"))
@@ -58,6 +120,10 @@ def main() -> None:
         report = crowd.collect(Edgar(), args.root, earlier=args.earlier)
     elif args.command == "late-collect":
         report = late.collect(Edgar(), args.root, compare=args.compare)
+    elif args.command == "offers-collect":
+        report = offers.collect(Edgar(), args.root)
+    elif args.command == "offers-prices":
+        report = offers.save_prices(args.root)
     elif args.command == "check-prices":
         report = prices.check(args.root)
     elif args.command == "late-prices":
@@ -70,6 +136,7 @@ def main() -> None:
             "earnings-measure": earnings.measure,
             "crowd-measure": crowd.measure,
             "late-measure": late.measure,
+            "offers-measure": offers.measure,
         }
         report = studies[args.command](args.root)
         (args.root / "result.json").write_text(json.dumps(report, indent=2) + "\n")

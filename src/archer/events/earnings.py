@@ -46,6 +46,7 @@ def save_prices(
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     extra: Collection[str] = (),
     floor: float = 0.0,
+    start: date | None = None,
 ) -> dict:
     """Freeze the prices once, so that the study can be repeated exactly.
 
@@ -56,8 +57,9 @@ def save_prices(
     through = root / "through.txt"
     if not through.exists():
         # The newest prices can be blank or revised for days.
-        through.write_text(str(completed_sessions(START, clock())[-1 - SETTLED]))
-    sessions = frozen_sessions(root)
+        days = completed_sessions(start or START, clock())
+        through.write_text(str(days[-1 - SETTLED]))
+    sessions = frozen_sessions(root, start)
     wanted = {MARKET, *extra}
     wanted |= {r["ticker"] for r in read_rows(root / "filings.jsonl")}
     listed = root / "thin.txt"
@@ -73,7 +75,10 @@ def save_prices(
                 with listed.open("a", encoding="utf8") as out:
                     out.write(f"{ticker}\n")
             else:
-                frame.to_csv(folder / f"{ticker}.csv")
+                # A run that dies while writing must not leave a half file behind.
+                part = folder / f"{ticker}.part"
+                frame.to_csv(part)
+                part.replace(folder / f"{ticker}.csv")
     return {"saved": len(have & wanted), "missing": sorted(wanted - have)}
 
 
@@ -83,10 +88,10 @@ def usual(frame: pd.DataFrame) -> float:
     return float(dollars.rolling(PAST, min_periods=1).median().max())
 
 
-def frozen_sessions(root: Path) -> tuple[date, ...]:
+def frozen_sessions(root: Path, start: date | None = None) -> tuple[date, ...]:
     last = date.fromisoformat((root / "through.txt").read_text())
     noon = datetime(last.year, last.month, last.day, 12, tzinfo=UTC)
-    return completed_sessions(START, noon + timedelta(days=1))
+    return completed_sessions(start or START, noon + timedelta(days=1))
 
 
 def usable(frame: pd.DataFrame) -> np.ndarray:

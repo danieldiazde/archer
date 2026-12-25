@@ -220,3 +220,28 @@ def test_study_does_not_pass_without_a_drift(study):
     report = study(0.0)[1]
     assert report["verdict"] != "pass"
     assert abs(report["horizons"]["21"]["gross"]["mean_bp"]) < 100
+
+
+def test_a_run_that_dies_while_saving_leaves_no_half_file(tmp_path, monkeypatch):
+    (tmp_path / "filings.jsonl").write_text("")
+    monkeypatch.setattr(
+        earnings,
+        "download",
+        lambda names, sessions: {n: prices(1).loc[: str(sessions[-1])] for n in names},
+    )
+    whole = pd.DataFrame.to_csv
+
+    def dies(frame, path):
+        whole(frame.iloc[:10], path)
+        raise KeyboardInterrupt
+
+    def clock():
+        return datetime(2025, 1, 1, 12, tzinfo=UTC)
+
+    monkeypatch.setattr(pd.DataFrame, "to_csv", dies)
+    with pytest.raises(KeyboardInterrupt):
+        earnings.save_prices(tmp_path, clock=clock)
+    monkeypatch.setattr(pd.DataFrame, "to_csv", whole)
+    assert earnings.save_prices(tmp_path, clock=clock)["saved"] == 1
+    saved = pd.read_csv(tmp_path / "prices" / "SPY.csv")
+    assert len(saved) > 100 and not list((tmp_path / "prices").glob("*.part"))
