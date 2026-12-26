@@ -12,6 +12,7 @@ from archer.reader.earnings import (
     SYSTEM,
     VERSION,
     Answer,
+    parse,
     read,
     recipe,
     series,
@@ -103,6 +104,20 @@ def test_invented_quotes_do_not_count(calls):
 def test_table_quotes_need_every_word_and_number(quote, found):
     page = "Net sales iPhone $ 57,583 $ 49,025 Term debt ( 12,396 )"
     assert supported(Answer(score=1, quote=quote), page) is found
+
+
+def test_a_bare_null_means_that_the_release_does_not_say(calls):
+    bare = reply(debt=None, competition=None, overall=None)
+    full = reply(debt=NONE, competition=NONE, overall=NONE)
+    assert parse(bare) == parse(full)
+    got = read(RELEASE, NOW, Fake(bare), calls)
+    assert got.checklist == 1.0 and got.direct is None
+    assert got.answers["debt"].score is None and got.unsupported == ()
+    silent = dict.fromkeys(list(QUESTIONS)[:9])
+    other = Release(text=BODY + "Second release.", hidden=0, orders=False)
+    assert read(other, NOW, Fake(reply(**silent)), calls).checklist is None
+    with pytest.raises(ValueError):
+        parse("null")
 
 
 def test_too_few_answers_is_no_view(calls):

@@ -655,6 +655,62 @@ def test_charged_but_unusable_is_tried_twice(tmp_path, change, problem, cost):
     assert calls.spent() == pytest.approx(2 * (cost or worst(1)))
 
 
+def refusing(errand):
+    """The errand as it was when a bare null could not be read."""
+
+    def strict(raw):
+        if None in json.loads(raw).values():
+            raise ValueError("Input should be an object")
+        return parse(raw)
+
+    errand.check = strict
+    return errand
+
+
+def test_replies_that_an_older_check_refused_are_read_again(tmp_path):
+    server = Server()
+    first, second = reply(debt=None), reply(cash=None)
+    server.text = first
+    errand, calls = build(tmp_path, server)
+    refusing(errand).step(wanted(1, 2))
+    errand.step(wanted(1, 2))
+    server.text = second
+    assert errand.step(wanted(1, 2)).state == "done"
+    assert errand.answers() == {} and set(errand.refused()) == {"r1", "r2"}
+
+    saved = []
+    errand, calls = build(tmp_path, server, save=lambda: saved.append(1))
+    got = errand.step(wanted(1, 2))
+    assert (got.state, got.sent, got.problems) == ("done", 0, ())
+    # The first reply of a request counts. Nothing is asked or paid again.
+    assert errand.answers() == {"r1": first, "r2": first} and errand.refused() == {}
+    assert len(server.posts) == 2 and calls.spent() == pytest.approx(4 * ONE)
+    assert saved == [1]
+
+    # The file only grows, and once is enough.
+    content = (tmp_path / "calls.jsonl").read_text()
+    assert content.count("Input should be an object") == 4
+    errand, calls = build(tmp_path, server)
+    assert errand.answers() == {"r1": first, "r2": first}
+    assert calls.spent() == pytest.approx(4 * ONE)
+    errand.step(wanted(1, 2))
+    assert (tmp_path / "calls.jsonl").read_text() == content
+
+
+@pytest.mark.parametrize("change", [{"model": "other-model"}, {"stop": "max_tokens"}])
+def test_a_reply_of_another_model_or_cut_off_stays_refused(tmp_path, change):
+    server = Server()
+    vars(server).update(change)
+    errand, _ = build(tmp_path, server)
+    for _ in range(3):
+        errand.step(wanted(1))
+    assert set(errand.refused()) == {"r1"}
+    errand, calls = build(tmp_path, server)
+    assert parse(server.text) and errand.step(wanted(1)).state == "done"
+    assert calls.read_again(parse) == 0
+    assert errand.answers() == {} and set(errand.refused()) == {"r1"}
+
+
 def test_forgetting_one_request_leaves_the_others(tmp_path):
     server = Server()
     server.forget = 1

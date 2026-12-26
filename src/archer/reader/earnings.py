@@ -68,6 +68,10 @@ class Answer(_Contract):
         return self
 
 
+# The instructions call null a good answer, and many replies write nothing else.
+SILENT = Answer(score=None, quote=None)
+
+
 class Reading(_Contract):
     """What one version of the reader said about one release."""
 
@@ -101,7 +105,7 @@ def parse(raw: str) -> dict[str, Answer]:
     if set(found) != expected:
         raise ValueError(f"Wrong questions: {sorted(expected ^ set(found))}")
     return {
-        key: Answer.model_validate_json(json.dumps(value))
+        key: SILENT if value is None else Answer.model_validate_json(json.dumps(value))
         for key, value in found.items()
     }
 

@@ -929,6 +929,27 @@ BUGS = (
     ),
     # Paid batches
     Bug(
+        "bare-null-is-no-answer",
+        "reader/earnings.py",
+        "key: SILENT if value is None else Answer",
+        "key: Answer",
+        tests="test_reader.py",
+    ),
+    Bug(
+        "paid-replies-stay-refused",
+        "reader/errand.py",
+        "if self.calls.read_again(self.check):",
+        "if False:",
+        tests="test_batch.py",
+    ),
+    Bug(
+        "cut-off-reply-accepted-later",
+        "reader/calls.py",
+        "if problem.startswith(final):",
+        "if False:",
+        tests="test_batch.py",
+    ),
+    Bug(
         "wait-counted-from-before-the-send",
         "reader/errand.py",
         'datetime.fromisoformat(b["since"]) >= SETTLING',

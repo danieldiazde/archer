@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `check-prices` lists sudden changes in a study's frozen prices.
 - A [test of the AI reader on releases it has never seen](docs/studies/unseen-releases.md), registered in two seasons. The model was trained up to June 30, 2026, so releases from July on are new to it. No result yet.
 - Old releases are read in batches at half the price. An interrupted run does not pay twice.
+- The AI reader accepts a bare null as "the release does not say", which nearly half of its first real replies used. Replies that were refused for this are read again, without asking or paying for them again.
 - One [common test](docs/bench.md) for every new idea about stocks. It compares with similar stocks, counts costs, checks the result against chance in two ways, and shows how many ideas were tried.
 - A nightly search for [small buyback offers](docs/studies/small-offers.md#result) that favor holders of fewer than 100 shares, logged on paper, and a registered look back. It is inconclusive: 17 offers in twelve years made about $17 each.
 - A [paper portfolio](docs/paper-portfolio.md) of 40 stocks that follows the stock score inside [fixed limits](docs/decisions/0018-paper-portfolio.md) and is compared with an index fund after costs.

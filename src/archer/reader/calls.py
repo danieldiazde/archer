@@ -14,6 +14,8 @@ from pydantic import Field
 from ..strategy import Identifier, _Contract
 
 ATTEMPTS = 2
+# A reply with one of these problems stays refused, however well it reads.
+OTHER_MODEL, CUT_OFF = "Another model answered", "The answer was cut off or refused."
 
 
 class ModelSpec(_Contract):
@@ -198,14 +200,38 @@ class Calls:
         usd, problem = spec.cost(answer.tokens_in, answer.tokens_out), None
         try:
             if answer.model != spec.name:
-                raise ValueError(f"Another model answered: {answer.model}")
+                raise ValueError(f"{OTHER_MODEL}: {answer.model}")
             if not answer.finished:
-                raise ValueError("The answer was cut off or refused.")
+                raise ValueError(CUT_OFF)
             check(answer.text)
         except Exception as exc:
             problem = f"{type(exc).__name__}: {exc}"[:300]
         self._finish(call, usd, answer.text, problem)
         return usd
+
+    def read_again(self, check: Callable[[str], object]) -> int:
+        """Accept replies that only an earlier check could not read, and count them.
+
+        They are paid for, so nothing is asked again. The old problem stays in the file.
+        """
+        final = tuple(f"ValueError: {problem}" for problem in (OTHER_MODEL, CUT_OFF))
+        accepted = 0
+        with self.lock:
+            for row in self.rows:
+                problem = row.get("problem")
+                if row.get("reply") is None or problem is None:
+                    continue
+                if problem.startswith(final):
+                    continue
+                try:
+                    check(row["reply"])
+                except Exception:
+                    continue
+                change = {"call": row["call"], "usd": row["usd"], "problem": None}
+                self._write(change)
+                row.update(change)
+                accepted += 1
+        return accepted
 
     def ask(
         self,

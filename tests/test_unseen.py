@@ -395,6 +395,36 @@ def test_money_spent_counts_failed_attempts_and_only_this_season(world, as_is):
     assert got["C000-0"].cost_usd == pytest.approx(2 * 0.000825)
 
 
+class Brief(Provider):
+    """Writes a bare null where a release does not say, as the real model does."""
+
+    def answer(self, user):
+        found = json.loads(super().answer(user))
+        return json.dumps(found | {"competition": None, "debt": None})
+
+
+def test_replies_with_a_bare_null_are_judged_without_new_calls(world, as_is):
+    def strict(raw):
+        if None in json.loads(raw).values():
+            raise ValueError("Input should be an object")
+
+    provider = Brief(linked)
+    found = errand(world, provider)
+    found.check = strict
+    settle(world, found)
+    assert len(found.refused()) == COUNT and len(provider.batches) == 2
+    with pytest.raises(ValueError, match=f"Only 0 of {COUNT} releases"):
+        judge(world, found)
+
+    found = settle(world, errand(world, provider))
+    report = judge(world, found)
+    assert len(provider.batches) == 2 and report["dropped_by_reader"] == {}
+    assert report["releases"]["scored"] == COUNT
+    assert report["questions"]["debt"]["answers"] == 0
+    # Both attempts were paid.
+    assert report["spent_usd"] == round(2 * COUNT * 0.000825, 4)
+
+
 def test_nothing_after_the_holding_period_changes_the_result(world):
     found = ask(world, linked)
     first = judge(world, found)
