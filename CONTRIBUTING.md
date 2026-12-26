@@ -12,6 +12,8 @@ uv run --frozen ruff check .
 uv run --frozen pytest -q
 ```
 
+The tests take about a quarter of an hour on one core. Add `-n auto --dist loadfile` to use all of them, as CI does.
+
 To enable the local checks, install pre-commit as an isolated tool and run the following commands from your checkout.
 
 ```sh

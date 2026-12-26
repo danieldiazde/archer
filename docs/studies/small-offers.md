@@ -57,7 +57,7 @@ An offer's price is in the shares of its filing day. Yahoo restates old prices a
 - **Changed offers.** A company can raise a single fixed price while the offer is open. The patterns do not notice that. The higher final price then counts as unreadable, and the study sells at the market.
 - **Moved dates.** An extension of more than 120 days counts as a misreading, because loans and other contracts have dates too.
 - **Canadian companies** often use another form (SC 13E4F). The study and the nightly search do not see their offers. Docebo's offer of February 2026 is an example.
-- **Taxes, dividends and currency** are left out.
+- **Taxes, dividends and currency** are left out. For a holder outside the US, tax can be much larger than the usual gain. The [offer by Gran Tierra](https://www.sec.gov/Archives/edgar/data/0001273441/000119312526503422/d210275dex99a1a.htm) of December 2026, for example, withholds 30% of such a payment unless documents show a lower rate. Added on December 26, 2026, after the result.
 - **A broker** may not take part in time, or may close its deadline days before the offer's.
 - **A very recent split** that Yahoo has applied to prices but that falls after the last saved day is not visible in the files.
 

@@ -17,6 +17,8 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = Path("src/archer")
 PRIVATE = {".git", ".venv", "runs", "data", ".env"}
+# The whole suite takes a quarter of an hour on one core.
+EVERYTHING = ["-n", "auto", "--dist", "loadfile"]
 
 
 @dataclass(frozen=True)
@@ -1334,7 +1336,7 @@ def run_tests(bug: Bug | None) -> tuple[bool, str]:
         where = python("-c", "import archer; print(archer.__file__)").stdout.strip()
         if not where or not Path(where).resolve().is_relative_to(copy.resolve()):
             raise SystemExit(f"Tests would import the wrong copy: {where or 'none'}")
-        for chosen in ([f"tests/{bug.tests}"], []) if bug else ([],):
+        for chosen in ([f"tests/{bug.tests}"], EVERYTHING) if bug else (EVERYTHING,):
             # That test compares this list with the code, so any planted bug fails it.
             skip = "--ignore=tests/test_planted_bugs.py"
             result = python(
