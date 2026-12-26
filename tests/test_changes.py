@@ -1284,8 +1284,8 @@ def test_a_planted_link_passes_and_is_reported(planted):
     assert report["scored_but_not_over"] == report["scored"] - over > 0
     main = report["main"]
     assert main["events"] + sum(main["dropped"].values()) == over
-    assert report["tries"] == bench.ATTEMPTS == 10
-    assert report["lucky_chance"] == round(1 - 0.975**10, 4)
+    assert report["tries"] == bench.ATTEMPTS
+    assert report["lucky_chance"] == round(1 - 0.975**bench.ATTEMPTS, 4)
     assert set(report["median_kept"]) == {"10-K", "10-Q"}
     assert 0.4 < report["median_kept"]["10-Q"]["2017"] < 0.6
     assert report["first_report"] < "2016-03" and report["last_report"] < "2023-07"

@@ -199,7 +199,8 @@ class Edgar:
         try:
             return self._get(f"{folder}/{filing.accession}-index-headers.html").text
         except requests.HTTPError as exc:
-            missing = (404, *RETRIED)
+            # The SEC also answers 403 for a file that does not exist.
+            missing = (403, 404, *RETRIED)
             if exc.response is None or exc.response.status_code not in missing:
                 raise
         # Some older filings have no separate page, and single pages can fail for

@@ -162,14 +162,9 @@ def test_older_filings_carry_their_stamp_in_the_full_text(monkeypatch, status):
         return type("R", (), {"text": text})
 
     monkeypatch.setattr(Edgar, "_get", get)
-    row = notice("A", "2014-03-18")
-    # A page that is missing or keeps failing has a second source. A refusal has none.
-    if status != 403:
-        assert late.too_late(Edgar("A b@c.d"), [row]) == []
-        assert asked[-1].endswith("/A-2014-03-18.txt")
-    else:
-        with pytest.raises(requests.HTTPError):
-            late.too_late(Edgar("A b@c.d"), [row])
+    # A page that is missing, refused or keeps failing has a second source.
+    assert late.too_late(Edgar("A b@c.d"), [notice("A", "2014-03-18")]) == []
+    assert asked[-1].endswith("/A-2014-03-18.txt")
 
 
 def save(root, frames, rows):

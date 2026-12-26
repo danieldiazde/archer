@@ -41,6 +41,7 @@ This can add new information only if the notice says more than the price already
 | First part | Notices from January 1, 2015 to the last frozen price |
 | Second part | Notices from January 1, 2004 to December 31, 2014 |
 | Prices | Frozen once, from December 2, 2002. The [rule for broken prices](crowd-jumps-revision.md#the-rule) applies |
+| Stops | Nothing is judged before a person has looked if the list holds fewer than 4,000 such companies, if more than 15% of the late companies or more than 15% of the others have no prices, if more than 2% of the companies have no usable page at the SEC, or if the first part has fewer than 300 usable notices. The first study had 521. This row was added on December 26, 2026, before any data was collected |
 
 Each part gets the common test's own verdict: pass, fail or inconclusive. Together they mean:
 
@@ -66,6 +67,17 @@ These results are secondary and cannot rescue the main ones: 5 and 21 sessions, 
 | Does the choice know the future? | The list is today's, for both sides. It holds only companies that still exist, which is a limit and not an advantage for one side by design. Trading groups and all facts about a stock use only earlier prices |
 | How else do the sides differ? | Late companies are smaller, move more and have often been falling. The comparison with similar stocks takes out what goes along with these facts. Trouble that shows in no price and no industry stays in, and that is what the test looks for |
 
+**Can it invent a loss?** Checked with invented markets in which small, shaky and falling companies are late more often, and in which only companies that survive to the end are seen. The notice itself means nothing there. A minus is a loss.
+
+| Invented market | First part shows | Second part shows | Both parts pass |
+| --- | --- | --- | --- |
+| Falling stocks go on falling a little, 300 markets | +0.7% | +0.9% | never |
+| The same, built in another way, 30 markets | −0.3% | −0.3% | not measured |
+| Only the weakest tenth goes on falling, 175 markets | +0.3% | +0.7% | never |
+| The least friendly case: companies vanish for no reason, and falling stocks fall further, 75 markets | −0.5% | −0.3% | once |
+
+So it can invent a few tenths of a percent, and a pass by accident in both parts is very unlikely. In the least friendly case one part alone passed by accident more often, the first in 7% of the markets and the second in 9%. This check was added on December 26, 2026, before any data was collected.
+
 ## What it can detect
 
 From 500 invented markets per line, judged by the common test itself. Each market has 240 stocks with rare large moves, late companies move 25% more than others, and notices come in waves after each deadline. A return over three months then has a spread of about 33% per notice. In the first study it was 34%. The first part has 520 notices. For the second part, 250 is a guess.
@@ -79,6 +91,8 @@ From 500 invented markets per line, judged by the common test itself. Each marke
 | 6% | 96% | 80% | 77% |
 
 So a loss as large as the first study found would most likely pass the first part. The second part is then close to a coin toss, because there are few old notices. A loss of 3% or less can easily be missed.
+
+**A true loss looks smaller than it is**, because only survivors are seen. In 120 invented markets with a true loss of 5%, the study showed 3.9% and 3.6%. The first part passed in 80% of them, the second in 54%, and both in 45%.
 
 ## Known limits
 
@@ -100,7 +114,7 @@ uv run --frozen python -m archer.events runs/late-fair fair-companies
 uv run --frozen python -m archer.events runs/late-fair fair-measure
 ```
 
-`filings.jsonl` holds the notices and `companies.jsonl` the companies. `coverage.json` counts late companies that are missing today.
+`filings.jsonl` holds the notices and `companies.jsonl` the companies. `coverage.json` counts late companies that are missing today. `events.csv.gz` shows what each stock did after its notice, and `sudden.json.gz` lists every sudden price change, so that an odd price can be found later.
 
 ## Result
 

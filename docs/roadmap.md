@@ -1,8 +1,8 @@
 # Current state and handoff
 
-**Reviewed December 25, 2026 (Mexico City).** Implementation baseline [#32](https://github.com/danieldiazde/archer/pull/32) plus the pieces listed under [where to resume](#where-to-resume-research). This is a dated engineering snapshot. Check the private ledger for the latest operating status.
+**Reviewed December 26, 2026 (Mexico City).** Implementation baseline [#32](https://github.com/danieldiazde/archer/pull/32) plus the pieces listed under [where to resume](#where-to-resume-research). This is a dated engineering snapshot. Check the private ledger for the latest operating status.
 
-**Where Archer stands.** The machinery runs by itself. One idea passed its test on December 25, 2026: after a company [announces a late report](studies/late-filings.md), its stock does worse for three months. That helps to avoid stocks. It is not a proven edge yet, because it still has to beat a comparison with similar stocks and hold on new notices. Two other ideas failed, one did not repeat, and [small buyback offers](studies/small-offers.md#result) are too few to matter.
+**Where Archer stands.** The machinery runs by itself, and no idea is proven. One passed its test on December 25, 2026: after a company announces a late report, its stock did worse for three months. The same evening the comparison [turned out to be unfair](studies/late-filings.md#result). A [fair repeat](studies/late-filings-fair.md) with similar stocks and eleven more years decides, and new cases are [logged every night](forecast-log.md#late-reports). Two other ideas failed, one did not repeat, and [small buyback offers](studies/small-offers.md#result) are too few to matter.
 
 ## Resume from a clean machine
 
@@ -54,14 +54,14 @@ Every idea is one of two kinds. The second kind keeps Archer running and honest.
 | --- | --- |
 | What a model finds in the text of [earnings releases](studies/unseen-releases.md), quarterly reports and other filings | [Forecast log](forecast-log.md), the [common test](bench.md), status page and planted bugs |
 | Companies that supply a growing trend, found by reading many filings together | [Company table](company-table.md) and [stock score](stock-score.md), built from numbers everyone has |
-| Quiet signs that few people follow, such as [late filing notices](studies/late-filings.md) and [how much a company rewrites its report](studies/report-changes.md) | [Portfolio limits](paper-portfolio.md), costs and paper accounting |
+| Quiet signs that few people follow, such as [late filing notices](studies/late-filings-fair.md) and [how much a company rewrites its report](studies/report-changes.md) | [Portfolio limits](paper-portfolio.md), costs and paper accounting |
 | Deals too small for large funds, such as [small buyback offers](studies/small-offers.md) | |
 
-None of the first kind is proven. The second kind is close to complete, so new work should come from the first column. Every new idea about stocks is judged by the [common test](bench.md), and every attempt is counted.
+None of the first kind is proven. The second kind is close to complete, so new work should come from the first column. Every new idea about stocks is judged by the [common test](bench.md), and every attempt is counted. [How Archer builds](building.md) shows the steps from an idea to a result.
 
 **Stopping rule.** If no registered signal survives its costs in a historical test by December 31, 2027, drop the profit goal and keep Archer as a research project ([decision 0015](decisions/0015-stopping-rule.md)).
 
-**Next, in this order.** Judge the [late notices](studies/late-filings.md#result) once more against similar stocks, and log new ones every night, as their plan says. Read the results of the first season of [unseen releases](studies/unseen-releases.md) and of the count of [rewritten reports](studies/report-changes.md). Run the second season in January 2027. If the count passes, let the reader look at the changed passages only, before most annual reports come out in February and March.
+**Next, in this order.** Read three results as they come in: the first season of [unseen releases](studies/unseen-releases.md), the [fair repeat for late reports](studies/late-filings-fair.md) and the count of [rewritten reports](studies/report-changes.md). Run the second season in January 2027. If the count passes, let the reader look at the changed passages only, before most annual reports come out in February and March.
 
 **Ideas looked at on December 25, 2026, without a plan yet.**
 
@@ -73,7 +73,7 @@ None of the first kind is proven. The second kind is close to complete, so new w
 | Which company sells to which | The simple version [lost more than half its strength](https://arxiv.org/abs/2301.11394) after 2004 and was no longer reliable |
 | Trades of members of Congress | [Copying them](https://ieee-dataport.org/documents/does-congress-beat-market-returns-after-46000-congressional-stock-trades-2016-2026) from the public reports trailed the index from 2016 to 2026. The House voted in December 2026 to forbid new purchases |
 
-**After earnings.** The [crowd study](studies/crowd-jumps.md) passed: jumps without company news faded. The [same test on other companies](studies/crowd-jumps-repeat.md) did not confirm it, and a broken price spoiled its averages. [Without broken prices](studies/crowd-jumps-revision.md) it is still not confirmed, so nothing is built on it. A [nightly warning](forecast-log.md#crowd-warnings) keeps logging. [Late filing notices](studies/late-filings.md#result) are a second reason to avoid a stock, and passed.
+**After earnings.** The [crowd study](studies/crowd-jumps.md) passed: jumps without company news faded. The [same test on other companies](studies/crowd-jumps-repeat.md) did not confirm it, and a broken price spoiled its averages. [Without broken prices](studies/crowd-jumps-revision.md) it is still not confirmed, so nothing is built on it. A [nightly warning](forecast-log.md#crowd-warnings) keeps logging. [Late filing notices](studies/late-filings.md#result) would be a second reason to avoid a stock. They passed against an unfair comparison and are tested again.
 
 Freeze the changing-universe screener, the synthetic research benchmark and the HTML inspector meanwhile. The five core paper books are a rehearsal.
 

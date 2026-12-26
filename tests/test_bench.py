@@ -244,6 +244,18 @@ def test_bad_signals_are_refused(table, message):
 # The same numbers as the studies, and no use of anything else.
 
 
+def test_values_are_what_judge_averages():
+    data, index = make([[0.1, 0.02, -0.04, 0.05] + [0.0] * 26])
+    table, plan = signals([(0, 2), (0, 0)]), Plan("buy")
+    found = bench.values(table, data, index, plan)
+    assert list(found.columns) == ["ticker", "at", "value"]
+    assert found["ticker"].tolist() == [data["names"][0], data["names"][2]]
+    report = bench.judge(table, data, index, plan, draws=1)
+    mean = found["value"].mean()
+    cost = dict((n, bp) for n, _, bp in bench.TIERS)["large"] / 1e4
+    assert report["main_bp"] == pytest.approx(1e4 * (mean - cost), abs=0.06)
+
+
 def test_values_match_the_crowd_study():
     rng = np.random.default_rng(3)
     returns = rng.normal(0, 0.1, (40, 45))

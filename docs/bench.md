@@ -27,7 +27,7 @@ A trading group leaves a lot of shared movement. A score that happens to like te
 - how much its price moved from day to day over 63 sessions
 - how much money is usually traded in it
 
-What is left is the new return. A missing fact counts as the middle. Industries with fewer than 10 stocks are put together, and if fewer than 10 stocks are left there, their return is unknown. A day with fewer than 200 stocks, or fewer than 10 per fitted number, gives unknown returns. It removes only effects that grow steadily with a fact's rank, so a step or a curve can partly remain.
+What is left is the new return. A fact's rank counts all stocks of the day that are in one of the three trading groups together. A missing fact counts as the middle. Industries with fewer than 10 stocks are put together, and if fewer than 10 stocks are left there, their return is unknown. A day with fewer than 200 stocks, or fewer than 10 per fitted number, gives unknown returns. It removes only effects that grow steadily with a fact's rank, so a step or a curve can partly remain.
 
 ## Two checks of luck
 

@@ -5,7 +5,6 @@ import re
 import shutil
 import sys
 from datetime import UTC, date, datetime, timedelta
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -31,7 +30,6 @@ CLOCK = lambda: NOW  # noqa: E731
 DAYS = completed_sessions(unseen.PRICES_FROM, NOW)
 INDEX = pd.DatetimeIndex(DAYS)
 PLACE = {day: i for i, day in enumerate(DAYS)}
-ROOT = Path(__file__).resolve().parents[1]
 SEASON_DAYS = [d for d in DAYS if date(2026, 7, 2) <= d <= date(2026, 9, 24)]
 QUOTE = "Revenue grew this quarter as the company shows here."
 # Enough stocks for a comparison with similar ones.
@@ -309,8 +307,8 @@ def test_a_planted_link_passes_and_is_reported_in_full(world):
     assert report["prices_through"] == str(DAYS[-6])
     assert (report["from"], report["to"]) == ("2026-07-02", "2026-09-30")
     assert report["spent_usd"] == round(COUNT * (9000 * 0.05 + 1500 * 0.25) / 1e6, 4)
-    assert report["tries"] == bench.ATTEMPTS == 10
-    assert report["lucky_chance"] == round(1 - 0.975**10, 4)
+    assert report["tries"] == bench.ATTEMPTS
+    assert report["lucky_chance"] == round(1 - 0.975**bench.ATTEMPTS, 4)
     assert report["reader"]["series"] == series(HAIKU)
     assert report["unsupported_quotes"] == 0 and report["cut_for_length"] == 0
     second = report["secondary"]
@@ -986,10 +984,3 @@ def test_money_table(month, study, nightly):
 def test_a_misspelled_month_gets_no_money_by_mistake(month):
     with pytest.raises(ValueError, match="month"):
         models.study_limit(month)
-
-
-def test_attempts_match_the_table_of_the_stopping_rule():
-    page = ROOT / "docs/decisions/0015-stopping-rule.md"
-    part = page.read_text(encoding="utf8").split("## Attempts so far")[1]
-    rows = [x for x in part.split("\n## ")[0].splitlines() if x.startswith("| [")]
-    assert len(rows) == bench.ATTEMPTS

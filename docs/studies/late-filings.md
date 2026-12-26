@@ -62,7 +62,9 @@ If it passes, log new notices every night like the crowd warnings, and offer it 
 
 ## Result
 
-**Pass.** Run once on December 25, 2026, with prices through December 17, 2026. Input fingerprint `3e911519f424`.
+**Pass, but against an unfair comparison.** Run once on December 25, 2026, with prices through December 17, 2026. Input fingerprint `3e911519f424`.
+
+**The fault was found the same evening, after the result.** The late companies came from the SEC's whole list. The companies to compare with were every third one among the first 3,885 of that list, which is sorted by today's market value. So the yardstick held companies that are still large today, which means that they did well since. In a simulation where a notice means nothing, that alone gives a loss of 0.7% to 1.5%, and up to 3% in small stocks. The numbers below stay as they were measured. The pass counts only if the [fair repeat](late-filings-fair.md) confirms it.
 
 | 63 sessions, compared with stocks of the same trading group | Average | 95% range | Notices |
 | --- | --- | --- | --- |
@@ -82,9 +84,10 @@ If it passes, log new notices every night like the crowd warnings, and offer it 
 
 **How far to trust it.**
 
+- Part of the loss comes from the unfair comparison above.
 - It says which stocks to avoid. It does not say what to buy. With about 45 notices a year, a portfolio of 40 stocks would rarely hold one.
 - The loss before 2021 is small, and its range includes zero. The average was negative in both parts, which is all the plan asked for.
 - The loss is uneven: some in the first week, little after a month, most of it later. A steady slide would be easier to believe.
-- The comparison only matches the trading size. Late companies have often been falling, and falling stocks tend to do worse. **Whether the notice adds anything to that is open**, and it decides whether this is new information. The same notices should be judged once more by the [common test](../bench.md), against similar stocks.
-- Companies that failed later are missing. In 2016, 367 of 1,710 late companies were still listed, in 2025 it was 669 of 1,006. For 44 tickers there were no prices. Both make the result cautious.
+- The comparison only matches the trading size. Late companies have often been falling, and falling stocks tend to do worse. **Whether the notice adds anything to that is open**, and it decides whether this is new information. The [fair repeat](late-filings-fair.md) compares with similar stocks.
+- Companies that failed later are missing. In 2016, 367 of 1,710 late companies were still listed, in 2025 it was 669 of 1,006. For 44 tickers there were no prices. Both hide part of a real loss.
 - It contains no costs. Avoiding a stock costs nothing. Betting against one needs borrowed shares, and their price is not known here.

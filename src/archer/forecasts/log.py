@@ -27,7 +27,9 @@ Key = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
 # next open to the last close, minus SPY over the same time.
 # peers: that same return minus the average of the other stocks that trade similar
 # amounts.
-Target = Literal["variance", "return", "rank", "peers"]
+# similar: that same return minus what other stocks earned that are alike in industry,
+# trading group, trend, last month, risk and usual trading.
+Target = Literal["variance", "return", "rank", "peers", "similar"]
 
 
 class Question(_Contract):

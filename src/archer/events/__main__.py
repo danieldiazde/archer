@@ -9,7 +9,7 @@ from ..reader.calls import Calls
 from ..reader.earnings import parse
 from ..reader.errand import Errand
 from ..reader.models import HAIKU_BATCH, study_limit
-from . import changes, crowd, earnings, late, offers, prices, unseen
+from . import changes, crowd, earnings, fair, late, offers, prices, unseen
 from .edgar import Edgar, Pace
 from .files import read_rows
 from .study import clock_check, collect, measure
@@ -66,6 +66,17 @@ def _changes(args: argparse.Namespace) -> dict:
     return changes.measure(root)
 
 
+def _fair(args: argparse.Namespace) -> dict:
+    root = args.root
+    if args.command == "fair-collect":
+        return fair.collect(Edgar(), root, only=args.only)
+    if args.command == "fair-prices":
+        return fair.save_prices(root)
+    if args.command == "fair-companies":
+        return fair.describe(Edgar(), root)
+    return fair.measure(root)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
@@ -116,8 +127,19 @@ def main() -> None:
         step = commands.add_parser(name, help=text)
         if name == "changes-collect":
             step.add_argument("--only", nargs="+", help="some tickers, for a check")
+    for name, text in (
+        ("fair-collect", "save listed companies and their late notices"),
+        ("fair-prices", "freeze prices for those companies"),
+        ("fair-companies", "save the industry of each company"),
+        ("fair-measure", "judge late notices against similar stocks"),
+    ):
+        step = commands.add_parser(name, help=text)
+        if name == "fair-collect":
+            step.add_argument("--only", nargs="+", help="some tickers, for a check")
     args = parser.parse_args()
-    if args.command.startswith("changes-"):
+    if args.command.startswith("fair-"):
+        report = _fair(args)
+    elif args.command.startswith("changes-"):
         report = _changes(args)
     elif args.command.startswith("unseen-"):
         report = _unseen(args)
