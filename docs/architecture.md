@@ -13,12 +13,15 @@ GitHub starts the private one every night. It installs one fixed version of this
 flowchart TD
     S["Sources: company filings (SEC), daily prices (Yahoo), AI model"] --> N["Nightly runs"]
     S --> T["Company table and stock score, every four weeks"]
-    S --> J["Studies of the past, one after the other"]
+    S --> B["Weekly briefing for the idea scout"]
+    B --> C["Idea checker, then the owner chooses"]
+    C --> J["Studies of the past, one after the other"]
     N --> L[("Logs that only grow")]
     T --> L
     J --> R[("One result per study")]
     L --> P["Status page for the owner"]
     R --> P
+    R --> B
 ```
 
 ## The parts
@@ -33,6 +36,7 @@ flowchart TD
 | Forecast log | Keeps every forecast from before its outcome, and scores it | [log.py](../src/archer/forecasts/log.py) | [Forecast log](forecast-log.md) |
 | AI reader | Answers fixed questions about a text, within a monthly limit | [reader/](../src/archer/reader/) | [Decision 0016](decisions/0016-release-reader.md) |
 | Studies | Test one idea each on the past, once | [events/](../src/archer/events/) | [How Archer builds](building.md) |
+| Ideas | Writes the weekly briefing for the scout, and turns away ideas that no test could answer | [ideas/](../src/archer/ideas/), [surprises.py](../src/archer/companies/surprises.py) | [Ideas](ideas.md) |
 | Common test | Judges every new idea about stocks in the same way | [bench.py](../src/archer/events/bench.py) | [Common test](bench.md) |
 
 ## Follow a forecast
@@ -47,10 +51,11 @@ A forecast never changes. A better method gets a new version and runs beside the
 
 ## Follow a study
 
-1. **Plan.** The rule for pass and fail is fixed and published before the code.
-2. **Collect.** Filings and prices are saved once and never change afterwards, so a repeat gives the same result.
-3. **Measure.** The common test compares the stocks with similar ones, after costs, and asks how often luck does as well. This happens once.
-4. **Write down.** The result goes on the plan's page and into the [list of attempts](decisions/0015-stopping-rule.md#attempts-so-far), whatever it is.
+1. **Ask.** The [checker](ideas.md#the-checker) says whether a test could answer the question at all.
+2. **Plan.** The rule for pass and fail is fixed and published before the code.
+3. **Collect.** Filings and prices are saved once and never change afterwards, so a repeat gives the same result.
+4. **Measure.** The common test compares the stocks with similar ones, after costs, and asks how often luck does as well. This happens once.
+5. **Write down.** The result goes on the plan's page and into the [list of attempts](decisions/0015-stopping-rule.md#attempts-so-far), whatever it is.
 
 ## Rules that hold everywhere
 

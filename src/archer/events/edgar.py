@@ -184,8 +184,7 @@ class Edgar:
                 if kind not in forms or not table["primaryDocument"][i]:
                     continue
                 accession = table["accessionNumber"][i]
-                folder = f"{cik}/{accession.replace('-', '')}"
-                url = f"{ARCHIVES}/data/{folder}/{table['primaryDocument'][i]}"
+                url = document_url(cik, accession, table["primaryDocument"][i])
                 yield table, i, accession, url
 
     def document(self, url: str) -> str:
@@ -275,6 +274,11 @@ def index_rows(
                 "filed": filed,
                 "accession": accession,
             }
+
+
+def document_url(cik: int, accession: str, document: str) -> str:
+    """The address of one document of a filing."""
+    return f"{ARCHIVES}/data/{cik}/{accession.replace('-', '')}/{document}"
 
 
 def readable(parts: list[tuple[str, str]]) -> list[tuple[str, str]]:

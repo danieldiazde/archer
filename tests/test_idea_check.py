@@ -1,0 +1,395 @@
+import json
+import sys
+from datetime import date
+from math import sqrt
+
+import pytest
+from pydantic import ValidationError
+
+from archer.events import bench
+from archer.ideas import __main__ as command
+from archer.ideas.check import (
+    EVENTS_BP,
+    RANKING_BP,
+    SHARED,
+    UNMEASURED_BP,
+    Card,
+    chance,
+    check,
+    describe,
+    fresh_years,
+    in_order,
+    left_bp,
+    visible_bp,
+)
+
+KNOWN = frozenset({"late-filings"})
+TODAY = date(2026, 12, 31)
+RAW = {
+    "name": "Silence",
+    "claim": "Silent companies do worse for a month.",
+    "why": "Nobody reads what is missing.",
+    "against": "Some price vendors sell this.",
+    "new_information": True,
+    "kind": "avoid",
+    "horizon": 21,
+    "group": "middle",
+    "cases_a_year": 1000,
+    "cases_from": "Counted in the briefing.",
+    "test_from": 2016,
+    "test_to": 2025,
+    "searched": "Three searches. One paper measured it.",
+    "effect_bp": 300.0,
+    "effect_sessions": 21,
+    "effect_from": "https://example.org/paper",
+    "seen_from": 1995,
+    "seen_to": 2015,
+    "other_stocks": None,
+    "closest": None,
+    "difference": "No study of ours looked at silence.",
+    "data": "https://example.org/data",
+    "dollars": 0,
+}
+
+
+def card(**changes) -> Card:
+    return Card.model_validate(RAW | changes)
+
+
+def unmeasured(**changes) -> Card:
+    names = ("effect_bp", "effect_sessions", "effect_from", "seen_from", "seen_to")
+    return card(**(dict.fromkeys(names) | changes))
+
+
+def answer(one: Card, today: date = TODAY) -> dict:
+    return check(one, KNOWN, today)
+
+
+def fresh(one: Card, today: date = TODAY) -> float:
+    return fresh_years(one, today)
+
+
+def test_a_good_idea_may_go_and_its_numbers_can_be_checked_by_hand():
+    # Ten unseen years with 1,000 cases each. Half of 3% is left, for free.
+    # 2.8 x 18% x sqrt(1/10,000 + 0.04 x 21 / 2,520) = 1.0492%.
+    assert answer(card()) == {
+        "name": "Silence",
+        "verdict": "go",
+        "reasons": [],
+        "warnings": [],
+        "new_information": True,
+        "unseen_years": 10,
+        "unseen_cases": 10_000,
+        "expected_bp": 150.0,
+        "visible_bp": 104.9,
+        "chance": 0.98,
+    }
+
+
+# What the finished studies really measured: kind, sessions held, cases, years, spread
+# and the width of the 95% range, all from their published results.
+FINISHED = [
+    ("avoid", 63, 530, 11, 3142.8, 521.9),
+    ("avoid", 63, 307, 11, 2180.8, 541.5),
+    ("avoid", 21, 539, 11, 2014.8, 345.7),
+    ("avoid", 5, 540, 11, 1091.9, 191.4),
+    ("ranking", 63, 58_294, 10.9, 2313.6, 265.9),
+    ("ranking", 21, 58_325, 10.9, 988.7, 77.8),
+]
+
+
+@pytest.mark.parametrize(("kind", "held", "cases", "years", "spread", "wide"), FINISHED)
+def test_the_formula_agrees_with_what_finished_studies_measured(
+    kind, held, cases, years, spread, wide
+):
+    one = card(kind=kind, horizon=held, cases_a_year=cases / years, spread_bp=spread)
+    real = bench.VISIBLE * wide / (2 * 1.96)
+    assert 0.75 < visible_bp(one, years) / real < 1.3
+
+
+# The spreads of the main samples of all finished studies, by sessions held.
+SPREADS = {
+    "buy": {
+        5: [595.8, 770.8, 949.0, 1018.6, 1091.9],
+        21: [1032.5, 1106.0, 1770.5, 1847.7, 2014.8],
+        63: [2057.3, 2180.8, 3142.8, 3265.1, 4258.2],
+    },
+    "ranking": {5: [738.1], 21: [988.7, 1246.2], 63: [2313.6]},
+}
+
+
+@pytest.mark.parametrize("held", [5, 21, 63])
+def test_the_usual_spread_is_the_middle_of_our_studies(held):
+    for kind, table in (("buy", EVENTS_BP), ("ranking", RANKING_BP)):
+        found = sorted(SPREADS[kind][held])
+        middle = (found[len(found) // 2] + found[(len(found) - 1) // 2]) / 2
+        assert table[held] == pytest.approx(middle, rel=0.03)
+        plain = card(kind=kind, horizon=held)
+        named = card(kind=kind, horizon=held, spread_bp=table[held], spread_from="x")
+        assert visible_bp(plain, 10) == visible_bp(named, 10)
+    assert visible_bp(card(horizon=held), 10) == visible_bp(
+        card(horizon=held, kind="buy"), 10
+    )
+
+
+def test_the_chance_to_see_an_effect():
+    # 2.8 standard errors show in 80% of tests and 1.96 in half of them.
+    assert chance(100, 100) == pytest.approx(0.80, abs=0.001)
+    assert chance(1.96, 2.8) == pytest.approx(0.5, abs=0.001)
+    assert chance(0, 100) == pytest.approx(0.025)
+    assert answer(card(seen_to=2025, seen_from=2016))["chance"] == 0.0
+
+
+def test_more_cases_of_the_same_weeks_stop_helping():
+    few, many = card(cases_a_year=1e3), card(cases_a_year=1e9)
+    limit = bench.VISIBLE * EVENTS_BP[21] * sqrt(SHARED * 21 / 2520)
+    assert visible_bp(many, 10) == pytest.approx(limit)
+    assert visible_bp(few, 10) > visible_bp(many, 10) > visible_bp(many, 11)
+    alone = bench.smallest_visible(10_000, EVENTS_BP[21], bench.Plan("avoid"))
+    assert visible_bp(few, 10) > alone
+
+
+def test_a_ranking_only_uses_its_best_and_worst_part():
+    one = card(kind="ranking", cases_a_year=100)
+    own = bench.smallest_visible(1000, RANKING_BP[21], bench.Plan("ranking"))
+    shared = bench.VISIBLE * RANKING_BP[21] * sqrt(SHARED * 21 / 2520)
+    assert visible_bp(one, 10) == pytest.approx(sqrt(own**2 + shared**2))
+
+
+@pytest.mark.parametrize(
+    ("kind", "group", "left"),
+    [
+        ("avoid", "small", 200.0),
+        ("buy", "large", 190.0),
+        ("buy", "small", 140.0),
+        ("ranking", "middle", 150.0),
+    ],
+)
+def test_half_of_the_effect_is_left_and_every_trade_is_paid(kind, group, left):
+    assert left_bp(card(kind=kind, group=group, effect_bp=400.0)) == left
+
+
+def test_a_shorter_position_gets_only_its_share_of_a_slow_effect():
+    assert left_bp(card(horizon=5, effect_bp=420.0)) == pytest.approx(50.0)
+    assert left_bp(card(horizon=63, effect_bp=420.0)) == 210.0
+
+
+def test_an_unmeasured_effect_pays_its_costs_too():
+    assert left_bp(unmeasured()) == 150.0
+    assert left_bp(unmeasured(kind="buy", group="small")) == 90.0
+    assert left_bp(unmeasured(kind="ranking", group="large")) == 130.0
+    got = answer(unmeasured(kind="ranking", group="small", horizon=5))
+    assert got["verdict"] == "stop"
+    assert got["reasons"][0].startswith("The largest plausible effect leaves -0.45%")
+
+
+def test_years_that_someone_saw_do_not_count():
+    assert fresh(card(seen_from=2000, seen_to=2015)) == 10
+    assert fresh(card(seen_from=2000, seen_to=2016)) == 9
+    assert fresh(card(seen_from=2018, seen_to=2030)) == 2
+    assert fresh(card(seen_from=2020, seen_to=2020)) == 9
+    assert fresh(card(seen_to=2025, other_stocks="Those outside the study")) == 10
+    assert fresh(unmeasured()) == 10
+    assert fresh(unmeasured(seen_from=2024, seen_to=2025)) == 8
+
+
+def test_the_running_year_counts_as_far_as_it_has_come():
+    january, one = date(2027, 1, 3), card(test_from=2026, test_to=2027)
+    assert fresh(one, january) == pytest.approx(1 + 3 / 366)
+    assert fresh(card(test_from=2026, test_to=2026), january) == 1
+    new = card(test_from=2027, test_to=2027)
+    assert (
+        answer(new, january)["reasons"][1] == "Only a few days unseen. A test needs 2."
+    )
+    assert "    8 unseen cases in a few days." in describe([answer(new, january)])
+    assert fresh(one, date(2026, 7, 1)) == pytest.approx(182 / 366)
+
+
+def test_a_lead_from_all_our_years_has_to_wait_for_new_cases():
+    got = answer(card(seen_from=2016, seen_to=2025, effect_bp=900.0))
+    assert (got["verdict"], got["unseen_years"]) == ("log", 0)
+    assert got["visible_bp"] is None
+    # Eight stretches of two months need 336 sessions, so more than one year.
+    assert got["reasons"] == [
+        "Every year of the test was already seen.",
+        "Enough unseen cases in about 2 years from now.",
+    ]
+
+
+def test_an_idea_is_only_logged_if_the_answer_comes_within_three_years():
+    one = {"cases_a_year": 100, "effect_bp": 560.0}
+    needed = next(y for y in range(1, 31) if visible_bp(card(**one), y) <= 280)
+    assert needed == 5
+    assert answer(card(**one, test_from=2024))["verdict"] == "log"
+    assert answer(card(**one, test_from=2025))["verdict"] == "stop"
+    assert answer(card(**one, test_from=2021))["verdict"] == "go"
+
+
+def test_too_few_cases_and_too_few_years_are_named():
+    few = answer(card(cases_a_year=9.9, effect_bp=5000.0))
+    assert few["verdict"] == "log"
+    assert few["reasons"][0] == "Only 99 unseen cases. A test needs 100."
+    assert answer(card(cases_a_year=10, effect_bp=5000.0))["verdict"] == "go"
+    # Eight stretches of six months are 1,008 sessions: exactly four years.
+    held = {"horizon": 63, "effect_bp": 5000.0}
+    assert answer(card(**held, test_from=2022))["verdict"] == "go"
+    short = answer(card(**held, test_from=2023))
+    assert short["reasons"][0] == "Only 3 years unseen. A test needs 4."
+    assert short["reasons"][1] == "Enough unseen cases in about 1 year from now."
+
+
+def test_a_short_history_comes_with_a_warning():
+    # Fifteen stretches of six months are seven and a half years.
+    held = {"horizon": 63, "effect_bp": 5000.0}
+    assert answer(card(**held, test_from=2018))["warnings"] == []
+    (warning,) = answer(card(**held, test_from=2019))["warnings"]
+    assert warning.startswith("Only 14 separate periods.")
+
+
+def test_an_effect_that_no_test_can_see_stops():
+    got = answer(card(cases_a_year=10, effect_bp=60.0))
+    assert got["verdict"] == "stop"
+    assert got["reasons"][-1].startswith("Even 30 more years")
+
+
+def test_an_effect_that_costs_eat_stops():
+    got = answer(card(kind="buy", cases_a_year=1e6, effect_bp=99.0))
+    assert got["verdict"] == "stop"
+    assert got["reasons"][0].startswith("Half of the effect leaves 0.24%")
+    assert "not worth" not in str(answer(card(kind="buy", effect_bp=100.0))["reasons"])
+
+
+@pytest.mark.parametrize("held", [5, 21, 63])
+def test_an_idea_nobody_measured_needs_a_test_that_sees_a_plausible_size(held):
+    # The spread at which ten years show exactly the largest plausible effect.
+    one = {"horizon": held, "spread_from": "Counted"}
+    edge = EVENTS_BP[held] * UNMEASURED_BP[held] / visible_bp(card(horizon=held), 10)
+    good = answer(unmeasured(**one, spread_bp=edge * 0.999))
+    assert (good["verdict"], good["expected_bp"]) == ("go", None)
+    assert good["warnings"][0].startswith("Nobody has measured this")
+    bad = answer(unmeasured(**one, spread_bp=edge * 1.001))
+    assert bad["verdict"] == "log"
+    assert "Nobody has measured it" in bad["reasons"][0]
+
+
+@pytest.mark.parametrize(
+    ("changes", "reason"),
+    [
+        ({"test_from": 2026, "test_to": 2025}, "ends before it starts"),
+        ({"test_to": 2027}, "have not happened yet"),
+        ({"effect_from": None}, "its size, its sessions and its source"),
+        ({"effect_sessions": None}, "its size, its sessions and its source"),
+        ({"effect_bp": None}, "its size, its sessions and its source"),
+        ({"seen_from": None}, "years behind the measured effect"),
+        ({"seen_to": None}, "Only one end"),
+        ({"seen_from": 2016}, "seen years end before"),
+        ({"spread_bp": 1700.0}, "needs its source"),
+        ({"spread_from": "x"}, "needs its source"),
+        ({"spread_bp": 1079.0, "spread_from": "x"}, "smaller than in any"),
+        ({"closest": "late-filing"}, "no study called late-filing"),
+        ({"dollars": 0.01}, "The owner decides on money"),
+    ],
+)
+def test_an_open_question_stops(changes, reason):
+    got = answer(card(**changes))
+    assert got["verdict"] == "stop"
+    assert any(reason in line for line in got["reasons"])
+
+
+def test_a_test_and_its_evidence_may_be_one_year_long():
+    one = card(seen_from=2015, seen_to=2015, test_from=2025, test_to=2025)
+    assert not any("before" in reason for reason in answer(one)["reasons"])
+
+
+def test_a_known_study_and_a_sourced_spread_may_go():
+    assert answer(card(closest="late-filings"))["verdict"] == "go"
+    assert answer(card(spread_bp=1080.0, spread_from="x"))["verdict"] == "go"
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"why": " "},
+        {"searched": ""},
+        {"difference": None},
+        {"horizon": 10},
+        {"kind": "short"},
+        {"cases_a_year": 0},
+        {"effect_bp": -5.0},
+        {"other_stocks": True},
+        {"test_from": 2001},
+        {"dollars": float("nan")},
+        {"hunch": "extra"},
+    ],
+)
+def test_a_card_with_a_wrong_field_is_refused(changes):
+    with pytest.raises(ValidationError):
+        card(**changes)
+
+
+def test_the_order_is_answer_then_new_then_measured_then_the_clearest():
+    line = {"new_information": True, "chance": 0.5, "expected_bp": 90.0}
+    rows = [
+        line | {"name": "ba", "verdict": "go", "expected_bp": None, "chance": 0.99},
+        line | {"name": "e", "verdict": "stop", "chance": 0.9},
+        line | {"name": "d", "verdict": "log"},
+        line | {"name": "c", "verdict": "go", "new_information": False},
+        line | {"name": "b", "verdict": "go"},
+        line | {"name": "a", "verdict": "go", "chance": 0.8},
+    ]
+    assert [row["name"] for row in in_order(rows)] == ["a", "b", "ba", "c", "d", "e"]
+
+
+def test_the_text_holds_the_numbers_and_the_chance_of_luck():
+    text = describe([answer(card()), answer(unmeasured(name="Hunch"))])
+    assert text.splitlines()[:3] == [
+        "GO  Silence",
+        "    10,000 unseen cases in 10 years. Expected after costs: 1.50%. "
+        "Visible from 1.05%.",
+        "    If the effect is real, the test shows it in 98% of cases.",
+    ]
+    assert "Expected after costs: unmeasured." in text
+    assert (
+        "    Careful: Nobody has measured this, so 1.50% after costs was assumed."
+        in text
+    )
+    luck = bench.lucky_chance(bench.ATTEMPTS + 1)
+    assert text.endswith(f"has passed at least one is {luck:.0%}.")
+
+
+def run(monkeypatch, path):
+    monkeypatch.setattr(sys, "argv", ["ideas", str(path)])
+    command.main()
+
+
+def test_the_command_reads_a_file_and_knows_our_studies(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "cards.json"
+    known = RAW | {"closest": "late-filings"}
+    other = RAW | {"name": "Copy", "closest": "template"}
+    path.write_text(json.dumps({"cards": [other, known]}))
+    run(monkeypatch, path)
+    text = capsys.readouterr().out
+    assert text.startswith("GO  Silence\n")
+    assert "STOP  Copy" in text and "no study called template" in text
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        ({"ideas": []}, "must look like"),
+        ({"cards": []}, "must look like"),
+        ({"cards": [RAW | {"horizon": 10}]}, "Card 1, horizon"),
+        ({"cards": [RAW, RAW]}, "appear twice: Silence"),
+    ],
+)
+def test_the_command_says_what_is_wrong(content, message, tmp_path, monkeypatch):
+    path = tmp_path / "cards.json"
+    path.write_text(json.dumps(content))
+    with pytest.raises(SystemExit, match=message):
+        run(monkeypatch, path)
+
+
+def test_the_command_needs_the_studies(tmp_path, monkeypatch):
+    monkeypatch.setattr(command, "STUDIES", tmp_path)
+    with pytest.raises(SystemExit, match="copy of the repository"):
+        run(monkeypatch, tmp_path / "none.json")
