@@ -68,18 +68,22 @@ Real edges are usually smaller than that, so "inconclusive" is the most likely r
 
 ## Money
 
-Requests are sent in batches at half price. A release costs about a tenth of a cent, so both seasons together cost roughly $5. The owner's limit for all reading stays at $5 a month. Each month is divided in advance between this study and the nightly reader:
+Requests are sent in batches at half price. A release costs about 0.12 cents, so a season costs about $3. The owner's limit for all reading stays at $5 a month. Each month is divided in advance between this study and the nightly reader:
 
 | Month | This study | Nightly reader |
 | --- | --- | --- |
 | December 2026 | $4.50 | $0.50 |
-| January 2027 | $2.50 | $2.50 |
-| February 2027 | $2.00 | $3.00 |
+| January 2027 | $3.50 | $1.50 |
+| February 2027 | $0.50 | $4.50 |
 | Later | $0 | $5.00 |
 
 If a month's share is used up, the study waits for the next month. Releases are read in an order that does not depend on their date, and nothing is measured before all are read.
 
-**Added on December 26, 2026, before season 2 started.** A season's first batch now holds only 25 releases. If fewer than 90% of the replies so far can be read, nothing more is sent until the reader is repaired. So a change in how the model writes its replies is noticed early, before the whole season is paid for. With the repaired reader, 99.8% of the first replies in season 1 could be read. The questions, the scoring and the choice of releases do not change.
+**Changed on December 26, 2026, before season 2 started.** The questions, the scoring and the choice of releases stay as they are.
+
+- **A small first batch.** A season begins with 25 releases. If fewer than 90% of the requests that are over have a readable reply, nothing more is sent until the cause is repaired. So a reader that is broken from the start costs cents. With the repaired reader, 99.8% of the first replies in season 1 could be read.
+- **A later start.** Season 2 starts on January 12, 2027, and no longer on January 1. A release counts only when its 21 sessions are over, so on January 1 there would be releases from eight weeks. That is the fewest that the [common test](../bench.md) accepts for a verdict, and one empty week would waste the money. From January 12 on there are ten.
+- **More of the money in January.** The study got $2.50 for January and $2.00 for February before, so it would have waited until February for the last releases. The nightly reader gets the difference back in February, when most companies report.
 
 ## Known limits
 

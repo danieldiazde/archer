@@ -32,7 +32,7 @@ The evidence points both ways. Nothing here is a reason to expect a pass.
 | Return | What the stock earned beyond [similar stocks](../bench.md#comparing-with-similar-stocks) over the same sessions |
 | Test | The [common test](../bench.md), kind `ranking`: the best fifth against the worst fifth within each trading group, over the whole season, minus the cost of both sides. Weeks are resampled one by one, as in the main study |
 | Opening jump | From the last close before that open to the open itself, minus the same for the index |
-| Early releases | Those that reached the SEC at least eight hours before that open. In the first season these were about 62%. The others come out in the morning, and a nightly run cannot read them in time |
+| Early releases | Those that the SEC published on the evening before that open, or earlier. They reached it by 17:30 in New York, because it shows [what arrives later](https://www.sec.gov/submit-filings/filer-support-resources/how-do-i-guides/determine-status-my-filing) only on the next working day. In the first season these were 57% of the releases. Most others come out in the morning, and a nightly run cannot read them in time |
 | Prices | The frozen prices of the second season |
 
 **It passes** if all of these hold:
@@ -52,7 +52,7 @@ The first season gave the idea, so it does not count as a pass.
 | Result | What follows |
 | --- | --- |
 | Pass | The first result of the AI arm that was announced before it was measured. A run in the evening then reads the releases of that day before the next open and locks its answers on paper. That record has to agree before a paper portfolio uses it |
-| Inconclusive | Nothing is built on it. A third season with the same rule can follow in April 2027, as its own attempt, if the owner agrees to its cost of about $4 |
+| Inconclusive | Nothing is built on it. A third season with the same rule can follow in April 2027, as its own attempt, if the owner agrees to its cost of about $3 |
 | Fail | The advantage of the first season was luck. The idea is dropped |
 
 A pass never authorizes real money.

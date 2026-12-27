@@ -36,7 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `check-prices` lists sudden changes in a study's frozen prices.
 - A [test of the AI reader on releases it has never seen](docs/studies/unseen-releases.md#result), registered in two seasons. The model was trained up to June 30, 2026, so releases from July on are new to it. The first season gave no clear answer.
 - A registered [test of the same answers, bought at the first open](docs/studies/unseen-first-open.md) after a release. The idea came from a side result of the first season, and the second season decides. It costs nothing extra.
-- A season's first batch of releases holds 25. Nothing more is sent while fewer than 90% of the replies can be read, so a problem costs cents instead of dollars.
+- A season's first batch of releases holds 25. Nothing more is sent while fewer than 90% of the finished requests have a readable reply, so a reader that is broken from the start costs cents instead of dollars.
+- The second season of the AI test starts on January 12, 2027, when it holds releases from ten weeks instead of eight. It gets more of the money in January and less in February, inside the same $5 a month.
 - Old releases are read in batches at half the price. An interrupted run does not pay twice.
 - The AI reader accepts a bare null as "the release does not say", which nearly half of its first real replies used. Replies that were refused for this are read again, without asking or paying for them again.
 - One [common test](docs/bench.md) for every new idea about stocks. It compares with similar stocks, counts costs, checks the result against chance in two ways, and shows how many ideas were tried.

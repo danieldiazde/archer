@@ -4,7 +4,8 @@ import json
 import re
 import shutil
 import sys
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from functools import partial
 
 import numpy as np
 import pandas as pd
@@ -422,8 +423,8 @@ def test_decision_needs_two_seasons_of_one_reader():
     [
         ("2026-11", 0.0, 5.0),
         ("2026-12", 4.5, 0.5),
-        ("2027-01", 2.5, 2.5),
-        ("2027-02", 2.0, 3.0),
+        ("2027-01", 3.5, 1.5),
+        ("2027-02", 0.5, 4.5),
         ("2027-03", 0.0, 5.0),
         ("2030-12", 0.0, 5.0),
     ],
@@ -571,19 +572,30 @@ def test_commands_call_their_step(
     assert capsys.readouterr().out == "{}\n"
 
 
-def test_collection_waits_for_the_end_of_the_season(tmp_path, monkeypatch):
+def test_collection_waits_for_the_start_of_the_season(tmp_path, monkeypatch):
     serve(monkeypatch, small_site())
     edgar = Edgar("A b@c.d")
-    # Midnight UTC on October 1 is still September 30 in New York.
-    with pytest.raises(ValueError, match="not over"):
-        unseen.collect(
-            edgar, tmp_path, season=1, clock=lambda: datetime(2026, 10, 1, tzinfo=UTC)
-        )
+    # Midnight UTC is still the evening before in New York.
+    for season, day in unseen.STARTS.items():
+        assert day > unseen.SEASONS[season][1]
+        early = partial(datetime, day.year, day.month, day.day, tzinfo=UTC)
+        with pytest.raises(ValueError, match=f"Season {season} starts on {day}"):
+            unseen.collect(edgar, tmp_path, season=season, clock=early)
     later = lambda: datetime(2026, 10, 1, 12, tzinfo=UTC)  # noqa: E731
     report = unseen.collect(edgar, tmp_path, season=1, only=["C004"], clock=later)
     assert report["companies"] == 1 and report["only"] == ["C004"]
     with pytest.raises(ValueError, match="Not on the SEC's list"):
         unseen.collect(edgar, tmp_path, season=1, only=["NOPE"], clock=later)
+
+
+def test_the_second_season_holds_more_weeks_than_the_common_test_needs():
+    start = datetime.combine(unseen.STARTS[2], time(), NEW_YORK)
+    known = completed_sessions(unseen.PRICES_FROM, start)[: -earnings.SETTLED]
+    # A release of the main study is bought two opens after its decision day, and both
+    # studies judge the same releases.
+    decided = known[: -(unseen.HOLD + 1)]
+    weeks = {d.isocalendar()[:2] for d in decided if d >= date(2026, 9, 30)}
+    assert len(weeks) == 10 == bench.STRETCHES_LEAST + 2
 
 
 def test_prices_wait_for_the_last_holding_period(tmp_path, monkeypatch):
@@ -732,19 +744,24 @@ def test_the_opening_jump_by_hand():
     frames["BBB"].loc[: INDEX[at], "Adj Close"] *= 0.9
     table = pd.DataFrame(
         {
-            "ticker": ["AAA", "BBB", "AAA"],
-            "first": [at, at, at],
+            "ticker": ["AAA", "BBB", "AAA", "AAA"],
+            "first": at,
             "known": [
-                market_hours(DAYS[at + 1])[0] - unseen.EARLY,
-                market_hours(DAYS[at + 1])[0] - unseen.EARLY + timedelta(seconds=1),
-                market_hours(DAYS[at])[1],
+                datetime.combine(day, clock, NEW_YORK).astimezone(UTC)
+                for day, clock in (
+                    (DAYS[at], time(16, 5)),
+                    # The SEC shows what arrives until 17:30 on the same evening.
+                    (DAYS[at], time(17, 30)),
+                    (DAYS[at], time(17, 30, 1)),
+                    (DAYS[at + 1], time(6)),
+                )
             ],
         }
     )
     jump, early = unseen._openings(table, frames, INDEX)
-    by_hand = [np.log(1.10 / 1.01), np.log(0.95 / 0.9 / 1.01), np.log(1.10 / 1.01)]
-    np.testing.assert_allclose(jump, by_hand, atol=1e-6)
-    assert early.tolist() == [True, False, True]
+    up, down = np.log(1.10 / 1.01), np.log(0.95 / 0.9 / 1.01)
+    np.testing.assert_allclose(jump, [up, down, up, up], atol=1e-6)
+    assert early.tolist() == [True, True, False, False]
 
 
 def test_the_season_that_gave_the_idea_does_not_test_it(world, as_is):

@@ -8,7 +8,7 @@ import hashlib
 import json
 from collections import Counter
 from collections.abc import Callable, Collection, Iterator
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -31,7 +31,7 @@ from ..reader.earnings import (
 from ..reader.errand import Errand
 from ..reader.models import HAIKU
 from ..reader.release import Release, clean
-from ..sessions import advance, market_hours
+from ..sessions import advance
 from . import bench, crowd, earnings
 from .edgar import NEW_YORK, Edgar, available, decision_session, on_exchange
 from .files import append_row, read_rows
@@ -42,6 +42,9 @@ SEASONS = {
     1: (date(2026, 7, 2), date(2026, 9, 30)),
     2: (date(2026, 10, 1), date(2026, 12, 31)),
 }
+# The first day on which a season may be collected. On January 1 the second one would
+# hold releases from only eight weeks, the fewest that the common test accepts.
+STARTS = {1: date(2026, 10, 1), 2: date(2027, 1, 12)}
 ITEM = "2.02"
 # Enough to see the filing that makes an early release of the season a repeat.
 BEFORE = timedelta(days=45)
@@ -56,8 +59,8 @@ DRAWS = 5000
 ANSWERED = 0.8
 # A leftover smaller than this is rounding, and must not rank anything.
 DIGITS = 9
-# A run in the evening can read a release that is out this long before the open.
-EARLY = timedelta(hours=8)
+# The SEC publishes what arrives later than this in New York only on the next morning.
+SAME_DAY_UNTIL = time(17, 30)
 
 
 def _season(season: int, spec: ModelSpec = HAIKU) -> tuple[date, date]:
@@ -102,8 +105,8 @@ def collect(
     """Save the earnings filings of every listed company. Safe to stop and repeat."""
     first, last = _season(season)
     # A company is asked once, so asking early would lose its later releases.
-    if clock().astimezone(NEW_YORK).date() <= last:
-        raise ValueError(f"Season {season} is not over before {last}.")
+    if clock().astimezone(NEW_YORK).date() < STARTS[season]:
+        raise ValueError(f"Season {season} starts on {STARTS[season]}.")
     root.mkdir(parents=True, exist_ok=True)
     held = root / "season.txt"
     if held.exists() and held.read_text() != str(season):
@@ -379,7 +382,8 @@ def _openings(
     table: pd.DataFrame, frames: dict[str, pd.DataFrame], index: pd.DatetimeIndex
 ) -> tuple[np.ndarray, np.ndarray]:
     """What stands at the first open after each release: how far the stock opened from
-    its last close, less the index, and whether the release was out early enough."""
+    its last close, less the index, and whether the release was out by the evening
+    before."""
 
     def jumps(name: str) -> np.ndarray:
         frame = frames[name].reindex(index)
@@ -394,8 +398,12 @@ def _openings(
         each[name][at] - market[at]
         for name, at in zip(table["ticker"], first, strict=True)
     ]
-    opens = [market_hours(index[at + 1].date())[0] for at in first]
-    early = [o - k >= EARLY for o, k in zip(opens, table["known"], strict=True)]
+    known = [moment.astimezone(NEW_YORK) for moment in table["known"]]
+    # A run in the evening before the open can read these.
+    early = [
+        moment.date() < index[at + 1].date() and moment.time() <= SAME_DAY_UNTIL
+        for moment, at in zip(known, first, strict=True)
+    ]
     return np.array(jump, dtype=float), np.array(early, dtype=bool)
 
 
@@ -602,7 +610,7 @@ FIRST_OPEN = {
     "uses it.",
     "inconclusive": "Nothing is built on it. A third season with the same rule can "
     "follow in April 2027, as its own attempt, if the owner agrees to its cost of "
-    "about $4.",
+    "about $3.",
     "fail": "The advantage of the first season was luck. The idea is dropped.",
 }
 DROPPED = (

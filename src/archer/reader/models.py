@@ -26,7 +26,7 @@ MONTHLY_USD = 5.0
 
 # The share of MONTHLY_USD for the study of unseen releases, fixed in
 # docs/studies/unseen-releases.md. Months that are not listed give it nothing.
-STUDY_USD = {"2026-12": 4.5, "2027-01": 2.5, "2027-02": 2.0}
+STUDY_USD = {"2026-12": 4.5, "2027-01": 3.5, "2027-02": 0.5}
 
 
 def study_limit(month: str) -> float:

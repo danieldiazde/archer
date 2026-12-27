@@ -810,8 +810,8 @@ BUGS = (
     Bug(
         "morning-release-read-in-time",
         "events/unseen.py",
-        "o - k >= EARLY",
-        "o > k",
+        "moment.date() < index[at + 1].date() and moment.time() <= SAME_DAY_UNTIL",
+        "moment.time() <= SAME_DAY_UNTIL",
         tests="test_unseen.py",
     ),
     Bug(
@@ -1029,15 +1029,22 @@ BUGS = (
     Bug(
         "unreadable-replies-never-stop",
         "reader/errand.py",
-        "if replies >= FIRST and readable / replies < READABLE:",
+        "if len(over) >= FIRST and readable / len(over) < READABLE:",
         "if False:",
+        tests="test_batch.py",
+    ),
+    Bug(
+        "requests-without-a-reply-go-unnoticed",
+        "reader/errand.py",
+        "over = {key: False for key in texts if key in worn or key in self.closed}",
+        "over = {}",
         tests="test_batch.py",
     ),
     Bug(
         "held-batch-not-among-the-first",
         "reader/errand.py",
-        "len(replied.keys() | (held & texts.keys()))",
-        "len(replied)",
+        "len(over.keys() | (held & texts.keys()))",
+        "len(over)",
         tests="test_batch.py",
     ),
     Bug(
