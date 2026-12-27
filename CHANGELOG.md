@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A [registered study](docs/studies/crowd-jumps.md) of jumps on heavy trading without company news. It passed: they did worse than similar stocks over the next month.
 - A [repeat on other companies](docs/studies/crowd-jumps-repeat.md), inconclusive with a data fault, and a [nightly crowd warning](docs/forecast-log.md#crowd-warnings) scored a month later.
 - A registered study of [late filing notices](docs/studies/late-filings.md#result). After a first notice, stocks did 4.7% worse than others over three months. It passed, but against an unfair comparison: the other companies were chosen from those that are large today.
-- A registered [fair repeat](docs/studies/late-filings-fair.md) of that study. Both sides come from the same list, each late company is compared with similar stocks, and the years 2004 to 2014 are added. No result yet.
+- A registered [fair repeat](docs/studies/late-filings-fair.md) of that study. Both sides come from the same list, each late company is compared with similar stocks, and the years 2004 to 2014 are added. It is [inconclusive](docs/studies/late-filings-fair.md#result): the loss is there since 2015, 3.55% in three months, and did not repeat in the older years.
 - New late reports are [logged every night](docs/forecast-log.md#late-reports) on paper and compared with similar stocks three months later. A stock that disappears keeps its last known result.
 - A monthly list of the [stocks that surprised most](docs/company-table.md#the-months-surprises) against similar ones, with what each company had filed before. It gives ideas and tests nothing.
 - [How Archer builds](docs/building.md): eight steps from an idea to a result, a [template](docs/studies/template.md) for plans, and a test that checks every plan.
@@ -34,7 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A [stock score](docs/stock-score.md) with one fixed formula, locked every four weeks and compared with an index fund and with all other companies. Stocks that leave the market keep their last known result. Not started on real data.
 - A working rule: say whether a change brings [new information](docs/roadmap.md#new-information-first) or handles known information better, and prefer the first.
 - `check-prices` lists sudden changes in a study's frozen prices.
-- A [test of the AI reader on releases it has never seen](docs/studies/unseen-releases.md), registered in two seasons. The model was trained up to June 30, 2026, so releases from July on are new to it. No result yet.
+- A [test of the AI reader on releases it has never seen](docs/studies/unseen-releases.md#result), registered in two seasons. The model was trained up to June 30, 2026, so releases from July on are new to it. The first season gave no clear answer.
+- A registered [test of the same answers, bought at the first open](docs/studies/unseen-first-open.md) after a release. The idea came from a side result of the first season, and the second season decides. It costs nothing extra.
+- A season's first batch of releases holds 25. Nothing more is sent while fewer than 90% of the finished requests have a readable reply, so a reader that is broken from the start costs cents instead of dollars.
+- The second season of the AI test starts on January 12, 2027, when it holds releases from ten weeks instead of eight. It gets more of the money in January and less in February, inside the same $5 a month.
 - Old releases are read in batches at half the price. An interrupted run does not pay twice.
 - The AI reader accepts a bare null as "the release does not say", which nearly half of its first real replies used. Replies that were refused for this are read again, without asking or paying for them again.
 - One [common test](docs/bench.md) for every new idea about stocks. It compares with similar stocks, counts costs, checks the result against chance in two ways, and shows how many ideas were tried.

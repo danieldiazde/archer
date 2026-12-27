@@ -2,7 +2,7 @@
 
 **Reviewed December 26, 2026 (Mexico City).** Implementation baseline [#32](https://github.com/danieldiazde/archer/pull/32) plus the pieces listed under [where to resume](#where-to-resume-research). This is a dated engineering snapshot. Check the private ledger for the latest operating status.
 
-**Where Archer stands.** The machinery runs by itself, and no idea is proven. One passed its test on December 25, 2026: after a company announces a late report, its stock did worse for three months. The same evening the comparison [turned out to be unfair](studies/late-filings.md#result). A [fair repeat](studies/late-filings-fair.md) with similar stocks and eleven more years decides, and new cases are [logged every night](forecast-log.md#late-reports). Two other ideas failed, one did not repeat, and [small buyback offers](studies/small-offers.md#result) are too few to matter.
+**Where Archer stands.** The machinery runs by itself, and no idea is proven. After a company announces a late report, its stock did 3.55% worse than similar ones over three months. That holds since 2015 and [did not repeat](studies/late-filings-fair.md#result) for 2004 to 2014, so nothing is built on it, and new cases are [logged every night](forecast-log.md#late-reports). The [first season of the AI reader](studies/unseen-releases.md#result) gave no clear answer. Two other ideas failed, one did not repeat, and [small buyback offers](studies/small-offers.md#result) are too few to matter.
 
 ## Resume from a clean machine
 
@@ -61,7 +61,7 @@ None of the first kind is proven. The second kind is close to complete, so new w
 
 **Stopping rule.** If no registered signal survives its costs in a historical test by December 31, 2027, drop the profit goal and keep Archer as a research project ([decision 0015](decisions/0015-stopping-rule.md)).
 
-**Next, in this order.** Read three results as they come in: the first season of [unseen releases](studies/unseen-releases.md), the [fair repeat for late reports](studies/late-filings-fair.md) and the count of [rewritten reports](studies/report-changes.md). Run the second season in January 2027. If the count passes, let the reader look at the changed passages only, before most annual reports come out in February and March.
+**Next, in this order.** Read the count of [rewritten reports](studies/report-changes.md) when it comes in. Read the second season of [unseen releases](studies/unseen-releases.md) in January 2027. It also decides [whether to buy at the first open](studies/unseen-first-open.md) after a release. If the count passes, let the reader look at the changed passages only, before most annual reports come out in February and March.
 
 **Ideas looked at on December 25, 2026, without a plan yet.**
 
@@ -73,7 +73,7 @@ None of the first kind is proven. The second kind is close to complete, so new w
 | Which company sells to which | The simple version [lost more than half its strength](https://arxiv.org/abs/2301.11394) after 2004 and was no longer reliable |
 | Trades of members of Congress | [Copying them](https://ieee-dataport.org/documents/does-congress-beat-market-returns-after-46000-congressional-stock-trades-2016-2026) from the public reports trailed the index from 2016 to 2026. The House voted in December 2026 to forbid new purchases |
 
-**After earnings.** The [crowd study](studies/crowd-jumps.md) passed: jumps without company news faded. The [same test on other companies](studies/crowd-jumps-repeat.md) did not confirm it, and a broken price spoiled its averages. [Without broken prices](studies/crowd-jumps-revision.md) it is still not confirmed, so nothing is built on it. A [nightly warning](forecast-log.md#crowd-warnings) keeps logging. [Late filing notices](studies/late-filings.md#result) would be a second reason to avoid a stock. They passed against an unfair comparison and are tested again.
+**After earnings.** The [crowd study](studies/crowd-jumps.md) passed: jumps without company news faded. The [same test on other companies](studies/crowd-jumps-repeat.md) did not confirm it, and a broken price spoiled its averages. [Without broken prices](studies/crowd-jumps-revision.md) it is still not confirmed, so nothing is built on it. A [nightly warning](forecast-log.md#crowd-warnings) keeps logging. [Late filing notices](studies/late-filings.md#result) would be a second reason to avoid a stock. They did worse since 2015, also in a fair comparison, but not before.
 
 Freeze the changing-universe screener, the synthetic research benchmark and the HTML inspector meanwhile. The five core paper books are a rehearsal.
 
@@ -98,7 +98,7 @@ Freeze the changing-universe screener, the synthetic research benchmark and the 
 | [Research](experiments.md) | Registered paired historical comparisons and a [synthetic search benchmark](research-benchmark.md). | Prospective component evaluation, independent confirmation and version-transfer studies. |
 | [Verification](verification.md) | Generated accounting cases, an independent settlement calculation and planted bugs, weekly and on money-code changes. | Live data, scheduling and alerts. No independent reviewer runs automatically. |
 | [Inspection](operations.md) | Local HTML for recorded basket studies and feed status. | Live decision tracing, alerts and owner approval are future work. |
-| Intelligence | Typed policies and deterministic controls can support future experiments. The [release reader](decisions/0016-release-reader.md) answers fixed questions, one release at a time or in batches. | Its first [real test](studies/unseen-releases.md) has not run. No LLM trader, wider news pipeline, trading memory, learned allocator or automatic promotion. |
+| Intelligence | Typed policies and deterministic controls can support future experiments. The [release reader](decisions/0016-release-reader.md) answers fixed questions, one release at a time or in batches. | The first season of its [real test](studies/unseen-releases.md#result) gave no clear answer. No LLM trader, wider news pipeline, trading memory, learned allocator or automatic promotion. |
 
 ## Earlier work worth remembering
 

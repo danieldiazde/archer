@@ -4,7 +4,8 @@ import json
 import re
 import shutil
 import sys
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from functools import partial
 
 import numpy as np
 import pandas as pd
@@ -23,7 +24,7 @@ from archer.reader.calls import Calls, Reply
 from archer.reader.earnings import QUESTIONS, SYSTEM, parse, series
 from archer.reader.errand import Errand
 from archer.reader.models import HAIKU, HAIKU_BATCH
-from archer.sessions import market_hours
+from archer.sessions import advance, market_hours
 
 NOW = datetime(2027, 1, 20, 22, tzinfo=UTC)
 CLOCK = lambda: NOW  # noqa: E731
@@ -286,404 +287,6 @@ def world(saved_world, tmp_path):
     return root
 
 
-# The whole chain.
-
-
-def test_a_planted_link_passes_and_is_reported_in_full(world):
-    report = judge(world, ask(world, linked))
-    assert report["verdict"] == "pass"
-    assert report["releases"] == {
-        "companies": COUNT,
-        "filings": COUNT,
-        "tickers_without_prices": 0,
-        "judged": COUNT,
-        "asked": COUNT,
-        "answered": COUNT,
-        "scored": COUNT,
-    }
-    assert report["main"]["events"] == COUNT
-    assert report["main"]["main_bp"] > 500 and report["plain"]["main_bp"] > 500
-    assert report["main"]["low_bp"] > 0 and report["main"]["luck"] <= 0.025
-    assert report["prices_through"] == str(DAYS[-6])
-    assert (report["from"], report["to"]) == ("2026-07-02", "2026-09-30")
-    assert report["spent_usd"] == round(COUNT * (9000 * 0.05 + 1500 * 0.25) / 1e6, 4)
-    assert report["tries"] == bench.ATTEMPTS
-    assert report["lucky_chance"] == round(1 - 0.975**bench.ATTEMPTS, 4)
-    assert report["reader"]["series"] == series(HAIKU)
-    assert report["unsupported_quotes"] == 0 and report["cut_for_length"] == 0
-    second = report["secondary"]
-    assert second["favorites_bp"] == report["main"]["favorites_bp"]
-    assert second["five_sessions"]["main_bp"] < report["main"]["main_bp"] / 2
-    assert second["direct_answer"]["main_bp"] > 500
-    assert second["first_open"]["events"] == COUNT
-    assert list(report["questions"]) == list(QUESTIONS)
-    assert report["questions"]["results"]["answers"] == COUNT
-    assert report["questions"]["results"]["order"] > 0.3
-    # No release is copied into the result.
-    assert "Other words" not in json.dumps(report) and QUOTE not in json.dumps(report)
-
-
-def test_shuffled_answers_do_not_pass(world):
-    report = judge(world, ask(world, shuffled))
-    assert report["verdict"] != "pass"
-
-
-def test_measuring_twice_gives_the_same_numbers(world, as_is):
-    found = ask(world, linked)
-    first = judge(world, found)
-    assert judge(world, found) == first
-    (world / "result.json").unlink()
-    assert judge(world, found) == first
-    path = world / "prices" / "C000.csv"
-    path.write_text(path.read_text().replace("100", "101", 1) + " ")
-    with pytest.raises(ValueError, match="inputs changed"):
-        judge(world, found)
-
-
-def test_other_answers_cannot_replace_a_saved_result(world, as_is):
-    judge(world, ask(world, linked))
-    shutil.rmtree(paid(world))
-    with pytest.raises(ValueError, match="inputs changed"):
-        judge(world, ask(world, shuffled))
-
-
-class Expiring(Provider):
-    """Takes every batch and gives the first company's request back unprocessed."""
-
-    def collect(self, batch):
-        answers = super().collect(batch)
-        for custom, _, user in self.batches[int(batch)]:
-            if "C000." in user:
-                answers[custom] = "expired"
-        return answers
-
-
-def test_a_worn_out_request_is_not_a_final_answer(world, as_is):
-    found = errand(world, Expiring(linked))
-    for _ in range(8):
-        report = found.step(unseen.wanted(world, 1, HAIKU_BATCH))
-    assert report.state == "problem" and "C000-0" in found.refused()
-    with pytest.raises(ValueError, match="1 releases have no answer"):
-        judge(world, found)
-
-
-class Garbled(Provider):
-    """Its first reply for one company cannot be read."""
-
-    failed = False
-
-    def collect(self, batch):
-        answers = super().collect(batch)
-        for custom, _, user in self.batches[int(batch)]:
-            if "C000." in user and not self.failed:
-                self.failed = True
-                answers[custom] = answers[custom].model_copy(update={"text": "no"})
-        return answers
-
-
-def test_money_spent_counts_failed_attempts_and_only_this_season(world, as_is):
-    found = errand(world, Garbled(linked))
-    # A request of the other season in the shared folder.
-    other = ("C001-9", SYSTEM, f"C001. Another season. {QUOTE}")
-    found.step([*unseen.wanted(world, 1, HAIKU_BATCH), other])
-    settle(world, found)
-    assert "C001-9" in found.answers()
-    report = judge(world, found)
-    assert report["releases"]["scored"] == COUNT
-    assert report["spent_usd"] == round((COUNT + 1) * 0.000825, 4)
-    got, _ = unseen.readings(world, 1, found, HAIKU_BATCH)
-    assert got["C000-0"].cost_usd == pytest.approx(2 * 0.000825)
-
-
-class Brief(Provider):
-    """Writes a bare null where a release does not say, as the real model does."""
-
-    def answer(self, user):
-        found = json.loads(super().answer(user))
-        return json.dumps(found | {"competition": None, "debt": None})
-
-
-def test_replies_with_a_bare_null_are_judged_without_new_calls(world, as_is):
-    def strict(raw):
-        if None in json.loads(raw).values():
-            raise ValueError("Input should be an object")
-
-    provider = Brief(linked)
-    found = errand(world, provider)
-    found.check = strict
-    settle(world, found)
-    assert len(found.refused()) == COUNT and len(provider.batches) == 2
-    with pytest.raises(ValueError, match=f"Only 0 of {COUNT} releases"):
-        judge(world, found)
-
-    found = settle(world, errand(world, provider))
-    report = judge(world, found)
-    assert len(provider.batches) == 2 and report["dropped_by_reader"] == {}
-    assert report["releases"]["scored"] == COUNT
-    assert report["questions"]["debt"]["answers"] == 0
-    # Both attempts were paid.
-    assert report["spent_usd"] == round(2 * COUNT * 0.000825, 4)
-
-
-def test_nothing_after_the_holding_period_changes_the_result(world):
-    found = ask(world, linked)
-    first = judge(world, found)
-    # The day the last holding period ends. Later prices can change nothing.
-    end = unseen.lines(world, 1)[0]["at"].max() + 21
-    for path in (world / "prices").glob("*.csv"):
-        frame = pd.read_csv(path, index_col=0, parse_dates=True)
-        later = frame.index > INDEX[end]
-        assert later.any()
-        frame.loc[later, earnings.PRICES] *= 1.8
-        frame.loc[later, "Volume"] = 3.0
-        frame.to_csv(path)
-    (world / "result.json").unlink()
-    second = judge(world, found)
-    assert second.pop("inputs") != first.pop("inputs")
-    assert second == first
-
-
-def test_the_reader_gets_the_release_and_nothing_else(world):
-    asked = list(unseen.wanted(world, 1, HAIKU_BATCH))
-    assert len(asked) == COUNT
-    for accession, system, user in asked:
-        ticker = accession.split("-")[0]
-        text = f"{ticker}. {QUOTE}\n{('Other words here. ' * 40).strip()}"
-        assert system == SYSTEM
-        assert user == f"<release>\n{text}\n</release>"
-
-
-def test_the_order_of_reading_does_not_follow_the_date(world):
-    order = [a for a, _, _ in unseen.wanted(world, 1, HAIKU_BATCH)]
-    days = [released(int(a[1:4])) for a in order]
-    assert days != sorted(days) and days != sorted(days, reverse=True)
-    assert order != sorted(order)
-    again = [a for a, _, _ in unseen.wanted(world, 1, HAIKU_BATCH)]
-    assert order == again
-    # The first half read covers the season from its first weeks to its last.
-    half = days[: COUNT // 2]
-    assert min(half) <= SEASON_DAYS[5] and max(half) >= SEASON_DAYS[-6]
-
-
-def test_an_unfinished_errand_is_not_measured(world):
-    found = errand(world, Provider(linked))
-    with pytest.raises(ValueError, match=f"{COUNT} releases have no answer"):
-        judge(world, found)
-    assert found.step(unseen.wanted(world, 1, HAIKU_BATCH)).state == "sent"
-    with pytest.raises(ValueError, match="no answer yet"):
-        judge(world, found)
-    assert not (world / "result.json").exists()
-
-
-def test_a_held_batch_is_not_a_final_answer(world):
-    provider = Provider(linked)
-    found = errand(world, provider)
-    found.step(unseen.wanted(world, 1, HAIKU_BATCH))
-    found._hold(0, "The send broke off.")
-    assert len(found.refused()) == COUNT
-    with pytest.raises(ValueError, match="no answer yet"):
-        judge(world, found)
-
-
-class Refusing(Provider):
-    """Refuses some requests for good."""
-
-    def __init__(self, names):
-        super().__init__(linked)
-        self.names = names
-
-    def collect(self, batch):
-        answers = super().collect(batch)
-        for custom, _, user in self.batches[int(batch)]:
-            if re.search(r"C\d{3}", user)[0] in self.names:
-                answers[custom] = "errored: invalid_request_error"
-        return answers
-
-
-@pytest.mark.parametrize(("refused", "allowed"), [(48, True), (49, False)])
-def test_four_in_five_releases_need_a_score(world, as_is, refused, allowed):
-    provider = Refusing(set(TICKERS[:refused]))
-    found = settle(world, errand(world, provider))
-    if not allowed:
-        with pytest.raises(ValueError, match="Only 191 of 240"):
-            judge(world, found)
-        return
-    report = judge(world, found)
-    assert report["releases"]["scored"] == 192
-    assert report["dropped_by_reader"] == {"refused: errored": 48}
-
-
-def test_readings_say_why_others_have_none(world, as_is):
-    def half_empty(ticker, number):
-        # Three answers are too few for a score.
-        return None if ticker == "C000" and number > 2 else linked(ticker, number)
-
-    found = ask(world, half_empty)
-    got, dropped = unseen.readings(world, 1, found, HAIKU_BATCH)
-    assert len(got) == COUNT and not dropped
-    assert got["C000-0"].checklist is None
-    assert got["C001-0"].cost_usd == pytest.approx(0.000825)
-    report = judge(world, found)
-    assert report["dropped_by_reader"] == {"too few supported answers": 1}
-    assert report["questions"]["debt"]["answers"] == COUNT - 1
-
-
-def test_an_answer_without_a_real_quote_counts_for_no_question(world, as_is):
-    provider = Provider(linked)
-    real = provider.answer
-
-    def invented(user):
-        found = json.loads(real(user))
-        if "C000" in user:
-            found["debt"]["quote"] = "Words that the release does not hold."
-        return json.dumps(found)
-
-    provider.answer = invented
-    report = judge(world, settle(world, errand(world, provider)))
-    assert report["unsupported_quotes"] == 1
-    assert report["questions"]["debt"]["answers"] == COUNT - 1
-    assert report["questions"]["results"]["answers"] == COUNT
-
-
-def test_similar_stocks_are_found_by_industry(world, monkeypatch):
-    seen = []
-
-    def spy(data, frames, index, sectors):
-        seen.append(sectors)
-        return data
-
-    monkeypatch.setattr(bench, "neutral", spy)
-    judge(world, ask(world, linked))
-    names = {n: unseen.sector(SIC[i % 4]) for i, n in enumerate(TICKERS)}
-    assert seen == [names] and len(set(names.values())) > 1
-
-
-def test_a_question_nobody_answered_has_no_order(world, as_is):
-    silent = lambda t, n: None if n == 5 else linked(t, n)  # noqa: E731
-    report = judge(world, ask(world, silent))
-    assert report["questions"]["debt"] == {"answers": 0, "order": None}
-
-
-@pytest.mark.parametrize(
-    ("main", "plain_bp", "beyond_bp", "verdict"),
-    [
-        ("pass", 0.1, 0.1, "pass"),
-        ("pass", 0.0, 0.1, "inconclusive"),
-        ("pass", -5.0, 0.1, "inconclusive"),
-        # An answer that only repeats the price reaction is not a pass.
-        ("pass", 5.0, 0.0, "inconclusive"),
-        ("pass", 5.0, None, "inconclusive"),
-        ("fail", -5.0, 5.0, "fail"),
-        ("inconclusive", 5.0, 5.0, "inconclusive"),
-        ("too few events", 5.0, 5.0, "inconclusive"),
-    ],
-)
-def test_verdict_of_the_study(
-    world, as_is, monkeypatch, main, plain_bp, beyond_bp, verdict
-):
-    found = ask(world, linked)
-    reports = iter(
-        [
-            {"verdict": main, "main_bp": 9.0, "favorites_bp": 1.0},
-            {"main_bp": plain_bp},
-            {"main_bp": beyond_bp},
-        ]
-    )
-    monkeypatch.setattr(
-        bench, "judge", lambda *a, **k: next(reports, {"order": None, "main_bp": 1.0})
-    )
-    report = judge(world, found)
-    assert report["verdict"] == verdict
-
-
-def test_every_judge_gets_the_registered_plan_and_numbers(world, monkeypatch):
-    found, seen = ask(world, linked), []
-    real = bench.judge
-
-    def spy(signals, data, index, plan, **more):
-        seen.append((signals, data, plan, more["draws"]))
-        return real(signals, data, index, plan, **more)
-
-    monkeypatch.setattr(bench, "judge", spy)
-    judge(world, found)
-    main, plain, beyond, direct, reaction, together, five, first = seen[:8]
-    assert main[2] == bench.Plan("ranking", 21, 0.2, "Y", "W", 25.0, 100, 1)
-    assert five[2] == bench.Plan("ranking", 5, 0.2, "Y", "W", 25.0, 100, 1)
-    for other in (plain, beyond, direct, reaction, together, first, *seen[8:]):
-        assert other[2] == main[2]
-    for other in seen[:1] + seen[2:]:
-        assert other[1] is main[1]
-    # Only the plain judge keeps what similar stocks also earned.
-    assert plain[1] is not main[1]
-    assert not np.allclose(plain[1]["return_21"], main[1]["return_21"], equal_nan=True)
-    table = unseen.lines(world, 1)[0]
-    assert first[0]["at"].tolist() == (table["at"] - 1).tolist()
-    assert main[0]["at"].tolist() == table["at"].tolist()
-    np.testing.assert_allclose(reaction[0]["score"], table["surprise"])
-    expected = (table["surprise"].clip(-3, 3) / 3 + main[0]["score"]) / 2
-    np.testing.assert_allclose(together[0]["score"], expected)
-    assert all(draws == 1 for *_, draws in seen[8:]) and len(seen) == 8 + 12
-
-
-# Reaction and what lies beyond it.
-
-
-def cell(scores, reaction, at=300):
-    names = TICKERS[: len(scores)]
-    data = {
-        "names": np.array(names),
-        "dollars": np.full((len(INDEX), len(names)), 1e8),
-    }
-    signals = pd.DataFrame({"ticker": names, "at": at, "score": scores})
-    return unseen._beyond(signals, np.asarray(reaction, float), data, INDEX)
-
-
-def test_beyond_reaction_by_hand():
-    # Places of five events: 0.1, 0.3, 0.5, 0.7, 0.9. Reaction rises, scores are
-    # 1, 3, 2, 5, 4 in places. The fitted slope is 0.8, the intercept 0.1.
-    left = cell([1, 3, 2, 5, 4], [1, 2, 3, 4, 5])["score"]
-    y = np.array([0.1, 0.5, 0.3, 0.9, 0.7])
-    x = np.array([0.1, 0.3, 0.5, 0.7, 0.9])
-    np.testing.assert_allclose(left, y - (0.1 + 0.8 * x), atol=1e-9)
-
-
-def test_beyond_reaction_is_fitted_within_each_group():
-    names = TICKERS[:10]
-    dollars = np.where(np.arange(10) < 5, 1e8, 5e6)
-    data = {"names": np.array(names), "dollars": np.tile(dollars, (len(INDEX), 1))}
-    scores = [1, 2, 3, 4, 5, 5, 4, 3, 2, 1]
-    signals = pd.DataFrame({"ticker": names, "at": 300, "score": scores})
-    left = unseen._beyond(signals, np.tile(np.arange(5.0), 2), data, INDEX)
-    assert (left["score"] == 0).all()
-
-
-def test_answers_that_only_repeat_the_reaction_leave_exactly_nothing():
-    reaction = np.random.default_rng(4).normal(0, 1, 37)
-    assert (cell(list(np.tanh(reaction)), reaction)["score"] == 0).all()
-
-
-def test_beyond_reaction_is_close_to_zero_when_answers_repeat_it(world):
-    table = unseen.lines(world, 1)[0]
-    surprise = dict(zip(table["ticker"], table["surprise"], strict=True))
-    # Plant a strong link between the reaction and the later return, and let the
-    # answers be the reaction.
-    ranks = table["surprise"].rank(pct=True)
-    for name, at, place in zip(table["ticker"], table["at"], ranks, strict=True):
-        path = world / "prices" / f"{name}.csv"
-        frame = pd.read_csv(path, index_col=0, parse_dates=True)
-        drift(frame, at + 1, 21, 0.01 * (place - 0.5))
-        frame.to_csv(path)
-    cuts = np.quantile(list(surprise.values()), [0.2, 0.4, 0.6, 0.8])
-
-    def echo(ticker, number):
-        return int(np.searchsorted(cuts, surprise[ticker])) - 2
-
-    report = judge(world, ask(world, echo))
-    assert report["main"]["main_bp"] > 300
-    # Coarse answers leave only the order within one step of the reaction.
-    assert report["beyond_reaction"]["main_bp"] < report["main"]["main_bp"] / 3
-
-
 # Seasons and dates.
 
 
@@ -784,6 +387,119 @@ def test_a_season_the_model_may_know_is_refused(tmp_path):
         unseen._season(3)
 
 
+# The decision and the money.
+
+
+def season(number, verdict):
+    return {"season": number, "verdict": verdict, "reader": {"series": "s"}}
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "expected"),
+    [
+        ("fail", "pass", unseen.DROPPED),
+        ("pass", "pass", unseen.CONFIRMED),
+        ("pass", "fail", unseen.UNCONFIRMED),
+        ("pass", "inconclusive", unseen.UNCONFIRMED),
+        ("inconclusive", "pass", unseen.UNCONFIRMED),
+        ("inconclusive", "inconclusive", unseen.DESCRIPTION),
+        ("inconclusive", "fail", unseen.UNCONFIRMED),
+    ],
+)
+def test_decision_table(first, second, expected):
+    assert unseen.both(season(1, first), season(2, second)) == expected
+
+
+def test_decision_needs_two_seasons_of_one_reader():
+    with pytest.raises(ValueError, match="season 1"):
+        unseen.both(season(2, "pass"), season(1, "pass"))
+    other = season(2, "pass") | {"reader": {"series": "t"}}
+    with pytest.raises(ValueError, match="different readers"):
+        unseen.both(season(1, "pass"), other)
+
+
+@pytest.mark.parametrize(
+    ("month", "study", "nightly"),
+    [
+        ("2026-11", 0.0, 5.0),
+        ("2026-12", 4.5, 0.5),
+        ("2027-01", 3.5, 1.5),
+        ("2027-02", 0.5, 4.5),
+        ("2027-03", 0.0, 5.0),
+        ("2030-12", 0.0, 5.0),
+    ],
+)
+def test_money_table(month, study, nightly):
+    assert models.study_limit(month) == study
+    assert models.nightly_limit(month) == nightly
+    assert study + nightly == models.MONTHLY_USD
+
+
+@pytest.mark.parametrize("month", ["2026-13", "2026-1", "202612", "2026-12-01", ""])
+def test_a_misspelled_month_gets_no_money_by_mistake(month):
+    with pytest.raises(ValueError, match="month"):
+        models.study_limit(month)
+
+
+# Reaction and what lies beyond it.
+
+
+def cell(scores, reaction, at=300):
+    names = TICKERS[: len(scores)]
+    data = {
+        "names": np.array(names),
+        "dollars": np.full((len(INDEX), len(names)), 1e8),
+    }
+    signals = pd.DataFrame({"ticker": names, "at": at, "score": scores})
+    return unseen._beyond(signals, np.asarray(reaction, float), data, INDEX)
+
+
+def test_beyond_reaction_by_hand():
+    # Places of five events: 0.1, 0.3, 0.5, 0.7, 0.9. Reaction rises, scores are
+    # 1, 3, 2, 5, 4 in places. The fitted slope is 0.8, the intercept 0.1.
+    left = cell([1, 3, 2, 5, 4], [1, 2, 3, 4, 5])["score"]
+    y = np.array([0.1, 0.5, 0.3, 0.9, 0.7])
+    x = np.array([0.1, 0.3, 0.5, 0.7, 0.9])
+    np.testing.assert_allclose(left, y - (0.1 + 0.8 * x), atol=1e-9)
+
+
+def test_beyond_reaction_is_fitted_within_each_group():
+    names = TICKERS[:10]
+    dollars = np.where(np.arange(10) < 5, 1e8, 5e6)
+    data = {"names": np.array(names), "dollars": np.tile(dollars, (len(INDEX), 1))}
+    scores = [1, 2, 3, 4, 5, 5, 4, 3, 2, 1]
+    signals = pd.DataFrame({"ticker": names, "at": 300, "score": scores})
+    left = unseen._beyond(signals, np.tile(np.arange(5.0), 2), data, INDEX)
+    assert (left["score"] == 0).all()
+
+
+def test_answers_that_only_repeat_the_reaction_leave_exactly_nothing():
+    reaction = np.random.default_rng(4).normal(0, 1, 37)
+    assert (cell(list(np.tanh(reaction)), reaction)["score"] == 0).all()
+
+
+def test_beyond_reaction_is_close_to_zero_when_answers_repeat_it(world):
+    table = unseen.lines(world, 1)[0]
+    surprise = dict(zip(table["ticker"], table["surprise"], strict=True))
+    # Plant a strong link between the reaction and the later return, and let the
+    # answers be the reaction.
+    ranks = table["surprise"].rank(pct=True)
+    for name, at, place in zip(table["ticker"], table["at"], ranks, strict=True):
+        path = world / "prices" / f"{name}.csv"
+        frame = pd.read_csv(path, index_col=0, parse_dates=True)
+        drift(frame, at + 1, 21, 0.01 * (place - 0.5))
+        frame.to_csv(path)
+    cuts = np.quantile(list(surprise.values()), [0.2, 0.4, 0.6, 0.8])
+
+    def echo(ticker, number):
+        return int(np.searchsorted(cuts, surprise[ticker])) - 2
+
+    report = judge(world, ask(world, echo))
+    assert report["main"]["main_bp"] > 300
+    # Coarse answers leave only the order within one step of the reaction.
+    assert report["beyond_reaction"]["main_bp"] < report["main"]["main_bp"] / 3
+
+
 # Steps that stop and start.
 
 
@@ -856,19 +572,30 @@ def test_commands_call_their_step(
     assert capsys.readouterr().out == "{}\n"
 
 
-def test_collection_waits_for_the_end_of_the_season(tmp_path, monkeypatch):
+def test_collection_waits_for_the_start_of_the_season(tmp_path, monkeypatch):
     serve(monkeypatch, small_site())
     edgar = Edgar("A b@c.d")
-    # Midnight UTC on October 1 is still September 30 in New York.
-    with pytest.raises(ValueError, match="not over"):
-        unseen.collect(
-            edgar, tmp_path, season=1, clock=lambda: datetime(2026, 10, 1, tzinfo=UTC)
-        )
+    # Midnight UTC is still the evening before in New York.
+    for season, day in unseen.STARTS.items():
+        assert day > unseen.SEASONS[season][1]
+        early = partial(datetime, day.year, day.month, day.day, tzinfo=UTC)
+        with pytest.raises(ValueError, match=f"Season {season} starts on {day}"):
+            unseen.collect(edgar, tmp_path, season=season, clock=early)
     later = lambda: datetime(2026, 10, 1, 12, tzinfo=UTC)  # noqa: E731
     report = unseen.collect(edgar, tmp_path, season=1, only=["C004"], clock=later)
     assert report["companies"] == 1 and report["only"] == ["C004"]
     with pytest.raises(ValueError, match="Not on the SEC's list"):
         unseen.collect(edgar, tmp_path, season=1, only=["NOPE"], clock=later)
+
+
+def test_the_second_season_holds_more_weeks_than_the_common_test_needs():
+    start = datetime.combine(unseen.STARTS[2], time(), NEW_YORK)
+    known = completed_sessions(unseen.PRICES_FROM, start)[: -earnings.SETTLED]
+    # A release of the main study is bought two opens after its decision day, and both
+    # studies judge the same releases.
+    decided = known[: -(unseen.HOLD + 1)]
+    weeks = {d.isocalendar()[:2] for d in decided if d >= date(2026, 9, 30)}
+    assert len(weeks) == 10 == bench.STRETCHES_LEAST + 2
 
 
 def test_prices_wait_for_the_last_holding_period(tmp_path, monkeypatch):
@@ -962,55 +689,498 @@ def test_the_command_measures_saved_answers_without_a_provider(
     assert shown == json.loads((world / "result.json").read_text())
 
 
-# The decision and the money.
-
-
-def season(number, verdict):
-    return {"season": number, "verdict": verdict, "reader": {"series": "s"}}
+# The same answers, bought at the first open.
 
 
 @pytest.mark.parametrize(
-    ("first", "second", "expected"),
+    ("main", "others", "verdict"),
     [
-        ("fail", "pass", unseen.DROPPED),
-        ("pass", "pass", unseen.CONFIRMED),
-        ("pass", "fail", unseen.UNCONFIRMED),
-        ("pass", "inconclusive", unseen.UNCONFIRMED),
-        ("inconclusive", "pass", unseen.UNCONFIRMED),
-        ("inconclusive", "inconclusive", unseen.DESCRIPTION),
-        ("inconclusive", "fail", unseen.UNCONFIRMED),
+        ("pass", (0.1, 0.1), "pass"),
+        ("pass", (0.0, 0.1), "inconclusive"),
+        ("pass", (-5.0, 0.1), "inconclusive"),
+        ("pass", (5.0, 0.0), "inconclusive"),
+        ("pass", (5.0, 5.0, -0.1), "inconclusive"),
+        ("pass", (5.0, None), "inconclusive"),
+        ("fail", (5.0, 5.0), "fail"),
+        ("inconclusive", (5.0, 5.0), "inconclusive"),
+        ("too few events", (5.0, 5.0), "inconclusive"),
     ],
 )
-def test_decision_table(first, second, expected):
-    assert unseen.both(season(1, first), season(2, second)) == expected
+def test_a_pass_needs_the_other_numbers_above_zero(main, others, verdict):
+    judged = [{"main_bp": x} for x in others]
+    assert unseen._verdict({"verdict": main, "main_bp": 9.0}, *judged) == verdict
 
 
-def test_decision_needs_two_seasons_of_one_reader():
-    with pytest.raises(ValueError, match="season 1"):
-        unseen.both(season(2, "pass"), season(1, "pass"))
-    other = season(2, "pass") | {"reader": {"series": "t"}}
-    with pytest.raises(ValueError, match="different readers"):
-        unseen.both(season(1, "pass"), other)
+@pytest.fixture
+def second(world, monkeypatch):
+    """The invented world as if it were the second season."""
+    monkeypatch.setitem(unseen.SEASONS, 2, unseen.SEASONS[1])
+    (world / "season.txt").write_text("2")
+    for marker in ("collected.json", "priced.json"):
+        found = json.loads((world / marker).read_text())
+        (world / marker).write_text(json.dumps(found | {"season": 2}))
+    return world
 
 
-@pytest.mark.parametrize(
-    ("month", "study", "nightly"),
-    [
-        ("2026-11", 0.0, 5.0),
-        ("2026-12", 4.5, 0.5),
-        ("2027-01", 2.5, 2.5),
-        ("2027-02", 2.0, 3.0),
-        ("2027-03", 0.0, 5.0),
-        ("2030-12", 0.0, 5.0),
-    ],
-)
-def test_money_table(month, study, nightly):
-    assert models.study_limit(month) == study
-    assert models.nightly_limit(month) == nightly
-    assert study + nightly == models.MONTHLY_USD
+def in_the_morning(root, chosen):
+    """Move some releases from the evening to the next morning, before the same open."""
+    rows = read_rows(root / "filings.jsonl")
+    for i, row in enumerate(rows):
+        if i in chosen:
+            row["accepted"] = stamp(advance(released(i), 1), 8, 0)
+    text = "".join(json.dumps(row) + "\n" for row in rows)
+    (root / "filings.jsonl").write_text(text)
 
 
-@pytest.mark.parametrize("month", ["2026-13", "2026-1", "202612", "2026-12-01", ""])
-def test_a_misspelled_month_gets_no_money_by_mistake(month):
-    with pytest.raises(ValueError, match="month"):
-        models.study_limit(month)
+def test_the_opening_jump_by_hand():
+    at = 300
+    frames = {name: prices(5, spread=1e-9) for name in ("SPY", "AAA", "BBB")}
+    # What the prices do on the day after must not matter.
+    for name, gap, after in (("SPY", 1.01, 1), ("AAA", 1.10, 2), ("BBB", 0.95, 3)):
+        for first, factor in ((at + 1, gap), (at + 2, after)):
+            frames[name].loc[INDEX[first] :, earnings.PRICES] *= factor
+    # A dividend of a tenth on the day of the jump: the price falls, the holder does not
+    # lose.
+    frames["BBB"].loc[: INDEX[at], "Adj Close"] *= 0.9
+    table = pd.DataFrame(
+        {
+            "ticker": ["AAA", "BBB", "AAA", "AAA"],
+            "first": at,
+            "known": [
+                datetime.combine(day, clock, NEW_YORK).astimezone(UTC)
+                for day, clock in (
+                    (DAYS[at], time(16, 5)),
+                    # The SEC shows what arrives until 17:30 on the same evening.
+                    (DAYS[at], time(17, 30)),
+                    (DAYS[at], time(17, 30, 1)),
+                    (DAYS[at + 1], time(6)),
+                )
+            ],
+        }
+    )
+    jump, early = unseen._openings(table, frames, INDEX)
+    up, down = np.log(1.10 / 1.01), np.log(0.95 / 0.9 / 1.01)
+    np.testing.assert_allclose(jump, [up, down, up, up], atol=1e-6)
+    assert early.tolist() == [True, True, False, False]
+
+
+def test_the_season_that_gave_the_idea_does_not_test_it(world, as_is):
+    report = judge(world, ask(world, linked))
+    assert report["first_open_study"] is None
+    assert report["secondary"]["first_open"]["events"] == COUNT
+
+
+def test_the_first_open_is_judged_by_the_registered_plan(second, monkeypatch):
+    # A copy shows which numbers a judge gets, without the slow comparison.
+    monkeypatch.setattr(bench, "neutral", lambda data, *a: dict(data))
+    in_the_morning(second, range(0, COUNT, 4))
+    found, seen = ask(second, linked, 2), []
+    real = bench.judge
+
+    def spy(signals, data, index, plan, **more):
+        seen.append((signals, data, plan, more["draws"]))
+        return real(signals, data, index, plan, **more)
+
+    monkeypatch.setattr(bench, "judge", spy)
+    judge(second, found, 2)
+    late, late_plain = seen[:2]
+    main, plain, beyond, early = seen[7:11]
+    assert {call[2] for call in (main, plain, beyond, early)} == {late[2]}
+    assert {call[3] for call in (main, plain, beyond, early)} == {unseen.DRAWS}
+    assert plain[1] is late_plain[1]
+    assert all(call[1] is late[1] for call in (main, beyond, early))
+    table = unseen.lines(second, 2)[0]
+    for call in (main, plain, beyond):
+        assert call[0]["at"].tolist() == (table["at"] - 1).tolist()
+        assert call[0]["ticker"].tolist() == table["ticker"].tolist()
+    morning = [f"C{i:03d}" for i in range(0, COUNT, 4)]
+    assert set(early[0]["ticker"]) == set(TICKERS) - set(morning)
+    assert len(seen) == 11 + 12
+
+
+def test_answers_that_only_repeat_the_jump_leave_little(second, as_is):
+    table = unseen.lines(second, 2)[0]
+    index = pd.DatetimeIndex(unseen._sessions(second))
+    jump, _ = unseen._openings(table, unseen._frames(second), index)
+    seen = dict(zip(table["ticker"], jump, strict=True))
+    ranks = pd.Series(jump).rank(pct=True)
+    # Prices go on in the direction of the jump, and the answers are the jump.
+    for name, first, place in zip(table["ticker"], table["first"], ranks, strict=True):
+        path = second / "prices" / f"{name}.csv"
+        frame = pd.read_csv(path, index_col=0, parse_dates=True)
+        drift(frame, first + 2, 20, 0.01 * (place - 0.5))
+        frame.to_csv(path)
+    cuts = np.quantile(jump, [0.2, 0.4, 0.6, 0.8])
+
+    def echo(ticker, number):
+        return int(np.searchsorted(cuts, seen[ticker])) - 2
+
+    study = judge(second, ask(second, echo, 2), 2)["first_open_study"]
+    assert study["main"]["main_bp"] > 300
+    assert study["beyond_jump"]["main_bp"] < study["main"]["main_bp"] / 3
+
+
+def test_the_second_season_also_tests_the_first_open(second):
+    in_the_morning(second, range(0, COUNT, 4))
+    report = judge(second, ask(second, linked, 2), 2)
+    study = report["first_open_study"]
+    assert study["verdict"] == "pass" and study["decision"] == unseen.FIRST_OPEN["pass"]
+    assert study["main"] == report["secondary"]["first_open"]
+    assert study["main"]["events"] == study["plain"]["events"] == COUNT
+    assert study["beyond_jump"]["events"] == COUNT
+    assert study["early"]["events"] == COUNT * 3 // 4
+    assert min(study[k]["main_bp"] for k in ("main", "plain", "early")) > 500
+    # The study of the later purchase keeps its own verdict.
+    assert report["verdict"] == "pass" and report["main"] != study["main"]
+
+
+def test_every_condition_reaches_its_own_verdict(second, as_is, monkeypatch):
+    found = ask(second, linked, 2)
+    good = {"verdict": "pass", "main_bp": 9.0, "favorites_bp": 1.0, "order": None}
+    # The numbers after the main one: plain and beyond the reaction for the later
+    # purchase, and plain, beyond the jump and early for the first open.
+    later, first = {1: "plain", 2: "echo of the reaction"}, {8: "plain", 9: "echo"}
+    for bad in (None, *later, *first, 10):
+        calls = iter(good | {"main_bp": -1.0 if i == bad else 9.0} for i in range(99))
+        monkeypatch.setattr(bench, "judge", lambda *a, calls=calls, **k: next(calls))
+        (second / "result.json").unlink(missing_ok=True)
+        report = judge(second, found, 2)
+        assert (report["verdict"] == "pass") == (bad not in later), bad
+        early = report["first_open_study"]["verdict"]
+        assert (early == "pass") == (bad not in first and bad != 10), bad
+
+
+# The whole chain.
+
+
+def test_a_planted_link_passes_and_is_reported_in_full(world):
+    report = judge(world, ask(world, linked))
+    assert report["verdict"] == "pass"
+    assert report["releases"] == {
+        "companies": COUNT,
+        "filings": COUNT,
+        "tickers_without_prices": 0,
+        "judged": COUNT,
+        "asked": COUNT,
+        "answered": COUNT,
+        "scored": COUNT,
+    }
+    assert report["main"]["events"] == COUNT
+    assert report["main"]["main_bp"] > 500 and report["plain"]["main_bp"] > 500
+    assert report["main"]["low_bp"] > 0 and report["main"]["luck"] <= 0.025
+    assert report["prices_through"] == str(DAYS[-6])
+    assert (report["from"], report["to"]) == ("2026-07-02", "2026-09-30")
+    assert report["spent_usd"] == round(COUNT * (9000 * 0.05 + 1500 * 0.25) / 1e6, 4)
+    assert report["tries"] == bench.ATTEMPTS
+    assert report["lucky_chance"] == round(1 - 0.975**bench.ATTEMPTS, 4)
+    assert report["reader"]["series"] == series(HAIKU)
+    assert report["unsupported_quotes"] == 0 and report["cut_for_length"] == 0
+    second = report["secondary"]
+    assert second["favorites_bp"] == report["main"]["favorites_bp"]
+    assert second["five_sessions"]["main_bp"] < report["main"]["main_bp"] / 2
+    assert second["direct_answer"]["main_bp"] > 500
+    assert second["first_open"]["events"] == COUNT
+    assert list(report["questions"]) == list(QUESTIONS)
+    assert report["questions"]["results"]["answers"] == COUNT
+    assert report["questions"]["results"]["order"] > 0.3
+    # No release is copied into the result.
+    assert "Other words" not in json.dumps(report) and QUOTE not in json.dumps(report)
+
+
+def test_a_second_season_in_the_same_files_is_read_and_judged(world, as_is):
+    provider = Provider(linked)
+    found = errand(world, provider)
+    # What the first season left behind in the shared folder.
+    earlier = [
+        (f"C{i:03d}-9", SYSTEM, f"C{i:03d}. Another season. {QUOTE}") for i in range(30)
+    ]
+    for _ in range(3):
+        found.step(earlier)
+    report = judge(world, ask(world, linked))
+    assert report["verdict"] == "pass" and report["releases"]["scored"] == COUNT
+    stored = read_rows(paid(world) / "batches.jsonl")
+    sizes = [len(r["calls"]) for r in stored if r["event"] == "sending"]
+    assert sizes == [25, 5, 25, COUNT - 25]
+
+
+def test_shuffled_answers_do_not_pass(world):
+    report = judge(world, ask(world, shuffled))
+    assert report["verdict"] != "pass"
+
+
+def test_measuring_twice_gives_the_same_numbers(world, as_is):
+    found = ask(world, linked)
+    first = judge(world, found)
+    assert judge(world, found) == first
+    (world / "result.json").unlink()
+    assert judge(world, found) == first
+    path = world / "prices" / "C000.csv"
+    path.write_text(path.read_text().replace("100", "101", 1) + " ")
+    with pytest.raises(ValueError, match="inputs changed"):
+        judge(world, found)
+
+
+def test_other_answers_cannot_replace_a_saved_result(world, as_is):
+    judge(world, ask(world, linked))
+    shutil.rmtree(paid(world))
+    with pytest.raises(ValueError, match="inputs changed"):
+        judge(world, ask(world, shuffled))
+
+
+class Expiring(Provider):
+    """Takes every batch and gives the first company's request back unprocessed."""
+
+    def collect(self, batch):
+        answers = super().collect(batch)
+        for custom, _, user in self.batches[int(batch)]:
+            if "C000." in user:
+                answers[custom] = "expired"
+        return answers
+
+
+def test_a_worn_out_request_is_not_a_final_answer(world, as_is):
+    found = errand(world, Expiring(linked))
+    for _ in range(8):
+        report = found.step(unseen.wanted(world, 1, HAIKU_BATCH))
+    assert report.state == "problem" and "C000-0" in found.refused()
+    with pytest.raises(ValueError, match="1 releases have no answer"):
+        judge(world, found)
+
+
+class Garbled(Provider):
+    """Its first reply for one company cannot be read."""
+
+    failed = False
+
+    def collect(self, batch):
+        answers = super().collect(batch)
+        for custom, _, user in self.batches[int(batch)]:
+            if "C000." in user and not self.failed:
+                self.failed = True
+                answers[custom] = answers[custom].model_copy(update={"text": "no"})
+        return answers
+
+
+def test_money_spent_counts_failed_attempts_and_only_this_season(world, as_is):
+    found = errand(world, Garbled(linked))
+    # A request of the other season in the shared folder. It is first, so that it is
+    # part of the first batch.
+    other = ("C001-9", SYSTEM, f"C001. Another season. {QUOTE}")
+    found.step([other, *unseen.wanted(world, 1, HAIKU_BATCH)])
+    settle(world, found)
+    assert "C001-9" in found.answers()
+    report = judge(world, found)
+    assert report["releases"]["scored"] == COUNT
+    assert report["spent_usd"] == round((COUNT + 1) * 0.000825, 4)
+    got, _ = unseen.readings(world, 1, found, HAIKU_BATCH)
+    assert got["C000-0"].cost_usd == pytest.approx(2 * 0.000825)
+
+
+class Brief(Provider):
+    """Writes a bare null where a release does not say, as the real model does."""
+
+    def answer(self, user):
+        found = json.loads(super().answer(user))
+        return json.dumps(found | {"competition": None, "debt": None})
+
+
+def test_replies_with_a_bare_null_are_judged_without_new_calls(
+    world, as_is, monkeypatch
+):
+    def strict(raw):
+        if None in json.loads(raw).values():
+            raise ValueError("Input should be an object")
+
+    provider = Brief(linked)
+    found = errand(world, provider)
+    found.check = strict
+    # These replies were paid before the errand looked at the first ones.
+    with monkeypatch.context() as patch:
+        patch.setattr("archer.reader.errand.FIRST", COUNT)
+        patch.setattr("archer.reader.errand.READABLE", 0.0)
+        settle(world, found)
+    assert len(found.refused()) == COUNT and len(provider.batches) == 2
+    with pytest.raises(ValueError, match=f"Only 0 of {COUNT} releases"):
+        judge(world, found)
+
+    found = settle(world, errand(world, provider))
+    report = judge(world, found)
+    assert len(provider.batches) == 2 and report["dropped_by_reader"] == {}
+    assert report["releases"]["scored"] == COUNT
+    assert report["questions"]["debt"]["answers"] == 0
+    # Both attempts were paid.
+    assert report["spent_usd"] == round(2 * COUNT * 0.000825, 4)
+
+
+def test_nothing_after_the_holding_period_changes_the_result(world):
+    found = ask(world, linked)
+    first = judge(world, found)
+    # The day the last holding period ends. Later prices can change nothing.
+    end = unseen.lines(world, 1)[0]["at"].max() + 21
+    for path in (world / "prices").glob("*.csv"):
+        frame = pd.read_csv(path, index_col=0, parse_dates=True)
+        later = frame.index > INDEX[end]
+        assert later.any()
+        frame.loc[later, earnings.PRICES] *= 1.8
+        frame.loc[later, "Volume"] = 3.0
+        frame.to_csv(path)
+    (world / "result.json").unlink()
+    second = judge(world, found)
+    assert second.pop("inputs") != first.pop("inputs")
+    assert second == first
+
+
+def test_the_reader_gets_the_release_and_nothing_else(world):
+    asked = list(unseen.wanted(world, 1, HAIKU_BATCH))
+    assert len(asked) == COUNT
+    for accession, system, user in asked:
+        ticker = accession.split("-")[0]
+        text = f"{ticker}. {QUOTE}\n{('Other words here. ' * 40).strip()}"
+        assert system == SYSTEM
+        assert user == f"<release>\n{text}\n</release>"
+
+
+def test_the_order_of_reading_does_not_follow_the_date(world):
+    order = [a for a, _, _ in unseen.wanted(world, 1, HAIKU_BATCH)]
+    days = [released(int(a[1:4])) for a in order]
+    assert days != sorted(days) and days != sorted(days, reverse=True)
+    assert order != sorted(order)
+    again = [a for a, _, _ in unseen.wanted(world, 1, HAIKU_BATCH)]
+    assert order == again
+    # The first half read covers the season from its first weeks to its last.
+    half = days[: COUNT // 2]
+    assert min(half) <= SEASON_DAYS[5] and max(half) >= SEASON_DAYS[-6]
+
+
+def test_an_unfinished_errand_is_not_measured(world):
+    found = errand(world, Provider(linked))
+    with pytest.raises(ValueError, match=f"{COUNT} releases have no answer"):
+        judge(world, found)
+    assert found.step(unseen.wanted(world, 1, HAIKU_BATCH)).state == "sent"
+    with pytest.raises(ValueError, match="no answer yet"):
+        judge(world, found)
+    assert not (world / "result.json").exists()
+
+
+def test_a_held_batch_is_not_a_final_answer(world):
+    provider = Provider(linked)
+    found = errand(world, provider)
+    # The first batch is small. The second holds the rest.
+    for _ in range(2):
+        found.step(unseen.wanted(world, 1, HAIKU_BATCH))
+    found._hold(1, "The send broke off.")
+    assert len(found.refused()) == COUNT - 25
+    with pytest.raises(ValueError, match="no answer yet"):
+        judge(world, found)
+
+
+class Refusing(Provider):
+    """Refuses some requests for good."""
+
+    def __init__(self, names):
+        super().__init__(linked)
+        self.names = names
+
+    def collect(self, batch):
+        answers = super().collect(batch)
+        for custom, _, user in self.batches[int(batch)]:
+            if re.search(r"C\d{3}", user)[0] in self.names:
+                answers[custom] = "errored: invalid_request_error"
+        return answers
+
+
+@pytest.mark.parametrize(("refused", "allowed"), [(48, True), (49, False)])
+def test_four_in_five_releases_need_a_score(
+    world, as_is, monkeypatch, refused, allowed
+):
+    # So many refusals among the first 25 would stop the errand. Here they come later.
+    monkeypatch.setattr("archer.reader.errand.FIRST", COUNT)
+    provider = Refusing(set(TICKERS[:refused]))
+    found = settle(world, errand(world, provider))
+    if not allowed:
+        with pytest.raises(ValueError, match="Only 191 of 240"):
+            judge(world, found)
+        return
+    report = judge(world, found)
+    assert report["releases"]["scored"] == 192
+    assert report["dropped_by_reader"] == {"refused: errored": 48}
+
+
+def test_readings_say_why_others_have_none(world, as_is):
+    def half_empty(ticker, number):
+        # Three answers are too few for a score.
+        return None if ticker == "C000" and number > 2 else linked(ticker, number)
+
+    found = ask(world, half_empty)
+    got, dropped = unseen.readings(world, 1, found, HAIKU_BATCH)
+    assert len(got) == COUNT and not dropped
+    assert got["C000-0"].checklist is None
+    assert got["C001-0"].cost_usd == pytest.approx(0.000825)
+    report = judge(world, found)
+    assert report["dropped_by_reader"] == {"too few supported answers": 1}
+    assert report["questions"]["debt"]["answers"] == COUNT - 1
+
+
+def test_an_answer_without_a_real_quote_counts_for_no_question(world, as_is):
+    provider = Provider(linked)
+    real = provider.answer
+
+    def invented(user):
+        found = json.loads(real(user))
+        if "C000" in user:
+            found["debt"]["quote"] = "Words that the release does not hold."
+        return json.dumps(found)
+
+    provider.answer = invented
+    report = judge(world, settle(world, errand(world, provider)))
+    assert report["unsupported_quotes"] == 1
+    assert report["questions"]["debt"]["answers"] == COUNT - 1
+    assert report["questions"]["results"]["answers"] == COUNT
+
+
+def test_similar_stocks_are_found_by_industry(world, monkeypatch):
+    seen = []
+
+    def spy(data, frames, index, sectors):
+        seen.append(sectors)
+        return data
+
+    monkeypatch.setattr(bench, "neutral", spy)
+    judge(world, ask(world, linked))
+    names = {n: unseen.sector(SIC[i % 4]) for i, n in enumerate(TICKERS)}
+    assert seen == [names] and len(set(names.values())) > 1
+
+
+def test_a_question_nobody_answered_has_no_order(world, as_is):
+    silent = lambda t, n: None if n == 5 else linked(t, n)  # noqa: E731
+    report = judge(world, ask(world, silent))
+    assert report["questions"]["debt"] == {"answers": 0, "order": None}
+
+
+def test_every_judge_gets_the_registered_plan_and_numbers(world, monkeypatch):
+    found, seen = ask(world, linked), []
+    real = bench.judge
+
+    def spy(signals, data, index, plan, **more):
+        seen.append((signals, data, plan, more["draws"]))
+        return real(signals, data, index, plan, **more)
+
+    monkeypatch.setattr(bench, "judge", spy)
+    judge(world, found)
+    main, plain, beyond, direct, reaction, together, five, first = seen[:8]
+    assert main[2] == bench.Plan("ranking", 21, 0.2, "Y", "W", 25.0, 100, 1)
+    assert five[2] == bench.Plan("ranking", 5, 0.2, "Y", "W", 25.0, 100, 1)
+    for other in (plain, beyond, direct, reaction, together, first, *seen[8:]):
+        assert other[2] == main[2]
+    for other in seen[:1] + seen[2:]:
+        assert other[1] is main[1]
+    # Only the plain judge keeps what similar stocks also earned.
+    assert plain[1] is not main[1]
+    assert not np.allclose(plain[1]["return_21"], main[1]["return_21"], equal_nan=True)
+    table = unseen.lines(world, 1)[0]
+    assert first[0]["at"].tolist() == (table["at"] - 1).tolist()
+    assert main[0]["at"].tolist() == table["at"].tolist()
+    np.testing.assert_allclose(reaction[0]["score"], table["surprise"])
+    expected = (table["surprise"].clip(-3, 3) / 3 + main[0]["score"]) / 2
+    np.testing.assert_allclose(together[0]["score"], expected)
+    assert all(draws == 1 for *_, draws in seen[8:]) and len(seen) == 8 + 12

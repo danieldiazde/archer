@@ -8,7 +8,7 @@ import hashlib
 import json
 from collections import Counter
 from collections.abc import Callable, Collection, Iterator
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -42,6 +42,9 @@ SEASONS = {
     1: (date(2026, 7, 2), date(2026, 9, 30)),
     2: (date(2026, 10, 1), date(2026, 12, 31)),
 }
+# The first day on which a season may be collected. On January 1 the second one would
+# hold releases from only eight weeks, the fewest that the common test accepts.
+STARTS = {1: date(2026, 10, 1), 2: date(2027, 1, 12)}
 ITEM = "2.02"
 # Enough to see the filing that makes an early release of the season a repeat.
 BEFORE = timedelta(days=45)
@@ -56,6 +59,8 @@ DRAWS = 5000
 ANSWERED = 0.8
 # A leftover smaller than this is rounding, and must not rank anything.
 DIGITS = 9
+# The SEC publishes what arrives later than this in New York only on the next morning.
+SAME_DAY_UNTIL = time(17, 30)
 
 
 def _season(season: int, spec: ModelSpec = HAIKU) -> tuple[date, date]:
@@ -100,8 +105,8 @@ def collect(
     """Save the earnings filings of every listed company. Safe to stop and repeat."""
     first, last = _season(season)
     # A company is asked once, so asking early would lose its later releases.
-    if clock().astimezone(NEW_YORK).date() <= last:
-        raise ValueError(f"Season {season} is not over before {last}.")
+    if clock().astimezone(NEW_YORK).date() < STARTS[season]:
+        raise ValueError(f"Season {season} starts on {STARTS[season]}.")
     root.mkdir(parents=True, exist_ok=True)
     held = root / "season.txt"
     if held.exists() and held.read_text() != str(season):
@@ -218,7 +223,9 @@ def lines(root: Path, season: int) -> tuple[pd.DataFrame, Counter]:
         for ticker, at in zip(table["ticker"], table["at"], strict=True)
     ]
     table = table.assign(
-        accession=[f["accession"] for f in filings], first=table["at"] - 1
+        accession=[f["accession"] for f in filings],
+        known=[available(f["accepted"]) for f in filings],
+        first=table["at"] - 1,
     )
     days = [_day(f["accepted"]) for f in filings]
     inside = np.array([first <= day <= last for day in days], dtype=bool)
@@ -371,6 +378,47 @@ def _beyond(
     return signals.assign(score=left.round(DIGITS))
 
 
+def _openings(
+    table: pd.DataFrame, frames: dict[str, pd.DataFrame], index: pd.DatetimeIndex
+) -> tuple[np.ndarray, np.ndarray]:
+    """What stands at the first open after each release: how far the stock opened from
+    its last close, less the index, and whether the release was out by the evening
+    before."""
+
+    def jumps(name: str) -> np.ndarray:
+        frame = frames[name].reindex(index)
+        factor = frame["Adj Close"] / frame["Close"]
+        opened = np.log(frame["Open"] * factor).shift(-1)
+        return (opened - np.log(frame["Adj Close"])).to_numpy()
+
+    market = jumps(earnings.MARKET)
+    each = {name: jumps(name) for name in table["ticker"].unique()}
+    first = table["first"].to_numpy(dtype=np.int64)
+    jump = [
+        each[name][at] - market[at]
+        for name, at in zip(table["ticker"], first, strict=True)
+    ]
+    known = [moment.astimezone(NEW_YORK) for moment in table["known"]]
+    # A run in the evening before the open can read these.
+    early = [
+        moment.date() < index[at + 1].date() and moment.time() <= SAME_DAY_UNTIL
+        for moment, at in zip(known, first, strict=True)
+    ]
+    return np.array(jump, dtype=float), np.array(early, dtype=bool)
+
+
+def _verdict(main: dict, *others: dict) -> str:
+    """The common test's verdict. The plans ask of a pass that other numbers are above
+    zero too."""
+    if main["verdict"] == "too few events":
+        return "inconclusive"
+    if main["verdict"] == "pass" and not all(
+        (judged["main_bp"] or 0) > 0 for judged in others
+    ):
+        return "inconclusive"
+    return main["verdict"]
+
+
 def _fingerprint(root: Path, answers: list) -> str:
     digest = hashlib.sha256()
     for path in (
@@ -382,6 +430,34 @@ def _fingerprint(root: Path, answers: list) -> str:
         digest.update(path.name.encode() + path.read_bytes())
     digest.update(json.dumps(answers).encode())
     return digest.hexdigest()
+
+
+def _first_open(
+    table: pd.DataFrame,
+    checklist: list,
+    frames: dict[str, pd.DataFrame],
+    index: pd.DatetimeIndex,
+    data: dict[str, np.ndarray],
+    judge: Callable[..., dict],
+    main: dict,
+) -> dict:
+    """The study of docs/studies/unseen-first-open.md, on the same answers."""
+    jump, early = _openings(table, frames, index)
+    signals = _signals(table, checklist, at="first")
+    scored = np.array([v is not None for v in checklist], dtype=bool)
+    in_time = [v if e else None for v, e in zip(checklist, early, strict=True)]
+    plain = judge(signals, data)
+    beyond = judge(_beyond(signals, jump[scored], data, index))
+    in_the_evening = judge(_signals(table, in_time, at="first"))
+    verdict = _verdict(main, plain, beyond, in_the_evening)
+    return {
+        "verdict": verdict,
+        "decision": FIRST_OPEN[verdict],
+        "main": main,
+        "plain": plain,
+        "beyond_jump": beyond,
+        "early": in_the_evening,
+    }
 
 
 def measure(root: Path, *, season: int, errand: Errand, spec: ModelSpec) -> dict:
@@ -442,14 +518,6 @@ def measure(root: Path, *, season: int, errand: Errand, spec: ModelSpec) -> dict
         )
     )
 
-    verdict = main["verdict"]
-    if verdict == "too few events":
-        verdict = "inconclusive"
-    # The plan asks two more things of a pass: it shows in plain returns, and it is
-    # more than an echo of the price reaction.
-    if verdict == "pass" and not all((j["main_bp"] or 0) > 0 for j in (plain, beyond)):
-        verdict = "inconclusive"
-
     together = [
         next(a["value"] for a in _answers(line, r, None, VERSION) if a["arm"] == BOTH)
         if np.isfinite(line["surprise"])
@@ -468,6 +536,12 @@ def measure(root: Path, *, season: int, errand: Errand, spec: ModelSpec) -> dict
         "first_open": judge(_signals(table, checklist, at="first")),
         "favorites_bp": main["favorites_bp"],
     }
+    first_open = None
+    # The first season gave the idea, so it cannot test it.
+    if season == 2:
+        first_open = _first_open(
+            table, checklist, frames, index, data, judge, secondary["first_open"]
+        )
     questions = {}
     for name in QUESTIONS:
         values = [
@@ -513,11 +587,13 @@ def measure(root: Path, *, season: int, errand: Errand, spec: ModelSpec) -> dict
         "spent_usd": round(spent, 4),
         "tries": bench.ATTEMPTS,
         "lucky_chance": round(bench.lucky_chance(bench.ATTEMPTS), 4),
-        "verdict": verdict,
+        # A pass shows in plain returns, and is more than an echo of the reaction.
+        "verdict": _verdict(main, plain, beyond),
         "main": main,
         "plain": plain,
         "beyond_reaction": beyond,
         "secondary": secondary,
+        "first_open_study": first_open,
         "questions_note": "Ideas for a later version only. One of twelve will look "
         "good by luck.",
         "questions": questions,
@@ -526,6 +602,17 @@ def measure(root: Path, *, season: int, errand: Errand, spec: ModelSpec) -> dict
     return report
 
 
+# The table "What each result means" of docs/studies/unseen-first-open.md.
+FIRST_OPEN = {
+    "pass": "The first result of the AI arm that was announced before it was measured. "
+    "A run in the evening then reads the releases of that day before the next open and "
+    "locks its answers on paper. That record has to agree before a paper portfolio "
+    "uses it.",
+    "inconclusive": "Nothing is built on it. A third season with the same rule can "
+    "follow in April 2027, as its own attempt, if the owner agrees to its cost of "
+    "about $3.",
+    "fail": "The advantage of the first season was luck. The idea is dropped.",
+}
 DROPPED = (
     "The reader in this form is dropped as a way to pick stocks. The nightly reading "
     "stops."

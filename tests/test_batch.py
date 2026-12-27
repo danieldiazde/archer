@@ -56,6 +56,9 @@ class Server:
         self.outcome, self.model, self.stop = "succeeded", HAIKU.name, "end_turn"
         self.text, self.reverse, self.forget = reply(), False, 0
         self.expiring = 0
+        # Release numbers: replies that cannot be read, and requests that the first
+        # batch gives back unprocessed.
+        self.garbled, self.lost, self.fetched = set(), set(), []
         self.now, self.created, self.short = [NOW], [], 0
 
     def post(self, url, *, json, headers, timeout, allow_redirects):
@@ -103,14 +106,18 @@ class Server:
 
     def _lines(self, number):
         rows = []
+        self.fetched.append(number)
         for sent in self.batches[number][self.forget + self.short :]:
             outcome = "expired" if number < self.expiring else self.outcome
+            if number == 0 and release_number(sent) in self.lost:
+                outcome = "expired"
+            text = "no" if release_number(sent) in self.garbled else self.text
             result = {"type": outcome}
             if outcome == "succeeded":
                 result["message"] = {
                     "model": self.model,
                     "stop_reason": self.stop,
-                    "content": [{"type": "text", "text": self.text}],
+                    "content": [{"type": "text", "text": text}],
                     "usage": {"input_tokens": 9000, "output_tokens": 1500},
                 }
             elif outcome.startswith("errored"):
@@ -125,6 +132,18 @@ class Server:
     def times_accepted(self):
         users = [r["params"]["messages"][0]["content"] for b in self.batches for r in b]
         return {u: users.count(u) for u in users}
+
+
+def release_number(sent):
+    """Which release a sent request holds. None for a made up one."""
+    if "params" not in sent:
+        return None
+    text = sent["params"]["messages"][0]["content"]
+    return int(text.split("Release number ")[1].split(".")[0])
+
+
+def sent_numbers(server):
+    return [[release_number(sent) for sent in batch] for batch in server.batches]
 
 
 def adapter(server, waits=None):
@@ -757,7 +776,7 @@ class Remote:
         return root
 
 
-def interrupted(monkeypatch, root, server, remote, at, limit):
+def interrupted(monkeypatch, root, server, remote, at, limit, most_bytes):
     """Stop the run before or after a write, a request or a save."""
     points = count()
 
@@ -782,7 +801,7 @@ def interrupted(monkeypatch, root, server, remote, at, limit):
                 root,
                 server,
                 limit=limit,
-                most_bytes=size(1) * 2,
+                most_bytes=most_bytes,
                 save=around(remote.save_from(root)),
             )
             finish(errand, server)
@@ -800,13 +819,40 @@ def finish(errand, server):
     raise AssertionError("The errand never finished.")
 
 
+def look_first(server, first):
+    """Fail if a third request goes out before the first two have their replies."""
+    post = server.post
+
+    def watched(url, **request):
+        if 3 in [release_number(sent) for sent in request["json"]["requests"]]:
+            read = {
+                release_number(sent)
+                for number in server.fetched
+                if number >= server.expiring
+                for sent in server.batches[number]
+            }
+            assert len(read) >= first, "Sent before the first replies were there."
+        return post(url, **request)
+
+    server.post = watched
+
+
+# With room for all three in one batch, only the rule about the first replies holds
+# the third back.
+@pytest.mark.parametrize(("first", "room"), [(25, 2), (2, 3)])
 @pytest.mark.parametrize("expiring", [0, 1])
-def test_stopping_anywhere_never_pays_twice(tmp_path, monkeypatch, expiring):
+def test_stopping_anywhere_never_pays_twice(
+    tmp_path, monkeypatch, expiring, first, room
+):
+    monkeypatch.setattr("archer.reader.errand.FIRST", first)
     limit = sum(worst(i) for i in (1, 2, 3)) * 1.5
+    most_bytes = size(1) * room
     for at in count():
         root, server, remote = tmp_path / str(at), Server(), Remote()
         server.expiring, server.slow = expiring, 1
-        if not interrupted(monkeypatch, root, server, remote, at, limit):
+        if first == 2:
+            look_first(server, first)
+        if not interrupted(monkeypatch, root, server, remote, at, limit, most_bytes):
             break
         # A new machine has only what was saved.
         root = remote.fresh(tmp_path / f"{at}-fresh")
@@ -814,7 +860,7 @@ def test_stopping_anywhere_never_pays_twice(tmp_path, monkeypatch, expiring):
             root,
             server,
             limit=limit,
-            most_bytes=size(1) * 2,
+            most_bytes=most_bytes,
             save=remote.save_from(root),
         )
         finish(errand, server)
@@ -1231,3 +1277,226 @@ def test_two_unsure_sends_of_one_size_never_pay_twice(tmp_path, arrived):
     assert set(errand.answers()) == {"r1", "r2"}
     assert set(server.times_accepted().values()) == {1}
     assert calls.spent() == pytest.approx(2 * ONE)
+
+
+def stopped(readable, requests):
+    return (
+        f"Only {readable} of {requests} requests have a readable reply. "
+        "Nothing more is sent until the cause is repaired."
+    )
+
+
+def test_the_first_batch_holds_25_in_the_order_asked(tmp_path):
+    server = Server()
+    errand, calls = build(tmp_path, server)
+    asked = wanted(*range(59, -1, -1))
+    assert errand.step(asked).sent == 25
+    got = errand.step(asked)
+    assert (got.state, got.collected, got.sent) == ("sent", 25, 35)
+    assert errand.step(asked).state == "done"
+    assert sent_numbers(server) == [list(range(59, 34, -1)), list(range(34, -1, -1))]
+    assert set(server.times_accepted().values()) == {1}
+    assert calls.spent() == pytest.approx(60 * ONE)
+
+
+@pytest.mark.parametrize(("bad", "goes_on"), [(3, False), (2, True)])
+def test_nine_in_ten_of_the_first_replies_must_be_readable(tmp_path, bad, goes_on):
+    server = Server()
+    server.garbled = set(range(bad))
+    errand, calls = build(tmp_path, server)
+    errand.step(wanted(*range(40)))
+    if goes_on:
+        # 23 of 25 is 92%. The two get their second try.
+        assert errand.step(wanted(*range(40))).sent == 17
+        return
+    # 22 of 25 is 88%.
+    for current in (errand, errand, build(tmp_path, server)[0]):
+        got = current.step(wanted(*range(40)))
+        assert (got.state, got.sent, got.not_before) == ("problem", 0, None)
+        assert got.problems[0] == stopped(22, 25)
+    assert len(server.posts) == 1 and len(calls.rows) == 25
+    assert build(tmp_path, server)[1].spent() == pytest.approx(25 * ONE)
+
+
+@pytest.mark.parametrize(("bad", "sent"), [(1, 6), (2, 0)])
+def test_exactly_nine_in_ten_is_enough(tmp_path, monkeypatch, bad, sent):
+    monkeypatch.setattr("archer.reader.errand.FIRST", 10)
+    server = Server()
+    server.garbled = set(range(bad))
+    errand, _ = build(tmp_path, server)
+    errand.step(wanted(*range(15)))
+    assert errand.step(wanted(*range(15))).sent == sent
+
+
+def test_a_repaired_check_lets_the_errand_go_on_by_itself(tmp_path):
+    server = Server()
+    server.text = reply(debt=None)
+    errand, _ = build(tmp_path, server)
+    refusing(errand)
+    errand.step(wanted(*range(40)))
+    assert errand.step(wanted(*range(40))).problems[0] == stopped(0, 25)
+    errand, calls = build(tmp_path, server)
+    got = errand.step(wanted(*range(40)))
+    assert (got.state, got.sent, got.problems) == ("sent", 15, ())
+    assert errand.step(wanted(*range(40))).state == "done"
+    assert len(errand.answers()) == 40
+    assert set(server.times_accepted().values()) == {1}
+    assert calls.spent() == pytest.approx(40 * ONE)
+
+
+def test_one_readable_reply_is_enough_for_a_request(tmp_path, monkeypatch):
+    monkeypatch.setattr("archer.reader.errand.FIRST", 2)
+    server = Server()
+    server.text = reply(debt=None)
+    errand, _ = build(tmp_path, server)
+    refusing(errand).step(wanted(1, 2))
+    # The first replies are collected, and no second try goes out.
+    assert errand.step(wanted(1, 2)).problems[0] == stopped(0, 2)
+    server.garbled = {1, 2}
+    # A second try that was paid before this rule existed. One goes out per step.
+    monkeypatch.setattr("archer.reader.errand.FIRST", 3)
+    for _ in range(3):
+        errand.step(wanted(1, 2))
+    monkeypatch.setattr("archer.reader.errand.FIRST", 2)
+    errand, calls = build(tmp_path, server)
+    assert [r["problem"] is None for r in calls.rows] == [False] * 4
+    assert errand.step(wanted(1, 2, 3)).sent == 1
+    assert [r["problem"] is None for r in calls.rows[:4]] == [True, True, False, False]
+
+
+def test_requests_that_came_back_unprocessed_do_not_count(tmp_path):
+    server = Server()
+    server.lost = set(range(10))
+    errand, calls = build(tmp_path, server)
+    for _ in range(4):
+        got = errand.step(wanted(*range(60)))
+    assert got.state == "done"
+    first, second, third = sent_numbers(server)
+    assert first == list(range(25))
+    assert second == list(range(10)) and third == list(range(25, 60))
+    assert calls.spent() == pytest.approx(60 * ONE)
+
+
+def test_a_provider_that_never_answers_stops_the_errand(tmp_path):
+    server = Server()
+    server.expiring = 100
+    errand, calls = build(tmp_path, server)
+    for _ in range(8):
+        got = errand.step(wanted(*range(60)))
+        # One reading of the files must say the same as the errand that wrote them.
+        errand, calls = build(tmp_path, server)
+    assert (got.state, got.sent, got.problems[0]) == ("problem", 0, stopped(0, 25))
+    assert sent_numbers(server) == [list(range(25))] * 4 and calls.spent() == 0
+    # A person has found the cause, and the first batch is small again.
+    server.expiring = 0
+    errand.try_again()
+    assert errand.step(wanted(*range(60))).sent == 25
+    assert errand.step(wanted(*range(60))).sent == 35
+
+
+def test_answers_that_get_lost_stop_the_errand(tmp_path):
+    server = Server()
+    server.forget = 25
+    errand, calls = build(tmp_path, server)
+    for _ in range(6):
+        got = errand.step(wanted(*range(100)))
+    assert (got.state, got.sent, got.problems[0]) == ("problem", 0, stopped(0, 25))
+    # Each request gets two tries, because a lost one may have been paid for.
+    first, second, third = sent_numbers(server)
+    assert first == second == list(range(25)) and third == list(range(25, 50))
+
+
+def test_a_finished_errand_is_done_whatever_the_share(tmp_path, monkeypatch):
+    # The study has a rule of its own for how many releases need a score.
+    server = Server()
+    server.garbled = set(range(4))
+    errand, _ = build(tmp_path, server)
+    asked = wanted(*range(30))
+    with monkeypatch.context() as patch:
+        patch.setattr("archer.reader.errand.READABLE", 0.0)
+        for _ in range(3):
+            errand.step(asked)
+    assert errand.step(asked).state == "done"
+    assert len(errand.answers()) == 26 and len(errand.refused()) == 4
+    assert errand.step([*asked, *wanted(99)]).problems[0] == stopped(26, 30)
+
+
+def test_below_25_wanted_a_bad_reply_still_gets_its_second_try(tmp_path):
+    server = Server()
+    server.garbled = {3}
+    errand, calls = build(tmp_path, server)
+    assert errand.step(wanted(*range(10))).sent == 10
+    assert errand.step(wanted(*range(10))).sent == 1
+    assert errand.step(wanted(*range(10))).state == "done"
+    assert set(errand.refused()) == {"r3"} and len(errand.answers()) == 9
+    assert calls.spent() == pytest.approx(11 * ONE)
+
+
+def test_a_later_batch_of_unreadable_replies_is_not_repeated(tmp_path):
+    server = Server()
+    server.garbled = set(range(25, 60))
+    errand, calls = build(tmp_path, server)
+    errand.step(wanted(*range(60)))
+    assert errand.step(wanted(*range(60))).sent == 35
+    for _ in range(3):
+        got = errand.step(wanted(*range(60)))
+        assert (got.state, got.problems[0]) == ("problem", stopped(25, 60))
+    assert len(server.posts) == 2 and calls.spent() == pytest.approx(60 * ONE)
+
+
+def test_a_held_first_batch_lets_nothing_else_out(tmp_path):
+    server = Server()
+    server.break_after = requests.ReadTimeout()
+    errand, calls = build(tmp_path, server)
+    errand.step(wanted(*range(60)))
+    server.break_after = None
+    # Nobody knows yet whether the 25 arrived.
+    got = errand.step(wanted(*range(60)))
+    assert (got.state, got.sent) == ("problem", 0) and HELD in got.problems[0]
+    assert got.not_before == (NOW + timedelta(minutes=10)).isoformat()
+    assert len(server.posts) == 1 and len(calls.rows) == 25
+    later(server, minutes=10)
+    got = errand.step(wanted(*range(60)))
+    assert (got.collected, got.sent) == (25, 35)
+
+
+def test_held_requests_take_only_their_own_places(tmp_path):
+    server = Server()
+    server.break_after = requests.ReadTimeout()
+    errand, _ = build(tmp_path, server)
+    errand.step(wanted(*range(10)))
+    server.break_after = None
+    assert errand.step(wanted(*range(60))).sent == 15
+
+
+@pytest.mark.parametrize("garbled", [set(), set(range(30))])
+def test_replies_of_another_season_do_not_count(tmp_path, garbled):
+    server = Server()
+    server.garbled = garbled
+    errand, _ = build(tmp_path, server)
+    first = wanted(*range(30))
+    errand.step(first)
+    errand.step(first)
+    errand.step(first)
+    before = len(server.posts)
+    errand, _ = build(tmp_path, server)
+    server.garbled = set(range(100, 160))
+    second = wanted(*range(100, 160))
+    # Good replies of the first season open no door, and bad ones close none.
+    assert errand.step(second).sent == 25
+    assert errand.step(second).problems[0] == stopped(0, 25)
+    assert len(server.posts) == before + 1
+
+
+def test_more_than_25_held_requests_let_nothing_out(tmp_path, monkeypatch):
+    server = Server()
+    server.break_after = requests.ReadTimeout()
+    errand, _ = build(tmp_path, server)
+    # A large batch that was sent before this rule existed, and may have arrived.
+    with monkeypatch.context() as patch:
+        patch.setattr("archer.reader.errand.FIRST", 30)
+        errand.step(wanted(*range(30)))
+    server.break_after = None
+    assert errand.step(wanted(*range(60))).sent == 0
+    # Held requests of another season take no place.
+    assert errand.step(wanted(*range(100, 160))).sent == 25

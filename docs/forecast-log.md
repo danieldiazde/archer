@@ -87,7 +87,7 @@ A warning is a forecast on paper. Nothing acts on it.
 
 ## Late reports
 
-A company that cannot file its annual or quarterly report on time must say so in a Form NT 10-K or NT 10-Q. The [first study](studies/late-filings.md) found that such stocks did worse for three months, but its comparison was unfair. The [fair study](studies/late-filings-fair.md) looks back again. Every look back misses companies that failed, because free price data forgets them. A log kept from now on writes each case down before anyone knows what happens.
+A company that cannot file its annual or quarterly report on time must say so in a Form NT 10-K or NT 10-Q. The [first study](studies/late-filings.md) found that such stocks did worse for three months, but its comparison was unfair. The [fair study](studies/late-filings-fair.md#result) found a loss of 3.55% since 2015 and no reliable one before. Every look back misses companies that failed, because free price data forgets them. A log kept from now on writes each case down before anyone knows what happens.
 
 ```sh
 export SEC_CONTACT="Your Name you@example.com"
