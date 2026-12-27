@@ -1279,10 +1279,10 @@ def test_two_unsure_sends_of_one_size_never_pay_twice(tmp_path, arrived):
     assert calls.spent() == pytest.approx(2 * ONE)
 
 
-def stopped(readable, replies):
+def stopped(readable, requests):
     return (
-        f"Only {readable} of {replies} replies can be read. "
-        "Nothing more is sent until the reader is repaired."
+        f"Only {readable} of {requests} requests have a readable reply. "
+        "Nothing more is sent until the cause is repaired."
     )
 
 
@@ -1375,6 +1375,35 @@ def test_requests_that_came_back_unprocessed_do_not_count(tmp_path):
     assert first == list(range(25))
     assert second == list(range(10)) and third == list(range(25, 60))
     assert calls.spent() == pytest.approx(60 * ONE)
+
+
+def test_a_provider_that_never_answers_stops_the_errand(tmp_path):
+    server = Server()
+    server.expiring = 100
+    errand, calls = build(tmp_path, server)
+    for _ in range(8):
+        got = errand.step(wanted(*range(60)))
+        # One reading of the files must say the same as the errand that wrote them.
+        errand, calls = build(tmp_path, server)
+    assert (got.state, got.sent, got.problems[0]) == ("problem", 0, stopped(0, 25))
+    assert sent_numbers(server) == [list(range(25))] * 4 and calls.spent() == 0
+    # A person has found the cause, and the first batch is small again.
+    server.expiring = 0
+    errand.try_again()
+    assert errand.step(wanted(*range(60))).sent == 25
+    assert errand.step(wanted(*range(60))).sent == 35
+
+
+def test_answers_that_get_lost_stop_the_errand(tmp_path):
+    server = Server()
+    server.forget = 25
+    errand, calls = build(tmp_path, server)
+    for _ in range(6):
+        got = errand.step(wanted(*range(100)))
+    assert (got.state, got.sent, got.problems[0]) == ("problem", 0, stopped(0, 25))
+    # Each request gets two tries, because a lost one may have been paid for.
+    first, second, third = sent_numbers(server)
+    assert first == second == list(range(25)) and third == list(range(25, 50))
 
 
 def test_below_25_wanted_a_bad_reply_still_gets_its_second_try(tmp_path):

@@ -38,8 +38,8 @@ SETTLING = timedelta(minutes=10)
 EARLIEST, LATEST = timedelta(minutes=5), timedelta(minutes=60)
 # The provider ends a batch after 24 hours.
 OVERDUE = timedelta(hours=30)
-# A change in how the model replies should cost the price of FIRST releases, not of
-# thousands. A reader that works reads nearly every reply: 99.8% in season 1.
+# A reader that is broken from the start should cost the price of FIRST releases, not of
+# thousands. One that works reads nearly every reply: 99.8% in season 1.
 FIRST = 25
 READABLE = 0.9
 # The provider bills when it processes, so a late batch would cost next month's money.
@@ -344,25 +344,27 @@ class Errand:
         if names:
             self._write({"event": "named", "names": names})
 
-        replied: dict[str, bool] = {}
+        held, worn = self._held(), self._worn_out()
+        # Whether each request that is over has a reply that can be read. One that was
+        # refused, or came back unprocessed too often, has none.
+        over = {key: False for key in texts if key in worn or key in self.closed}
         for row in self.calls.rows:
             key = row["key"]
             if key in texts and row.get("reply") is not None:
-                replied[key] = replied.get(key, False) or row["problem"] is None
-        replies, readable = len(replied), sum(replied.values())
-        if replies >= FIRST and readable / replies < READABLE:
+                over[key] = over.get(key, False) or row["problem"] is None
+        readable = sum(over.values())
+        if len(over) >= FIRST and readable / len(over) < READABLE:
             why = (
-                f"Only {readable} of {replies} replies can be read. "
-                "Nothing more is sent until the reader is repaired."
+                f"Only {readable} of {len(over)} requests have a readable reply. "
+                "Nothing more is sent until the cause is repaired."
             )
             # It comes before the single failures, because a caller shows only a few.
             return Report("problem", 0, collected, (why, *problems))
 
-        held, worn, size, full = self._held(), self._worn_out(), 0, False
-        room = MOST_REQUESTS
-        if replies < FIRST:
+        size, full, room = 0, False, MOST_REQUESTS
+        if len(over) < FIRST:
             # A held request may have been sent, so it takes its place among the first.
-            room = min(room, FIRST - len(replied.keys() | (held & texts.keys())))
+            room = min(room, FIRST - len(over.keys() | (held & texts.keys())))
         now = self._now()
         closing = (now + CLOSING).strftime("%Y-%m") != now.strftime("%Y-%m")
         reserved: list[tuple[int, str, float]] = []
