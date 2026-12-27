@@ -36,6 +36,8 @@ This is new information in Archer's sense: something in the text that the price 
 
 If fewer than 80% of the releases get a score, nothing is measured until the cause is found.
 
+**Corrected on December 26, 2026, before any answer was compared with a return.** The instructions call null a good answer where a release does not say something. In 1,667 of the first 3,560 replies the model wrote only null there. The program expected null for the score and null for the quote, refused the whole reply and asked once more. After that, 696 of 2,597 releases had no usable reply, so the rule above would have stopped the study. A bare null now means that the release does not say. All replies are saved, so none is asked or paid again, and the first readable reply of each release counts. The questions, the instructions and the scoring are unchanged. The needless repeats cost about $1.17.
+
 The range of a single season resamples weeks. It covers luck in the choice of companies. It cannot cover luck in the season itself, because one season is a single stretch of time. That is what the second season is for.
 
 | Season 1 | Season 2 | What happens |

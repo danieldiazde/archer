@@ -24,7 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Daily forecasts use the closing quote while the newest close is still blank. The SEC feed is read as UTC, which it is. The earnings study is revised before any result, and the reader's quote check ignores signs in tables.
 - A [registered study](docs/studies/crowd-jumps.md) of jumps on heavy trading without company news. It passed: they did worse than similar stocks over the next month.
 - A [repeat on other companies](docs/studies/crowd-jumps-repeat.md), inconclusive with a data fault, and a [nightly crowd warning](docs/forecast-log.md#crowd-warnings) scored a month later.
-- A registered study of [late filing notices](docs/studies/late-filings.md). No result yet.
+- A registered study of [late filing notices](docs/studies/late-filings.md#result). After a first notice, stocks did 4.7% worse than others over three months. It passed, but against an unfair comparison: the other companies were chosen from those that are large today.
+- A registered [fair repeat](docs/studies/late-filings-fair.md) of that study. Both sides come from the same list, each late company is compared with similar stocks, and the years 2004 to 2014 are added. No result yet.
+- New late reports are [logged every night](docs/forecast-log.md#late-reports) on paper and compared with similar stocks three months later. A stock that disappears keeps its last known result.
+- A monthly list of the [stocks that surprised most](docs/company-table.md#the-months-surprises) against similar ones, with what each company had filed before. It gives ideas and tests nothing.
+- [How Archer builds](docs/building.md): eight steps from an idea to a result, a [template](docs/studies/template.md) for plans, and a test that checks every plan.
 - A [rule for broken prices](docs/studies/crowd-jumps-revision.md#the-rule), such as new shares after a bankruptcy. With it, the first crowd study still passes and its repeat shows nothing, so the signal is not confirmed.
 - A [company table](docs/company-table.md) of all liquid US companies with prices and reported figures as known on one day. Stocks become the universe and ETFs the benchmark ([decision 0017](docs/decisions/0017-stock-universe.md)).
 - A [stock score](docs/stock-score.md) with one fixed formula, locked every four weeks and compared with an index fund and with all other companies. Stocks that leave the market keep their last known result. Not started on real data.
@@ -32,9 +36,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `check-prices` lists sudden changes in a study's frozen prices.
 - A [test of the AI reader on releases it has never seen](docs/studies/unseen-releases.md), registered in two seasons. The model was trained up to June 30, 2026, so releases from July on are new to it. No result yet.
 - Old releases are read in batches at half the price. An interrupted run does not pay twice.
+- The AI reader accepts a bare null as "the release does not say", which nearly half of its first real replies used. Replies that were refused for this are read again, without asking or paying for them again.
 - One [common test](docs/bench.md) for every new idea about stocks. It compares with similar stocks, counts costs, checks the result against chance in two ways, and shows how many ideas were tried.
-- A nightly search for [small buyback offers](docs/studies/small-offers.md) that favor holders of fewer than 100 shares, logged on paper, and a registered look back. No result yet.
+- A nightly search for [small buyback offers](docs/studies/small-offers.md#result) that favor holders of fewer than 100 shares, logged on paper, and a registered look back. It is inconclusive: 17 offers in twelve years made about $17 each.
 - A [paper portfolio](docs/paper-portfolio.md) of 40 stocks that follows the stock score inside [fixed limits](docs/decisions/0018-paper-portfolio.md) and is compared with an index fund after costs.
+- A [registered study](docs/studies/report-changes.md) of companies that rewrite their reports. It counts the words that each annual and quarterly report shares with the one from a year earlier. No AI and no cost. No result yet.
 - [A merge starts the waiting jobs](docs/decisions/0019-waiting-jobs.md) of the private runner, and they restart themselves after an outage.
 - The [earnings study](docs/studies/earnings-drift.md#result) failed. Buying after a strong price reaction earned nothing before costs.
 

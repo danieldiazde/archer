@@ -17,6 +17,8 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = Path("src/archer")
 PRIVATE = {".git", ".venv", "runs", "data", ".env"}
+# The whole suite takes a quarter of an hour on one core.
+EVERYTHING = ["-n", "auto", "--dist", "loadfile"]
 
 
 @dataclass(frozen=True)
@@ -671,6 +673,13 @@ BUGS = (
         tests="test_events.py",
     ),
     Bug(
+        "refused-header-page-ends-the-try",
+        "events/edgar.py",
+        "missing = (403, 404, *RETRIED)",
+        "missing = (404, *RETRIED)",
+        tests="test_events.py",
+    ),
+    Bug(
         "public-float-upside-down",
         "companies/facts.py",
         "low <= n / public <= high",
@@ -798,7 +807,148 @@ BUGS = (
         "return MONTHLY_USD",
         tests="test_unseen.py",
     ),
+    # Reports that changed
+    Bug(
+        "report-compared-with-the-other-form",
+        "events/changes.py",
+        '            other["form"] == report["form"]\n            and low <= apart <= high',
+        "            low <= apart <= high",
+        tests="test_changes.py",
+    ),
+    Bug(
+        "report-compared-with-one-not-out-yet",
+        "events/changes.py",
+        "and _published(other) < _published(report)",
+        "and True",
+        tests="test_changes.py",
+    ),
+    Bug(
+        "report-bought-a-day-too-early",
+        "events/changes.py",
+        "bisect_left(sessions, day) + 1",
+        "bisect_left(sessions, day)",
+        tests="test_changes.py",
+    ),
+    Bug(
+        "group-of-today-in-the-past",
+        "events/changes.py",
+        "number = int(group[at])",
+        "number = int(group[-1])",
+        tests="test_changes.py",
+    ),
+    Bug(
+        "hidden-parts-of-a-report-count",
+        "events/changes.py",
+        'page = _visible(_HIDDEN.sub(" ", page))',
+        'page = _HIDDEN.sub(" ", page)',
+        tests="test_changes.py",
+    ),
+    Bug(
+        "words-that-were-dropped-are-free",
+        "events/changes.py",
+        "/ len(now.keys() | before.keys())",
+        "/ len(now.keys())",
+        tests="test_changes.py",
+    ),
+    Bug(
+        "annual-and-quarterly-in-one-ranking",
+        "events/changes.py",
+        'reports.groupby(["form", "quarter"])',
+        'reports.groupby(["quarter"])',
+        tests="test_changes.py",
+    ),
+    Bug(
+        "small-stocks-as-the-yardstick",
+        "events/changes.py",
+        '(data["dollars"] >= FLOOR) & ~funds',
+        "~funds",
+        tests="test_changes.py",
+    ),
+    Bug(
+        "funds-as-the-yardstick",
+        "events/changes.py",
+        '(data["dollars"] >= FLOOR) & ~funds',
+        '(data["dollars"] >= FLOOR)',
+        tests="test_changes.py",
+    ),
+    Bug(
+        "report-judged-before-its-time-is-over",
+        "events/changes.py",
+        'scored["at"] + HOLD < len(index)',
+        'scored["at"] + SOON < len(index)',
+        tests="test_changes.py",
+    ),
+    Bug(
+        "old-edge-counts-as-a-pass",
+        "events/changes.py",
+        "_verdict(main, plain, before, since)",
+        "_verdict(main, plain, before)",
+        tests="test_changes.py",
+    ),
+    Bug(
+        "outage-gives-up-good-pages",
+        "events/changes.py",
+        "    _check_server(edgar, key, url)\n",
+        "",
+        tests="test_changes.py",
+    ),
+    Bug(
+        "market-counts-as-a-company",
+        "events/changes.py",
+        "for path in _price_files(root)} - {earnings.MARKET}",
+        "for path in _price_files(root)}",
+        tests="test_changes.py",
+    ),
+    Bug(
+        "unreadable-reports-are-judged",
+        "events/changes.py",
+        "if reports > MOST_UNREADABLE * len(wanted):",
+        "if False:",
+        tests="test_changes.py",
+    ),
+    Bug(
+        "broken-page-tried-for-ever",
+        "events/changes.py",
+        "counts[key] = counts.get(key, 0) + 1",
+        "counts[key] = counts.get(key, 0)",
+        tests="test_changes.py",
+    ),
+    Bug(
+        "slow-company-loses-its-counts",
+        "events/changes.py",
+        "if len(failed) > bad and until():",
+        "if False:",
+        tests="test_changes.py",
+    ),
+    Bug(
+        "threads-share-no-pace",
+        "events/edgar.py",
+        "if now >= self._next:",
+        "if True:",
+        tests="test_changes.py",
+    ),
     # Paid batches
+    Bug(
+        "bare-null-is-no-answer",
+        "reader/earnings.py",
+        "key: SILENT if value is None else Answer",
+        "key: Answer",
+        tests="test_reader.py",
+    ),
+    Bug(
+        "paid-replies-stay-refused",
+        "reader/errand.py",
+        "if self.calls.read_again(self.check):",
+        "if False:",
+        tests="test_batch.py",
+    ),
+    Bug(
+        "cut-off-reply-accepted-later",
+        "reader/calls.py",
+        "if problem.startswith(final):",
+        "if False:",
+        tests="test_batch.py",
+    ),
     Bug(
         "wait-counted-from-before-the-send",
         "reader/errand.py",
@@ -963,6 +1113,211 @@ BUGS = (
         "final_weight_bp=_weight(snapshot, selected)",
         tests="test_risk.py",
     ),
+    # The fair test of late reports, and the month's surprises
+    Bug(
+        "late-repeat-after-a-year",
+        "events/fair.py",
+        "if not before or filed - before > late.QUIET:",
+        "if not before or filed - before >= late.QUIET:",
+        tests="test_fair.py",
+    ),
+    Bug(
+        "late-traded-before-filed",
+        "events/fair.py",
+        'index.searchsorted(filed, side="right")',
+        'index.searchsorted(filed, side="left")',
+        tests="test_fair.py",
+    ),
+    Bug(
+        "fund-as-similar-stock",
+        "events/fair.py",
+        'data["dollars"][:, np.isin(data["names"], list(funds))] = np.nan',
+        "pass",
+        tests="test_fair.py",
+    ),
+    Bug(
+        "second-part-not-needed",
+        "events/fair.py",
+        'if first["verdict"] != "pass":',
+        'if first["verdict"] == "fail":',
+        tests="test_fair.py",
+    ),
+    Bug(
+        "old-index-may-be-missing",
+        "events/fair.py",
+        'if newest and getattr(exc.response, "status_code", None) in (403, 404):',
+        'if getattr(exc.response, "status_code", None) in (403, 404):',
+        tests="test_fair.py",
+    ),
+    Bug(
+        "prices-never-finish-a-part",
+        "events/fair.py",
+        "if number and until():",
+        "if until():",
+        tests="test_fair.py",
+    ),
+    Bug(
+        "lost-companies-on-the-wrong-side",
+        "events/fair.py",
+        'side = counts["late" if ticker in filers else "others"]',
+        'side = counts["others" if ticker in filers else "late"]',
+        tests="test_fair.py",
+    ),
+    Bug(
+        "fair-small-collection-saved",
+        "events/fair.py",
+        "if whole and len(companies) < FEWEST_COMPANIES",
+        "if False",
+        tests="test_fair.py",
+    ),
+    Bug(
+        "fair-thin-prices-judged",
+        "events/fair.py",
+        "lost > MOST_WITHOUT_PRICES * of",
+        "lost > of",
+        tests="test_fair.py",
+    ),
+    Bug(
+        "plain-is-not-plain",
+        "events/fair.py",
+        '"plain": judge(events, data),',
+        '"plain": judge(events),',
+        tests="test_fair.py",
+    ),
+    Bug(
+        "old-unknowns-not-counted",
+        "events/fair.py",
+        "[*saved, *held]",
+        "held",
+        tests="test_fair.py",
+    ),
+    Bug(
+        "surprises-newest-close",
+        "companies/surprises.py",
+        "completed_sessions(now.date() - timedelta(days=20), now)[-2]",
+        "completed_sessions(now.date() - timedelta(days=20), now)[-1]",
+        tests="test_surprises.py",
+    ),
+    Bug(
+        "surprises-window-shifted",
+        "companies/surprises.py",
+        "companies, start - 1)",
+        "companies, start)",
+        tests="test_surprises.py",
+    ),
+    Bug(
+        "surprises-filed-after-the-move",
+        "companies/surprises.py",
+        "accepted > close",
+        "filed > day",
+        tests="test_surprises.py",
+    ),
+    Bug(
+        "surprises-funds-compared",
+        "companies/surprises.py",
+        'dollars[:, np.isin(data["names"], funds)] = np.nan',
+        "pass",
+        tests="test_surprises.py",
+    ),
+    # The nightly log of late reports
+    Bug(
+        "late-log-first-notice-limit",
+        "forecasts/late.py",
+        "if not before or filed - before > QUIET:",
+        "if not before or filed - before >= QUIET:",
+        tests="test_forecasts_late.py",
+    ),
+    Bug(
+        "late-log-unfinished-day",
+        "forecasts/late.py",
+        "if filed >= advance(sessions[-1], 1):",
+        "if filed > advance(sessions[-1], 1):",
+        tests="test_forecasts_late.py",
+    ),
+    Bug(
+        "late-log-joint-filers",
+        "forecasts/late.py",
+        "return f\"{row['accession']} {row['cik']}\"",
+        "return f\"{row['accession']}\"",
+        tests="test_forecasts_late.py",
+    ),
+    Bug(
+        "late-log-newer-table",
+        "forecasts/late.py",
+        "return max((d for d in days if d <= case), default=min(days))",
+        "return max(days)",
+        tests="test_forecasts_late.py",
+    ),
+    Bug(
+        "late-log-later-prices",
+        "forecasts/late.py",
+        "if d <= last)",
+        ")",
+        tests="test_forecasts_late.py",
+    ),
+    Bug(
+        "late-log-cash-wait",
+        "forecasts/late.py",
+        "due.setdefault(table, []).append((cases[q], value - float(market[end])))",
+        "due.setdefault(table, []).append((cases[q], value))",
+        tests="test_forecasts_late.py",
+    ),
+    Bug(
+        "late-log-lost-first-price",
+        "forecasts/late.py",
+        "waits = PATIENCE if absent else GIVE_UP",
+        "waits = PATIENCE",
+        tests="test_forecasts_late.py",
+    ),
+    Bug(
+        "late-log-recent-blank",
+        "forecasts/late.py",
+        "RECENT = 5",
+        "RECENT = 1",
+        tests="test_forecasts_late.py",
+    ),
+    Bug(
+        "late-log-shared-ticker",
+        "forecasts/late.py",
+        'owners.setdefault(company["ticker"], company["cik_str"])',
+        'owners[company["ticker"]] = company["cik_str"]',
+        tests="test_forecasts_late.py",
+    ),
+    Bug(
+        "late-log-one-empty-answer",
+        "forecasts/late.py",
+        "and missing[key] < str(session)",
+        "and missing[key] <= str(session)",
+        tests="test_forecasts_late.py",
+    ),
+    Bug(
+        "late-log-first-day-missed",
+        "forecasts/late.py",
+        'row["filed"] >= began',
+        'row["filed"] > began',
+        tests="test_forecasts_late.py",
+    ),
+    Bug(
+        "late-log-follows-another-share",
+        "forecasts/late.py",
+        "if ticker == q.asset or not note or _same(held, note):",
+        "if True:",
+        tests="test_forecasts_late.py",
+    ),
+    Bug(
+        "late-log-forgets-the-old-ticker",
+        "forecasts/late.py",
+        "wanted = {q.asset for q in cases} | {t for t in tickers.values() if t}",
+        "wanted = {t for t in tickers.values() if t}",
+        tests="test_forecasts_late.py",
+    ),
+    Bug(
+        "late-log-saved-history",
+        "forecasts/late.py",
+        "frames | history,",
+        "frames,",
+        tests="test_forecasts_late.py",
+    ),
 )
 
 
@@ -1002,7 +1357,7 @@ def run_tests(bug: Bug | None) -> tuple[bool, str]:
         where = python("-c", "import archer; print(archer.__file__)").stdout.strip()
         if not where or not Path(where).resolve().is_relative_to(copy.resolve()):
             raise SystemExit(f"Tests would import the wrong copy: {where or 'none'}")
-        for chosen in ([f"tests/{bug.tests}"], []) if bug else ([],):
+        for chosen in ([f"tests/{bug.tests}"], EVERYTHING) if bug else (EVERYTHING,):
             # That test compares this list with the code, so any planted bug fails it.
             skip = "--ignore=tests/test_planted_bugs.py"
             result = python(

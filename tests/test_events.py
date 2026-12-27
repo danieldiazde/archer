@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime
 import numpy as np
 import pandas as pd
 import pytest
+import requests
 
 from archer.events import __main__ as cli
 from archer.events import edgar as sec
@@ -352,3 +353,34 @@ def test_sample_command_shows_both_kinds(tmp_path, monkeypatch, capsys):
     shown = json.loads(capsys.readouterr().out)
     assert [r["ticker"] for r in shown["flagged"]] == ["A"]
     assert [r["ticker"] for r in shown["not_flagged"]] == ["B"]
+
+
+@pytest.mark.parametrize("status", [403, 404])
+def test_a_missing_header_page_reads_the_full_text(monkeypatch, status):
+    asked, statuses = [], {".html": status}
+
+    def get(self, url, timeout):
+        asked.append(url)
+        response = requests.Response()
+        response.status_code = statuses.get(url[url.rindex(".") :], 200)
+        response._content = b"<TYPE>8-K\n<FILENAME>a.htm\n"
+        return response
+
+    monkeypatch.setattr(sec.requests.Session, "get", get)
+    monkeypatch.setattr(sec.time, "sleep", lambda s: None)
+    filing = sec.Filing(
+        cik=1,
+        ticker="A",
+        accession="0-1",
+        accepted="2016-03-01T17:00:00Z",
+        items=(),
+        url="https://www.sec.gov/Archives/edgar/data/1/01/a.htm",
+    )
+    assert Edgar("a@b.c").attachments(filing) == [("8-K", "a.htm")]
+    assert [url[url.rindex("/") + 1 :] for url in asked] == [
+        "0-1-index-headers.html",
+        "0-1.txt",
+    ]
+    statuses[".txt"] = status
+    with pytest.raises(requests.HTTPError, match=str(status)):
+        Edgar("a@b.c").attachments(filing)

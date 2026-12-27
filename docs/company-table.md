@@ -71,6 +71,18 @@ With the figures of December 22, 2026, the first way empties 58 companies. The s
 
 It returns the problems and every company that failed. Building the table does not run this check by itself.
 
+## The month's surprises
+
+```sh
+uv run --frozen python -m archer.companies.surprises <table.csv> <out.json>
+```
+
+It lists the 25 stocks that rose and the 25 that fell most against similar stocks in the 21 sessions that end on the second newest finished session. Funds and thin stocks are left out. Each comes with what the company had filed from 90 days before those sessions up to the close of its biggest day, at most eight filings, and the number of insider reports (Form 4) in that time. Someone reads them and asks which sign was there. It needs `SEC_CONTACT`, and prices of every company in the table.
+
+**The list only gives ideas. It tests nothing.** The stocks were chosen because of how they moved, so an idea that comes from it must be tested on other stocks or other years.
+
+A company page that fails leaves an empty list and a note. Five in a row stop the run. A company that files very much may have older filings on further pages, which are not read. A note says so.
+
 ## Companies with a new number
 
 The SEC files everything under a company number. A company that moves under a new parent can get a new number and seem to have no past. A short dated list in `table.py` joins the old number's figures to the new one. It holds Exxon, which moved on July 1, 2026. Only what the old number filed before that day is used.
@@ -99,4 +111,6 @@ The report lists large and middle companies that have no figures from a year ear
 
 ## State
 
-Built once on real companies, on December 22, 2026, with 2,787 companies. Its market values were compared with 57 published ones: 50 agreed within 10%, one was missing and six were far off. The comparison also led to funds in the list and to a company that had lost its history with a new number. The fixes are described above. The repaired version has been tested on invented companies only and has not yet run on real data.
+Built once on real companies, on December 22, 2026, with 2,787 companies. Its market values were compared with 57 published ones: 50 agreed within 10%, one was missing and six were far off. The comparison also led to funds in the list and to a company that had lost its history with a new number. The fixes are described above.
+
+The repaired version ran on December 25, 2026, for December 23, with 2,750 companies. Of the 57 published values, 51 agreed within 10%, and the other six were left empty because their share counts could not be trusted. None was far off. 61 funds were left out.

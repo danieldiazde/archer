@@ -208,6 +208,8 @@ class Errand:
 
     def _step(self, wanted: Iterable[tuple[str, str, str]]) -> Report:
         problems: list[str] = []
+        if self.calls.read_again(self.check):
+            self._save()
         self._free_unsent()
         for batch in self._in("sending"):
             # The last run stopped during the send, so the batch may exist.

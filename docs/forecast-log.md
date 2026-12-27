@@ -85,6 +85,35 @@ It uses the study's own code for the event and the outcome. It asks the SEC only
 
 A warning is a forecast on paper. Nothing acts on it.
 
+## Late reports
+
+A company that cannot file its annual or quarterly report on time must say so in a Form NT 10-K or NT 10-Q. The [first study](studies/late-filings.md) found that such stocks did worse for three months, but its comparison was unfair. The [fair study](studies/late-filings-fair.md) looks back again. Every look back misses companies that failed, because free price data forgets them. A log kept from now on writes each case down before anyone knows what happens.
+
+```sh
+export SEC_CONTACT="Your Name you@example.com"
+uv run --frozen python -m archer.forecasts runs/late late --table 2026-12-23=path/to/table.csv
+```
+
+Each `--table` names a [company table](company-table.md) and the day it was made for. Without one, the run only logs new cases.
+
+| Question | Answer |
+| --- | --- |
+| What is asked? | Target `similar`: what will the stock earn over 63 sessions (about three months), from the next open, beyond similar stocks? The value is always -3%. That is the loss of the first study, 4.7%, minus the 1.5% that its unfair comparison can explain at most, rounded |
+| Which notices? | The first one of a company in 365 days, at most 5 sessions old. Funds, companies without a ticker and stocks that trade less than $2 million a day are left out. Of two companies with one ticker, the first on the SEC's list keeps it |
+| When is the stock bought? | At the next open. A case seen on the day of the notice is bought exactly when the study buys. A later one is marked with the number of sessions it `waited` |
+| How is a case compared? | With the companies of the newest table from on or before the day of the case. The method is that of the fair study: [similar stocks](bench.md#comparing-with-similar-stocks) by industry, trend, last month, risk and size of trading, then the average of the same trading group |
+| What if the ticker changes? | The company number at the SEC stays. Each night looks up the ticker that the number has now, and asks for the old one too. After a change, prices count only if they still give the last noted return. If neither ticker does, the stock counts as gone |
+| What if the stock disappears? | Each run notes how every open case has done. After 5 sessions without a price at the end, seen on two different nights, the last note counts, and the money waits in cash. A stock that has prices but not its first one waits 60 sessions. A case that never had a price counts as lost after 60 sessions |
+| What if something fails? | A case that cannot be decided is tried again for 5 sessions. Every first notice filed since the log began ends up logged, left out with a reason, or waiting. If more than 10% of a table's companies have no prices, nothing is settled with that table |
+
+Limits:
+
+- The first study saw 45 such notices a year on average, and about 60 since 2021. It takes years before this log can prove anything alone.
+- A similar stock that leaves the market during the 63 sessions drops out of the comparison. Such stocks often did badly, so the others can look too good, and the loss too large.
+- If the only table is later than a case, it holds only companies that were still there.
+
+Nothing acts on these forecasts.
+
 ## Stock scores
 
 A fourth log holds the [stock score](stock-score.md) of every company, every four weeks. Its target is `rank` with 20 sessions. The AI arm will later answer the same questions.

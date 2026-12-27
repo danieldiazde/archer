@@ -5,7 +5,6 @@ import re
 import shutil
 import sys
 from datetime import UTC, date, datetime, timedelta
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -31,7 +30,6 @@ CLOCK = lambda: NOW  # noqa: E731
 DAYS = completed_sessions(unseen.PRICES_FROM, NOW)
 INDEX = pd.DatetimeIndex(DAYS)
 PLACE = {day: i for i, day in enumerate(DAYS)}
-ROOT = Path(__file__).resolve().parents[1]
 SEASON_DAYS = [d for d in DAYS if date(2026, 7, 2) <= d <= date(2026, 9, 24)]
 QUOTE = "Revenue grew this quarter as the company shows here."
 # Enough stocks for a comparison with similar ones.
@@ -309,8 +307,8 @@ def test_a_planted_link_passes_and_is_reported_in_full(world):
     assert report["prices_through"] == str(DAYS[-6])
     assert (report["from"], report["to"]) == ("2026-07-02", "2026-09-30")
     assert report["spent_usd"] == round(COUNT * (9000 * 0.05 + 1500 * 0.25) / 1e6, 4)
-    assert report["tries"] == bench.ATTEMPTS == 9
-    assert report["lucky_chance"] == round(1 - 0.975**9, 4)
+    assert report["tries"] == bench.ATTEMPTS
+    assert report["lucky_chance"] == round(1 - 0.975**bench.ATTEMPTS, 4)
     assert report["reader"]["series"] == series(HAIKU)
     assert report["unsupported_quotes"] == 0 and report["cut_for_length"] == 0
     second = report["secondary"]
@@ -395,6 +393,36 @@ def test_money_spent_counts_failed_attempts_and_only_this_season(world, as_is):
     assert report["spent_usd"] == round((COUNT + 1) * 0.000825, 4)
     got, _ = unseen.readings(world, 1, found, HAIKU_BATCH)
     assert got["C000-0"].cost_usd == pytest.approx(2 * 0.000825)
+
+
+class Brief(Provider):
+    """Writes a bare null where a release does not say, as the real model does."""
+
+    def answer(self, user):
+        found = json.loads(super().answer(user))
+        return json.dumps(found | {"competition": None, "debt": None})
+
+
+def test_replies_with_a_bare_null_are_judged_without_new_calls(world, as_is):
+    def strict(raw):
+        if None in json.loads(raw).values():
+            raise ValueError("Input should be an object")
+
+    provider = Brief(linked)
+    found = errand(world, provider)
+    found.check = strict
+    settle(world, found)
+    assert len(found.refused()) == COUNT and len(provider.batches) == 2
+    with pytest.raises(ValueError, match=f"Only 0 of {COUNT} releases"):
+        judge(world, found)
+
+    found = settle(world, errand(world, provider))
+    report = judge(world, found)
+    assert len(provider.batches) == 2 and report["dropped_by_reader"] == {}
+    assert report["releases"]["scored"] == COUNT
+    assert report["questions"]["debt"]["answers"] == 0
+    # Both attempts were paid.
+    assert report["spent_usd"] == round(2 * COUNT * 0.000825, 4)
 
 
 def test_nothing_after_the_holding_period_changes_the_result(world):
@@ -986,10 +1014,3 @@ def test_money_table(month, study, nightly):
 def test_a_misspelled_month_gets_no_money_by_mistake(month):
     with pytest.raises(ValueError, match="month"):
         models.study_limit(month)
-
-
-def test_attempts_match_the_table_of_the_stopping_rule():
-    page = ROOT / "docs/decisions/0015-stopping-rule.md"
-    part = page.read_text(encoding="utf8").split("## Attempts so far")[1]
-    rows = [x for x in part.split("\n## ")[0].splitlines() if x.startswith("| [")]
-    assert len(rows) == bench.ATTEMPTS

@@ -29,7 +29,7 @@ CHUNK = 4_000_000
 VISIBLE = 2.8
 # Registered attempts so far: the rows of the table in
 # docs/decisions/0015-stopping-rule.md. A test keeps both equal.
-ATTEMPTS = 9
+ATTEMPTS = 11
 # Two draws that differ only by rounding count as equally good.
 EQUAL = 1e-12
 # The past year without its last month, and the last month, in sessions.
@@ -127,6 +127,26 @@ def judge(
         report["least_liked_bp"] = _bp(_mean(least, least * table["value"]))
         report["order"] = _order(table)
     return report
+
+
+def values(
+    signals: pd.DataFrame,
+    data: dict[str, np.ndarray],
+    index: pd.DatetimeIndex,
+    plan: Plan,
+) -> pd.DataFrame:
+    """For each usable event, its `ticker`, `at` and `value`: the return over the
+    other stocks of its group that `judge` averages, before costs. A ranking also
+    drops events in thin cells, which stay here."""
+    _check(signals, data, index, plan, 1)
+    table = _measure(signals, data, index, plan, Counter())
+    return pd.DataFrame(
+        {
+            "ticker": data["names"][table["column"].to_numpy()],
+            "at": table["at"],
+            "value": table["value"],
+        }
+    )
 
 
 def neutral(

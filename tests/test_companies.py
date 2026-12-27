@@ -499,7 +499,7 @@ def test_values_without_a_float_are_counted(go):
     ],
 )
 def test_funds_are_told_from_companies(name, sic, fund):
-    assert table._fund(name, sic) is fund
+    assert table.is_fund(name, sic) is fund
 
 
 def test_funds_are_left_out_and_named(go):

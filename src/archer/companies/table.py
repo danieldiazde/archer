@@ -250,7 +250,7 @@ def build(
     return report
 
 
-def _fund(name: str, sic: str) -> bool:
+def is_fund(name: str, sic: str) -> bool:
     if sic == COMMODITY_FUND or re.search(r"\bETF\b", name, re.IGNORECASE):
         return True
     ends_in_fund = re.search(r"\bFund$", name.rstrip(" ."), re.IGNORECASE)
@@ -261,7 +261,7 @@ def _row(
     company: dict, price: dict, report: dict, as_of: date
 ) -> tuple[dict | None, str, bool]:
     """The table row, why something is left out, and whether a float was at hand."""
-    if _fund(company["name"], report["sic"]):
+    if is_fund(company["name"], report["sic"]):
         return None, "fund", False
     facts = load(report["facts"])
     found = figures(facts, as_of)
