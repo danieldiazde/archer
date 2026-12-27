@@ -1,7 +1,7 @@
 [project]
 name = "archer"
 version = "0.2.0"
-description = "Leakage-safe S&P 500 volatility forecasting with purged walk-forward evaluation."
+description = "Looks for an edge in US stocks: ideas tested after costs, forecasts written down before the market opens. Paper only."
 readme = "README.md"
 license = "MIT"
 authors = [
@@ -9,22 +9,16 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
-    "arch>=8.0.0",
-    "matplotlib>=3.11.0",
     "numpy>=2.5.0",
     "pandas>=3.0.3",
     "pandas-market-calendars>=5.4.0",
-    "pyarrow>=24.0.0",
     "pydantic>=2.10,<3",
-    "pyyaml>=6.0.3",
     "requests>=2.32",
     "scipy>=1.14",
     "statsmodels>=0.14.6",
+    "urllib3>=2",
     "yfinance>=1.5.1",
 ]
-
-[project.scripts]
-archer = "archer.cli:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -32,10 +26,14 @@ build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
+    "deptry>=0.25",
     "hypothesis>=6.150",
     "pytest>=9.1.1",
     "pytest-xdist>=3.9.0",
+    # The private runner's tests read its workflows with it.
+    "pyyaml>=6.0.3",
     "ruff>=0.15.22",
+    "vulture>=2.16",
 ]
 
 [tool.ruff]
@@ -43,4 +41,76 @@ target-version = "py314"
 line-length = 88
 
 [tool.ruff.lint]
-extend-select = ["B", "RUF100"]
+extend-select = ["B", "C901", "I", "RUF100"]
+
+[tool.ruff.lint.mccabe]
+# The most tangled function today. Lower it when that one gets simpler.
+max-complexity = 21
+
+[tool.archer]
+# Where Archer starts. tests/test_health.py follows the code from here, and whatever it
+# does not reach has to go.
+# Commands for a person: python -m archer.companies, archer.events, archer.forecasts.
+by_hand = [
+    "archer.companies.__main__",
+    "archer.events.__main__",
+    "archer.forecasts.__main__",
+]
+
+# What the private runner's scripts use. Its tests compare this list with them.
+[tool.archer.runner]
+"archer.companies.check" = ["against"]
+"archer.companies.surprises" = ["find"]
+"archer.companies.table" = ["build"]
+"archer.data.daily" = ["completed_sessions", "download"]
+"archer.events.changes" = ["collect", "compare", "measure", "save_prices", "table"]
+"archer.events.crowd" = ["measure"]
+"archer.events.earnings" = ["COMPANIES", "MARKET", "SETTLED", "save_prices", "usable"]
+"archer.events.edgar" = [
+    "Edgar", "Filing", "NEW_YORK", "Pace", "available", "on_exchange", "plain_text",
+]
+"archer.events.fair" = [
+    "PRICES_FROM", "collect", "describe", "measure", "missing", "save_prices",
+]
+"archer.events.files" = ["append_row", "read_rows"]
+"archer.events.late" = ["notices", "save_prices", "too_late"]
+"archer.events.offers" = [
+    "OFFER", "Terms", "filing", "index", "listed", "one_each", "save_prices", "terms",
+]
+"archer.events.prices" = ["check"]
+"archer.events.unseen" = [
+    "DROPPED", "STARTS", "both", "collect", "measure", "save_prices", "save_texts",
+    "wanted",
+]
+"archer.forecasts.crowd" = ["run", "score"]
+"archer.forecasts.daily" = ["run"]
+"archer.forecasts.earnings" = ["available", "clean", "read", "run"]
+"archer.forecasts.holdings" = ["load", "lock", "update"]
+"archer.forecasts.late" = [
+    "FRESH", "NOTICES", "first_notices", "follow", "record", "score",
+]
+"archer.forecasts.log" = ["ForecastLog"]
+"archer.forecasts.offers" = ["run"]
+"archer.forecasts.rank" = ["MONTHS", "answers", "coverage", "score"]
+"archer.forecasts.score" = ["compare"]
+"archer.forecasts.stocks" = [
+    "ARM", "EVERY", "HORIZON", "ROUNDS", "VERSION", "due", "follow", "last_session",
+    "record", "rounds", "summary",
+]
+"archer.reader.batch" = ["AnthropicBatch"]
+"archer.reader.calls" = ["Calls", "Model", "ModelSpec"]
+"archer.reader.client" = ["Anthropic"]
+"archer.reader.earnings" = ["parse", "series"]
+"archer.reader.errand" = ["Errand", "Provider", "Report"]
+"archer.reader.models" = [
+    "HAIKU", "HAIKU_BATCH", "MONTHLY_USD", "nightly_limit", "study_limit",
+]
+"archer.reader.release" = ["clean"]
+"archer.sessions" = ["advance", "market_hours"]
+
+# Functions that nothing calls by itself, and who does.
+[tool.archer.called]
+"archer.events.bench.smallest_visible" = "a person who plans a study"
+"archer.reader.errand.Errand.adopt" = "a person who finds a paid batch at the provider"
+"archer.reader.errand.Errand.send_again" = "a person who knows that a paid batch never arrived"
+"archer.reader.errand.Errand.try_again" = "a person who has repaired why requests failed"

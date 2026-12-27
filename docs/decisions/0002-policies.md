@@ -12,4 +12,4 @@ Use a frozen observation and `decide(snapshot)` through a generic policy with si
 
 ## Consequences and review
 
-Strict schemas catch malformed responses. Evidence references still require source and time checks. Extend the contract only when a new decision cannot be represented. See [strategy](../../src/archer/strategy.py) and [portfolio](../../src/archer/portfolio.py).
+Strict schemas catch malformed responses. Evidence references still require source and time checks. Extend the contract only when a new decision cannot be represented. See [strategy](https://github.com/danieldiazde/archer/blob/bf289a0079d027e82f24415326307c63b62b95aa/src/archer/strategy.py) and [portfolio](https://github.com/danieldiazde/archer/blob/bf289a0079d027e82f24415326307c63b62b95aa/src/archer/portfolio.py).

@@ -10,8 +10,7 @@ from datetime import datetime
 
 from pydantic import Field, model_validator
 
-from ..journal import load_object
-from ..strategy import Identifier, _Contract
+from ..records import Contract, Identifier, load_object
 from .calls import Calls, Model, ModelSpec
 from .release import Release
 
@@ -57,7 +56,7 @@ Reply with one JSON object and nothing else. Its keys are the names above. Each 
 {{"score": -2 to 2 or null, "quote": "passage" or null}}."""
 
 
-class Answer(_Contract):
+class Answer(Contract):
     score: int | None = Field(ge=-2, le=2)
     quote: str | None = Field(max_length=600)
 
@@ -72,7 +71,7 @@ class Answer(_Contract):
 SILENT = Answer(score=None, quote=None)
 
 
-class Reading(_Contract):
+class Reading(Contract):
     """What one version of the reader said about one release."""
 
     version: Identifier

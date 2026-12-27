@@ -2,39 +2,56 @@
 
 [![CI](https://github.com/danieldiazde/archer/actions/workflows/ci.yml/badge.svg)](https://github.com/danieldiazde/archer/actions/workflows/ci.yml)
 
-Archer is a quantitative investment research platform for an individual investor. It asks whether a change leaves more wealth after costs than the best practical alternative at comparable risk. The long-term goal is a system that can propose, test and improve its own investment process under explicit limits.
+Archer looks for an edge in US stocks, by itself. Ideas are tested on past data after costs. Forecasts are written down before the market opens, so nobody can change them afterwards. It has two arms, statistics and AI, and the AI has to beat a simple rule to earn its place.
 
-**Paper only.** Historical studies and on-demand paper decisions work today. No unattended service, live broker or AI portfolio manager is active.
+**Paper only.** Nothing here places an order or handles real money. No idea is proven yet.
 
-## Pick up the project
+## Where it stands
 
-Start with the [roadmap and handoff](docs/roadmap.md). It identifies the last result, the open decision and what a fresh checkout cannot restore. Read the [vision](docs/vision.md) for the investment mandate and long-term direction.
+Every idea counts as an attempt, also the failed ones. The [full list](docs/decisions/0015-stopping-rule.md#attempts-so-far) has the dates and numbers.
+
+| Idea | Result |
+| --- | --- |
+| [Buy after strong earnings](docs/studies/earnings-drift.md) | Failed. It earned nothing, even before costs |
+| [Avoid stocks that jump without company news](docs/studies/crowd-jumps.md) | Passed once, and [not in 1,000 other companies](docs/studies/crowd-jumps-revision.md) |
+| [Avoid companies that report late](docs/studies/late-filings-fair.md) | Real since 2015: 3.55% worse than similar stocks in three months. Not repeated in 2004 to 2014, so nothing is built on it |
+| [Sell under 100 shares into small buyback offers](docs/studies/small-offers.md) | Too rare to matter: 17 offers in twelve years |
+| [Let the AI pick stocks from releases it has never seen](docs/studies/unseen-releases.md) | The first of two seasons gave no clear answer |
+| [The same picks, bought at the first open after the release](docs/studies/unseen-first-open.md) | Decided in January 2027 by the second season |
+| [Avoid companies that rewrite their reports](docs/studies/report-changes.md) | Being tested |
+
+If no idea survives its costs by December 31, 2027, Archer [gives up the goal of making money](docs/decisions/0015-stopping-rule.md) and stays a research project.
+
+## What runs by itself
+
+A private repository starts these on GitHub's servers and keeps the results.
+
+| What | How often |
+| --- | --- |
+| [Forecasts](docs/forecast-log.md) for six funds, warnings after unusual jumps, late reports and earnings releases read by the AI | Every night the market was open |
+| A search for [small buyback offers](docs/studies/small-offers.md) | Every night |
+| A [score](docs/stock-score.md) for every US company that trades enough, more than 2,000, and a [paper portfolio](docs/paper-portfolio.md) of the best 40 | Every four weeks |
+| [Studies](docs/building.md) that wait for their turn | Until they are done |
+
+## Find your way
 
 | If you want to… | Start here |
 | --- | --- |
-| Understand how a decision reaches the ledger | [Architecture](docs/architecture.md) · [Decision records](docs/decisions/README.md) |
-| Evaluate an idea before spending money | [Research principles and feature review](docs/research-principles.md) · [Registry](docs/experiments.md) |
-| Inspect historical evidence | [Core ETF study](docs/core.md) · [Frozen volatility study](docs/forecast.md) · [Synthetic research benchmark](docs/research-benchmark.md) |
-| See how changes are checked | [Verification](docs/verification.md) |
-| Compare forecasting ideas as they happen | [Forecast log](docs/forecast-log.md) |
+| See what is next and why | [Roadmap](docs/roadmap.md) · [Vision](docs/vision.md) |
+| Understand how the parts fit together | [Architecture](docs/architecture.md) · [Decisions](docs/decisions/README.md) |
+| See how an idea becomes a result, and how it is judged | [How Archer builds](docs/building.md) · [Common test](docs/bench.md) · [Research principles](docs/research-principles.md) |
 | See what is known about each company | [Company table](docs/company-table.md) |
-| See how stocks are ranked, and what a small paper portfolio does with it | [Stock score](docs/stock-score.md) · [Paper portfolio](docs/paper-portfolio.md) |
-| See how an idea becomes a result, and how it is judged | [How Archer builds](docs/building.md) · [Common test](docs/bench.md) |
-| Follow the studies | [AI on unseen releases](docs/studies/unseen-releases.md) and [the same at the first open](docs/studies/unseen-first-open.md), [small buyback offers](docs/studies/small-offers.md), [rewritten reports](docs/studies/report-changes.md), [late notices](docs/studies/late-filings.md) and their [fair repeat](docs/studies/late-filings-fair.md), [earnings drift](docs/studies/earnings-drift.md), [crowd jumps](docs/studies/crowd-jumps.md) and [chief executive departures](docs/studies/ceo-departures.md) |
+| See how Archer finds its own mistakes | [Verification](docs/verification.md) |
+| Look up the work from before December 2026 | [Earlier work](docs/earlier-work.md) |
 | Work on the code | [Contributing](CONTRIBUTING.md) · [Working instructions](AGENTS.md) · [Change log](CHANGELOG.md) |
 
-## Run locally
+## Run it locally
 
-Install [uv](https://docs.astral.sh/uv/) and run from the repository root. The tests and synthetic demo require no provider credentials.
+Install [uv](https://docs.astral.sh/uv/) and run from the repository root. The tests need no account and no key.
 
 ```sh
 uv sync --locked --all-extras --dev
-uv run --frozen pytest -q
-uv run --frozen python scripts/demo_inspector.py
+uv run --frozen pytest -q -n auto --dist loadfile
 ```
 
-Open `runs/Archer-Inspector.html` locally. The demo uses invented prices and refuses to overwrite an existing export. The [core guide](docs/core.md) covers real historical inputs and the separate paper runner. Keep private data and checkpoints outside Git.
-
-## One result worth remembering
-
-In the [2017–2025 development study](docs/core.md), equal weighting earned 9.49% annualized with a 21.61% worst decline. Five-session trend earned 6.43% with a 12.29% decline. Trading costs reversed the ranking of daily and five-session trend. The current basket was selected with hindsight. These observations motivate a risk-matched comparison and do not establish future profitability.
+Each guide shows the commands for its own part. Keep private data outside Git.

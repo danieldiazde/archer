@@ -20,7 +20,7 @@ import pandas as pd
 from ..data.daily import completed_sessions, download
 from ..events.earnings import MARKET, usable
 from ..events.prices import broken
-from ..journal import load_object
+from ..records import load_object
 from ..sessions import advance, market_hours
 from .log import ForecastLog
 from .stocks import ARM, BEST, HORIZON, MOST_MISSING, PATIENCE, VERSION

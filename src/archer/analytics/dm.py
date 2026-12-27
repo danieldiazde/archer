@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from itertools import combinations
 
 import numpy as np
 import pandas as pd
@@ -64,9 +63,7 @@ def diebold_mariano(
     nobs = len(differential)
 
     if nobs < 2:
-        raise ValueError(
-            "Diebold-Mariano test requires at least 2 observations."
-        )
+        raise ValueError("Diebold-Mariano test requires at least 2 observations.")
 
     mean_difference = float(differential.mean())
 
@@ -97,18 +94,12 @@ def diebold_mariano(
     )
 
     if not np.isfinite(long_run_variance):
-        raise RuntimeError(
-            "Diebold-Mariano long-run variance is non-finite."
-        )
+        raise RuntimeError("Diebold-Mariano long-run variance is non-finite.")
 
     if long_run_variance <= 0.0:
-        raise RuntimeError(
-            "Diebold-Mariano long-run variance must be positive."
-        )
+        raise RuntimeError("Diebold-Mariano long-run variance must be positive.")
 
-    standard_error = np.sqrt(
-        long_run_variance / nobs
-    )
+    standard_error = np.sqrt(long_run_variance / nobs)
 
     raw_statistic = mean_difference / standard_error
 
@@ -117,9 +108,7 @@ def diebold_mariano(
         horizon=horizon,
     )
 
-    statistic = float(
-        raw_statistic * correction
-    )
+    statistic = float(raw_statistic * correction)
 
     p_value = float(
         2.0
@@ -135,78 +124,6 @@ def diebold_mariano(
         p_value=p_value,
         maxlags=maxlags,
         nobs=nobs,
-    )
-
-
-def pairwise_dm_table(
-    losses: pd.DataFrame,
-    *,
-    horizon: int,
-) -> pd.DataFrame:
-    """
-    Run Diebold-Mariano tests for every unique model pair.
-
-    Rows are ordered according to the model-column order in ``losses``.
-    """
-    if not isinstance(losses, pd.DataFrame):
-        raise TypeError("losses must be a pandas DataFrame.")
-
-    if losses.empty:
-        raise ValueError("losses cannot be empty.")
-
-    if losses.shape[1] < 2:
-        raise ValueError(
-            "pairwise DM tests require at least two models."
-        )
-
-    if losses.columns.has_duplicates:
-        raise ValueError(
-            "loss columns must have unique model names."
-        )
-
-    rows: list[dict[str, float | int]] = []
-    pairs: list[tuple[str, str]] = []
-
-    for model_a, model_b in combinations(
-        losses.columns,
-        2,
-    ):
-        result = diebold_mariano(
-            loss_a=losses[model_a].rename(model_a),
-            loss_b=losses[model_b].rename(model_b),
-            horizon=horizon,
-        )
-
-        pairs.append(
-            (
-                str(model_a),
-                str(model_b),
-            )
-        )
-
-        rows.append(
-            {
-                "mean_loss_difference": (
-                    result.mean_loss_difference
-                ),
-                "statistic": result.statistic,
-                "p_value": result.p_value,
-                "maxlags": result.maxlags,
-                "nobs": result.nobs,
-            }
-        )
-
-    index = pd.MultiIndex.from_tuples(
-        pairs,
-        names=[
-            "model_a",
-            "model_b",
-        ],
-    )
-
-    return pd.DataFrame(
-        rows,
-        index=index,
     )
 
 
@@ -230,24 +147,18 @@ def _newey_west_long_run_variance(
             1 - lag / (maxlags + 1)
     """
     if values.ndim != 1:
-        raise ValueError(
-            "Newey-West input must be one-dimensional."
-        )
+        raise ValueError("Newey-West input must be one-dimensional.")
 
     nobs = len(values)
 
     if nobs < 2:
-        raise ValueError(
-            "Newey-West estimation requires at least 2 observations."
-        )
+        raise ValueError("Newey-West estimation requires at least 2 observations.")
 
     if maxlags < 0:
         raise ValueError("maxlags must be nonnegative.")
 
     if maxlags >= nobs:
-        raise ValueError(
-            "maxlags must be smaller than the number of observations."
-        )
+        raise ValueError("maxlags must be smaller than the number of observations.")
 
     centered = values - values.mean()
 
@@ -273,16 +184,9 @@ def _newey_west_long_run_variance(
             / nobs
         )
 
-        weight = (
-            1.0
-            - lag / (maxlags + 1.0)
-        )
+        weight = 1.0 - lag / (maxlags + 1.0)
 
-        long_run_variance += (
-            2.0
-            * weight
-            * autocovariance
-        )
+        long_run_variance += 2.0 * weight * autocovariance
 
     return float(long_run_variance)
 
@@ -307,20 +211,13 @@ def _hln_correction(
         )
     """
     correction_squared = (
-        nobs
-        + 1
-        - 2 * horizon
-        + horizon * (horizon - 1) / nobs
+        nobs + 1 - 2 * horizon + horizon * (horizon - 1) / nobs
     ) / nobs
 
     if correction_squared <= 0.0:
-        raise ValueError(
-            "sample is too short for the requested forecast horizon."
-        )
+        raise ValueError("sample is too short for the requested forecast horizon.")
 
-    return float(
-        np.sqrt(correction_squared)
-    )
+    return float(np.sqrt(correction_squared))
 
 
 def _validate_losses(
@@ -329,44 +226,27 @@ def _validate_losses(
     loss_b: pd.Series,
 ) -> tuple[pd.Series, pd.Series]:
     if not isinstance(loss_a, pd.Series):
-        raise TypeError(
-            "loss_a must be a pandas Series."
-        )
+        raise TypeError("loss_a must be a pandas Series.")
 
     if not isinstance(loss_b, pd.Series):
-        raise TypeError(
-            "loss_b must be a pandas Series."
-        )
+        raise TypeError("loss_b must be a pandas Series.")
 
     if not loss_a.index.equals(loss_b.index):
-        raise ValueError(
-            "loss indexes must match."
-        )
+        raise ValueError("loss indexes must match.")
 
     if not pd.api.types.is_numeric_dtype(loss_a):
-        raise ValueError(
-            "loss_a values must be numeric."
-        )
+        raise ValueError("loss_a values must be numeric.")
 
     if not pd.api.types.is_numeric_dtype(loss_b):
-        raise ValueError(
-            "loss_b values must be numeric."
-        )
+        raise ValueError("loss_b values must be numeric.")
 
     a = loss_a.astype(float)
     b = loss_b.astype(float)
 
     if a.isna().any() or b.isna().any():
-        raise ValueError(
-            "loss series cannot contain missing values."
-        )
+        raise ValueError("loss series cannot contain missing values.")
 
-    if (
-        not np.isfinite(a.to_numpy()).all()
-        or not np.isfinite(b.to_numpy()).all()
-    ):
-        raise ValueError(
-            "loss series must contain finite values."
-        )
+    if not np.isfinite(a.to_numpy()).all() or not np.isfinite(b.to_numpy()).all():
+        raise ValueError("loss series must contain finite values.")
 
     return a, b

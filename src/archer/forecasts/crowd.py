@@ -29,8 +29,8 @@ from ..events.crowd import (
 from ..events.edgar import Edgar, available
 from ..events.files import read_rows
 from ..events.study import summarize
-from ..experiments import _engine
 from ..sessions import advance, market_hours
+from ..version import code_sha256
 from .log import Forecast, ForecastLog, Outcome, Question, Recorded
 
 # Version 2 leaves out prices that no holder earned.
@@ -150,7 +150,7 @@ def run(
     if jumps.empty or report["missed_deadline"]:
         return report
 
-    fresh, code = [], _engine()
+    fresh, code = [], code_sha256()
     for line in jumps.to_dict("records"):
         name, column = line["ticker"], line["column"]
         common = {

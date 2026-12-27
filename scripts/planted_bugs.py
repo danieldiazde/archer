@@ -32,186 +32,6 @@ class Bug:
 
 
 BUGS = (
-    # Settlement
-    Bug(
-        "dividends-paid-twice",
-        "portfolio.py",
-        "h.shares * b.dividend_per_old_share",
-        "2 * h.shares * b.dividend_per_old_share",
-        tests="test_accounting_properties.py",
-    ),
-    Bug(
-        "fees-ten-times-too-low",
-        "portfolio.py",
-        "rate = cost_bp / 10000",
-        "rate = cost_bp / 100000",
-        tests="test_accounting_properties.py",
-    ),
-    Bug(
-        "split-ignored",
-        "portfolio.py",
-        "[h.shares * b.split for",
-        "[h.shares for",
-        tests="test_accounting_properties.py",
-    ),
-    Bug(
-        "fills-at-the-close",
-        "portfolio.py",
-        "initial = [q * b.open for",
-        "initial = [q * b.close for",
-        tests="test_accounting_properties.py",
-    ),
-    Bug(
-        "cash-interest-dropped",
-        "portfolio.py",
-        "before.cash * (1 + bars[0].cash_return_bp / 10000)",
-        "before.cash",
-        tests="test_accounting_properties.py",
-    ),
-    Bug(
-        "cash-alarm-disabled",
-        "portfolio.py",
-        "abs_tol=(cash + fsum(initial)) * 1e-12",
-        "abs_tol=(cash + fsum(initial)) / 1e-12",
-        tests="test_accounting_properties.py",
-    ),
-    # Allocation rules
-    Bug(
-        "trend-invests-at-zero",
-        "allocation.py",
-        "slot if view.return_252 > 0 else",
-        "slot if view.return_252 >= 0 else",
-        tests="test_accounting_properties.py",
-    ),
-    Bug(
-        "volatility-weights-not-inverted",
-        "allocation.py",
-        "scores.append(1 / view.volatility_63)",
-        "scores.append(view.volatility_63)",
-        tests="test_accounting_properties.py",
-    ),
-    Bug(
-        "worst-two-instead-of-top-two",
-        "allocation.py",
-        "ranks.append((-view.return_252,",
-        "ranks.append((view.return_252,",
-        tests="test_accounting_properties.py",
-    ),
-    # Information and timing
-    Bug(
-        "signal-sees-the-next-close",
-        "baskets.py",
-        "view = _snapshot(k, books[k], i, levels)",
-        "view = _snapshot(k, books[k], i + 1, levels)",
-        tests="test_accounting_properties.py",
-    ),
-    Bug(
-        "decision-accepted-at-the-bell",
-        "core.py",
-        "if now >= deadline:",
-        "if now > deadline:",
-        tests="test_core.py",
-    ),
-    Bug(
-        "slow-download-crosses-the-bell",
-        "core.py",
-        "if not now <= locked < deadline:",
-        "if not now <= locked <= deadline:",
-        tests="test_core.py",
-    ),
-    Bug(
-        "missed-session-accepted",
-        "core.py",
-        'if previous["next_open"] != str(session):',
-        "if False:",
-        tests="test_core.py",
-    ),
-    Bug(
-        "five-session-trend-runs-every-six",
-        "core.py",
-        '"trend_5": Arm(rule="trend_cash", interval=5)',
-        '"trend_5": Arm(rule="trend_cash", interval=6)',
-        tests="test_core.py",
-    ),
-    # Vendor revisions
-    Bug(
-        "revision-limit-doubled",
-        "revisions.py",
-        "LIMIT_BP = 10",
-        "LIMIT_BP = 20",
-        tests="test_core.py",
-    ),
-    Bug(
-        "revision-limit-halved",
-        "revisions.py",
-        "LIMIT_BP = 10",
-        "LIMIT_BP = 5",
-        tests="test_core.py",
-    ),
-    Bug(
-        "distribution-change-skips-review",
-        "revisions.py",
-        'if field == "dividend_per_old_share" or gap',
-        "if gap",
-        tests="test_core.py",
-    ),
-    Bug(
-        "any-token-accepted",
-        "revisions.py",
-        "if accept != token:",
-        "if accept is None:",
-        tests="test_core.py",
-    ),
-    Bug(
-        "split-can-be-accepted",
-        "revisions.py",
-        "if abs(shift) > LIMIT_BP / 10000:",
-        "if False:",
-        tests="test_core.py",
-    ),
-    Bug(
-        "late-dividend-on-the-wrong-holdings",
-        "core.py",
-        'WHERE session < ? "',
-        'WHERE session <= ? "',
-        tests="test_core.py",
-    ),
-    Bug(
-        "late-dividend-never-paid",
-        "core.py",
-        'cash = state["cash"] + owed[key]',
-        'cash = state["cash"]',
-        tests="test_core.py",
-    ),
-    # Research verdicts
-    Bug(
-        "tie-clears-the-hurdle",
-        "experiments/study.py",
-        'net["gap_bp"] > plan.hurdle_bp',
-        'net["gap_bp"] >= plan.hurdle_bp',
-        tests="test_experiments.py",
-    ),
-    Bug(
-        "drawdown-read-from-the-control",
-        "experiments/study.py",
-        'net["candidate_drawdown_pct"] <= plan',
-        'net["control_drawdown_pct"] <= plan',
-        tests="test_experiments.py",
-    ),
-    Bug(
-        "drawdown-tie-rejected",
-        "experiments/study.py",
-        "<= plan.drawdown_budget_pct",
-        "< plan.drawdown_budget_pct",
-        tests="test_experiments.py",
-    ),
-    Bug(
-        "excluded-year-enters-the-study",
-        "core.py",
-        "if bar.session <= end:",
-        "if True:",
-        tests="test_core.py",
-    ),
     # Forecast log and scoring
     Bug(
         "forecast-accepted-after-the-bell",
@@ -265,8 +85,8 @@ BUGS = (
     Bug(
         "log-forecast-level-not-corrected",
         "models/log_har.py",
-        "values = self.scale_ * np.exp(",
-        "values = np.exp(",
+        "self.scale_ * np.exp(",
+        "np.exp(",
         tests="test_forecasts.py",
     ),
     Bug(
@@ -1175,14 +995,6 @@ BUGS = (
         "",
         tests="test_stock_score.py",
     ),
-    # Single-asset risk limit
-    Bug(
-        "cap-ignored",
-        "risk.py",
-        "final_weight_bp=cap_weight(_weight(snapshot, selected), cap_bp)",
-        "final_weight_bp=_weight(snapshot, selected)",
-        tests="test_risk.py",
-    ),
     # The fair test of late reports, and the month's surprises
     Bug(
         "late-repeat-after-a-year",
@@ -1387,6 +1199,56 @@ BUGS = (
         "frames | history,",
         "frames,",
         tests="test_forecasts_late.py",
+    ),
+    # What the nightly forecasts rest on
+    Bug(
+        "version-ignores-subfolders",
+        "version.py",
+        'package.rglob("*.py")',
+        'package.glob("*.py")',
+        tests="test_version.py",
+    ),
+    Bug(
+        "repeated-field-accepted",
+        "records.py",
+        "if key in result:",
+        "if False:",
+        tests="test_records.py",
+    ),
+    Bug(
+        "records-guess-types",
+        "records.py",
+        "strict=True,",
+        "strict=False,",
+        tests="test_records.py",
+    ),
+    Bug(
+        "features-see-the-future",
+        "models/dataset.py",
+        "variance = variance.loc[variance.index <= as_of]",
+        "variance = variance.copy()",
+        tests="test_vol_dataset.py",
+    ),
+    Bug(
+        "overnight-gap-dropped",
+        "features/realized_vol.py",
+        "variance = overnight**2 + intraday_gk",
+        "variance = intraday_gk",
+        tests="test_realized_vol.py",
+    ),
+    Bug(
+        "departed-asset-never-settled",
+        "forecasts/daily.py",
+        "names = sorted({*ASSETS, *(q.asset for q in due)})",
+        "names = sorted(ASSETS)",
+        tests="test_forecasts.py",
+    ),
+    Bug(
+        "neighboring-days-count-as-independent",
+        "analytics/dm.py",
+        "weight = 1.0 - lag / (maxlags + 1.0)",
+        "weight = 0.5 - lag / (maxlags + 1.0)",
+        tests="test_dm.py",
     ),
 )
 

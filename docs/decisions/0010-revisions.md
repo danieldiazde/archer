@@ -18,4 +18,4 @@ Ignore representation noise. Log price changes up to 10 basis points of the reco
 
 ## Consequences and review
 
-Small errors can enter signals without review, although each is recorded. Many small changes in one download do not trigger review. The 10 basis point limit is a judgment with no measured revision history behind it. Revisit it after 60 sessions using the logged revisions. A held revision still has to be resolved before the next open. Missed sessions remain unrecoverable. See [core](../core.md) and [tests](../../tests/test_core.py).
+Small errors can enter signals without review, although each is recorded. Many small changes in one download do not trigger review. The 10 basis point limit is a judgment with no measured revision history behind it. Revisit it after 60 sessions using the logged revisions. A held revision still has to be resolved before the next open. Missed sessions remain unrecoverable. See [core](https://github.com/danieldiazde/archer/blob/bf289a0079d027e82f24415326307c63b62b95aa/docs/core.md) and [tests](https://github.com/danieldiazde/archer/blob/bf289a0079d027e82f24415326307c63b62b95aa/tests/test_core.py).

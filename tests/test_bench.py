@@ -5,10 +5,10 @@ from datetime import date
 import numpy as np
 import pandas as pd
 import pytest
+from trading_days import window
 
 from archer.events import bench, crowd, earnings
 from archer.events.bench import Plan, judge, lucky_chance, neutral, smallest_visible
-from archer.sessions import window
 
 LARGE, MIDDLE, SMALL = 1e8, 2e7, 5e6
 

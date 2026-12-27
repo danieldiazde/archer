@@ -1,13 +1,12 @@
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pandas as pd
 import pytest
 
-from archer.analytics.dm import (
-    diebold_mariano,
-    pairwise_dm_table,
-)
+from archer.analytics.dm import diebold_mariano
 
 
 def test_dm_returns_exact_tie_for_identical_losses() -> None:
@@ -71,6 +70,23 @@ def test_dm_detects_clearly_dominant_model() -> None:
     assert result.mean_loss_difference < 0.0
     assert result.statistic < 0.0
     assert result.p_value < 0.001
+
+
+def test_dm_by_hand() -> None:
+    # The differences 1, 2, 3 and 6 have the mean 3. Around it: -2, -1, 0 and 3.
+    # Variance 14 / 4 = 3.5, first autocovariance 2 / 4 = 0.5 with the weight 1 / 2,
+    # so 3.5 + 2 * 0.5 * 0.5 = 4 in the long run and a standard error of sqrt(4 / 4).
+    # The correction for four values and two steps is sqrt(1.5 / 4).
+    zero = pd.Series([0.0, 0.0, 0.0, 0.0])
+    found = diebold_mariano(
+        loss_a=pd.Series([1.0, 2.0, 3.0, 6.0]), loss_b=zero, horizon=2
+    )
+    assert found.statistic == pytest.approx(3 * math.sqrt(0.375))
+    # Student's distribution with three degrees of freedom has a closed form.
+    x = found.statistic / math.sqrt(3)
+    below = 0.5 + (x / (1 + x**2) + math.atan(x)) / math.pi
+    assert found.p_value == pytest.approx(2 * (1 - below))
+    assert found.p_value == pytest.approx(0.1635, abs=1e-4)
 
 
 def test_dm_reversing_models_reverses_statistic() -> None:
@@ -173,51 +189,3 @@ def test_dm_rejects_misaligned_indexes() -> None:
             loss_b=loss_b,
             horizon=1,
         )
-
-
-def test_pairwise_dm_table_contains_every_model_pair() -> None:
-    rng = np.random.default_rng(42)
-    idx = pd.bdate_range("2020-01-01", periods=500)
-
-    losses = pd.DataFrame(
-        {
-            "naive_ma22": rng.uniform(
-                0.10,
-                0.30,
-                size=len(idx),
-            ),
-            "har": rng.uniform(
-                0.07,
-                0.20,
-                size=len(idx),
-            ),
-            "garch": rng.uniform(
-                0.08,
-                0.22,
-                size=len(idx),
-            ),
-        },
-        index=idx,
-    )
-
-    table = pairwise_dm_table(
-        losses,
-        horizon=21,
-    )
-
-    assert list(table.index) == [
-        ("naive_ma22", "har"),
-        ("naive_ma22", "garch"),
-        ("har", "garch"),
-    ]
-
-    assert list(table.columns) == [
-        "mean_loss_difference",
-        "statistic",
-        "p_value",
-        "maxlags",
-        "nobs",
-    ]
-
-    assert (table["maxlags"] == 20).all()
-    assert (table["nobs"] == len(idx)).all()

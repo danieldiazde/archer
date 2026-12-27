@@ -4,14 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from archer.analytics.losses import (
-    loss_frame,
-    mse_loss,
-    qlike_loss,
-)
-from archer.analytics.panel import PredictionPanel
-
-from typing import Any
+from archer.analytics.losses import mse_loss, qlike_loss
 
 
 def test_qlike_is_zero_when_forecast_equals_realized() -> None:
@@ -179,73 +172,4 @@ def test_qlike_rejects_nonpositive_values(
         qlike_loss(
             realized=realized,
             forecast=forecast,
-        )
-
-
-def test_loss_frame_computes_one_column_per_model() -> None:
-    idx = pd.bdate_range("2020-01-01", periods=3)
-
-    frame = pd.DataFrame(
-        {
-            "realized": [0.0001, 0.0002, 0.0003],
-            "target_end": idx + pd.offsets.BDay(21),
-            "fit_cutoff": pd.Timestamp("2019-12-31"),
-            "fold_id": [0, 0, 0],
-            "naive_ma22": [0.0001, 0.0001, 0.0003],
-            "har": [0.0001, 0.0002, 0.0002],
-        },
-        index=idx,
-    )
-    frame.index.name = "forecast_origin"
-
-    panel = PredictionPanel(
-        frame=frame,
-        horizon=21,
-    )
-
-    losses = loss_frame(
-        panel,
-        loss="mse",
-    )
-
-    assert list(losses.columns) == [
-        "naive_ma22",
-        "har",
-    ]
-
-    assert losses.index.equals(panel.frame.index)
-
-    assert losses["naive_ma22"].iloc[0] == 0.0
-    assert losses["har"].iloc[0] == 0.0
-
-
-def test_loss_frame_rejects_unknown_loss() -> None:
-    idx = pd.bdate_range("2020-01-01", periods=3)
-
-    frame = pd.DataFrame(
-        {
-            "realized": [0.0001, 0.0002, 0.0003],
-            "target_end": idx + pd.offsets.BDay(21),
-            "fit_cutoff": pd.Timestamp("2019-12-31"),
-            "fold_id": [0, 0, 0],
-            "har": [0.0001, 0.0002, 0.0002],
-        },
-        index=idx,
-    )
-    frame.index.name = "forecast_origin"
-
-    panel = PredictionPanel(
-        frame=frame,
-        horizon=21,
-    )
-
-    invalid_loss : Any = 'mae'
-
-    with pytest.raises(
-        ValueError,
-        match="unknown loss",
-    ):
-        loss_frame(
-            panel,
-            loss=invalid_loss,
         )

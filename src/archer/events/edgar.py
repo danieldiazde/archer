@@ -14,8 +14,8 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+from ..records import Contract, Identifier
 from ..sessions import market_hours
-from ..strategy import Identifier, _Contract
 
 NEW_YORK = ZoneInfo("America/New_York")
 # The SEC allows ten requests per second.
@@ -27,7 +27,7 @@ OFF_EXCHANGE = (None, "OTC")
 ARCHIVES = "https://www.sec.gov/Archives/edgar"
 
 
-class Filing(_Contract):
+class Filing(Contract):
     cik: int
     ticker: Identifier
     accession: Identifier

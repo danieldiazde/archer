@@ -273,6 +273,13 @@ def judge(root, found, season=1):
     return unseen.measure(root, season=season, errand=found, spec=HAIKU_BATCH)
 
 
+def readings(root, found):
+    """Every answer of the first season, and why the other releases have none."""
+    prompts, unasked = unseen._prompts(root, unseen.lines(root, 1)[0], HAIKU_BATCH)
+    got, unanswered = unseen._readings(prompts, found, HAIKU_BATCH)
+    return got, unasked + unanswered
+
+
 @pytest.fixture(scope="module")
 def saved_world(tmp_path_factory):
     with pytest.MonkeyPatch.context() as patch:
@@ -380,9 +387,10 @@ def test_a_season_the_model_may_know_is_refused(tmp_path):
         else:
             with pytest.raises(ValueError, match="may already know"):
                 unseen._season(1, spec)
-            for call in (unseen.wanted, lambda *a: unseen.readings(*a[:2], None, a[2])):
-                with pytest.raises(ValueError, match="may already know"):
-                    list(call(tmp_path, 1, spec))
+            with pytest.raises(ValueError, match="may already know"):
+                list(unseen.wanted(tmp_path, 1, spec))
+            with pytest.raises(ValueError, match="may already know"):
+                unseen.measure(tmp_path, season=1, errand=None, spec=spec)
     with pytest.raises(ValueError, match="Unknown season"):
         unseen._season(3)
 
@@ -641,7 +649,7 @@ def test_texts_are_saved_once_also_without_an_attachment(tmp_path, monkeypatch):
     assert report == {"releases": 5, "without_attachment": 1} and not site.asked
     asked = [a for a, _, _ in unseen.wanted(root, 1, HAIKU_BATCH)]
     assert sorted(asked) == ["C006-1", "C007-0"]
-    _, dropped = unseen.readings(root, 1, errand(root, Provider(linked)), HAIKU_BATCH)
+    _, dropped = readings(root, errand(root, Provider(linked)))
     assert dropped == {
         "no press release attached": 1,
         "The release is too short.": 1,
@@ -972,7 +980,7 @@ def test_money_spent_counts_failed_attempts_and_only_this_season(world, as_is):
     report = judge(world, found)
     assert report["releases"]["scored"] == COUNT
     assert report["spent_usd"] == round((COUNT + 1) * 0.000825, 4)
-    got, _ = unseen.readings(world, 1, found, HAIKU_BATCH)
+    got, _ = readings(world, found)
     assert got["C000-0"].cost_usd == pytest.approx(2 * 0.000825)
 
 
@@ -1112,7 +1120,7 @@ def test_readings_say_why_others_have_none(world, as_is):
         return None if ticker == "C000" and number > 2 else linked(ticker, number)
 
     found = ask(world, half_empty)
-    got, dropped = unseen.readings(world, 1, found, HAIKU_BATCH)
+    got, dropped = readings(world, found)
     assert len(got) == COUNT and not dropped
     assert got["C000-0"].checklist is None
     assert got["C001-0"].cost_usd == pytest.approx(0.000825)

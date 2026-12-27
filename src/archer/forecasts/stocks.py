@@ -17,8 +17,8 @@ from ..companies.score import PARTS, VERSION, missing, score
 from ..data.daily import completed_sessions, download
 from ..events.earnings import MARKET, TIERS, usable
 from ..events.prices import broken
-from ..experiments import _engine
 from ..sessions import advance, market_hours
+from ..version import code_sha256
 from .log import Forecast, ForecastLog, Outcome, Question, Recorded
 
 ARM = "quant_score"
@@ -57,7 +57,7 @@ def record(
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> dict:
     """Lock the scores before the next open. The log refuses anything later."""
-    scored, code = score(table), _engine()
+    scored, code = score(table), code_sha256()
     forecasts = []
     for (_, row), cik in zip(scored.iterrows(), table["cik"], strict=True):
         known = np.isfinite(row["score"])

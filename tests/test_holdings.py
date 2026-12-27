@@ -10,7 +10,6 @@ from hypothesis import given
 from hypothesis import strategies as st
 from test_crowd import DAYS, INDEX, PRICES, close, prices
 
-from archer import portfolio
 from archer.forecasts import holdings, stocks
 from archer.forecasts.holdings import Round, choose, orders, path, solve, summary
 from archer.sessions import market_hours
@@ -169,12 +168,27 @@ def test_a_stock_is_sold_at_the_open_and_not_at_the_last_close():
     assert found["value"].iloc[-1] == pytest.approx(1 + 0.025 * 0.2, abs=1e-12)
 
 
-def test_equal_rates_agree_with_the_basket_settlement():
+def bisected(stock, cash, weights, rate):
+    """Halve towards v + rate * sum(|w * v - held|) = money now. It must stay
+    independent of holdings.solve, so never call the code under test from here."""
+    low, high = 0.0, cash + sum(stock)
+    for _ in range(100):
+        middle = (low + high) / 2
+        fee = rate * sum(
+            abs(w * middle - s) for w, s in zip(weights, stock, strict=True)
+        )
+        low, high = (
+            (low, middle) if middle + fee > cash + sum(stock) else (middle, high)
+        )
+    return high
+
+
+def test_equal_rates_agree_with_a_second_calculation():
     stock, cash, bp = [0.3, 0.0, 0.5, 0.1], 0.1, [2500, 2500, 0, 2500]
     value, targets = solve(stock, cash, [b / 1e4 for b in bp], [0.003] * 4)
-    expected, residual = portfolio._solve(stock, cash, bp, 0.003)
-    assert targets == pytest.approx(expected, abs=1e-12)
-    assert value - sum(targets) == pytest.approx(residual, abs=1e-12)
+    wealth = bisected(stock, cash, [b / 1e4 for b in bp], 0.003)
+    assert targets == pytest.approx([b / 1e4 * wealth for b in bp], abs=1e-12)
+    assert value - sum(targets) == pytest.approx(0.25 * wealth, abs=1e-12)
 
 
 def test_each_stock_pays_its_own_rate_by_hand():

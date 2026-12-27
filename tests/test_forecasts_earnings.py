@@ -8,13 +8,14 @@ import pandas as pd
 import pytest
 import requests
 from test_reader import BODY, SPEC, Fake, reply
+from trading_days import window
 
 from archer.events import earnings as study
 from archer.events.edgar import Filing
 from archer.forecasts import earnings, rank
 from archer.forecasts.log import Forecast, ForecastLog, Outcome, Question, Recorded
 from archer.reader.calls import Calls, NotCharged
-from archer.sessions import advance, market_hours, window
+from archer.sessions import advance, market_hours
 
 DAYS = window(date(2027, 6, 30), 260)
 FILED = date(2027, 1, 28)
