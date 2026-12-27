@@ -105,4 +105,29 @@ uv run --frozen python -m archer.events runs/unseen-1 unseen-measure --season 1
 
 ## Result
 
-Not run yet.
+**Season 1: inconclusive.** Measured on December 26, 2026. The best fifth beat the worst by 0.48% after costs in 21 sessions, and the range goes from −1.18% to +1.25%. Shuffled answers did as well in 34% of the draws, so this is no sign of skill.
+
+| What | Season 1 |
+| --- | --- |
+| Releases | 2,654 judged, 2,597 asked and answered, 2,544 with a score. The other 57 had no press release attached or a very short one |
+| Best fifth against similar stocks, after costs | +0.02% |
+| Worst fifth against similar stocks | −0.72% |
+| Plain difference after costs | −0.95% |
+| After removing the stock's own reaction | +0.76%, range −0.70% to +1.77% |
+| Cost of reading | $4.28 |
+
+By trading group the difference was −0.02% for large, +1.32% for middle and +0.39% for small stocks.
+
+These side results decide nothing. With seven of them, one looks good by luck now and then.
+
+| Side result, best fifth against worst after costs | Difference | Range | Shuffled answers do as well |
+| --- | --- | --- | --- |
+| Bought at the first open after the release | +2.14% | +0.85% to +2.54% | 1.6% |
+| The AI's single overall answer | +0.54% | −1.56% to +1.44% | 26% |
+| Held 5 sessions | −0.34% | −1.82% to +0.25% | 81% |
+| Average of reaction and AI | −0.45% | −2.88% to +1.35% | 71% |
+| The price reaction alone | −2.21% | −4.62% to −0.66% | 99.7% |
+
+The first line became [a study of its own](unseen-first-open.md) for the second season. Of the twelve questions, how the company uses its capital came closest to the later returns, with a rank correlation of 0.07. That is an idea and nothing more.
+
+By the [plan](#plan), the second season is read in January 2027. Even a pass there would not confirm the reader, because the first season did not pass.

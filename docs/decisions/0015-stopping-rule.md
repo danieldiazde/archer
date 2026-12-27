@@ -31,8 +31,9 @@ Surviving earns a prospective paper record. It does not authorize real money, wh
 | [Late filing notices](../studies/late-filings.md) | Passed, December 25, 2026, but [against an unfair comparison](../studies/late-filings-fair.md#question). It counts as a pass only if the next line confirms it |
 | [Late filing notices, fair comparison](../studies/late-filings-fair.md) | Not run |
 | [Executive departures](../studies/ceo-departures.md) | Not run |
-| [AI reader on unseen releases, season 1](../studies/unseen-releases.md) | Not run |
+| [AI reader on unseen releases, season 1](../studies/unseen-releases.md) | Inconclusive, December 26, 2026. +0.48% after costs in 21 sessions, range −1.18% to +1.25% |
 | [AI reader on unseen releases, season 2](../studies/unseen-releases.md) | Not run |
+| [AI reader, bought at the first open, season 2](../studies/unseen-first-open.md) | Not run |
 | [Small buyback offers](../studies/small-offers.md) | Inconclusive, December 25, 2026. 17 offers in twelve years, about $17 each |
 | [Rewritten reports](../studies/report-changes.md) | Not run |
 
