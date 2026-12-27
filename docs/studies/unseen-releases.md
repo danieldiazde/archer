@@ -79,7 +79,7 @@ Requests are sent in batches at half price. A release costs about 0.12 cents, so
 
 If a month's share is used up, the study waits for the next month. Releases are read in an order that does not depend on their date, and nothing is measured before all are read.
 
-**Changed on December 26, 2026, before season 2 started.** The questions, the scoring and the choice of releases stay as they are.
+**Changed on December 26, 2026, before season 2 started.** The questions, the scoring and the rules that choose the releases stay as they are.
 
 - **A small first batch.** A season begins with 25 releases. If fewer than 90% of the requests that are over have a readable reply, nothing more is sent until the cause is repaired. So a reader that is broken from the start costs cents. With the repaired reader, 99.8% of the first replies in season 1 could be read.
 - **A later start.** Season 2 starts on January 12, 2027, and no longer on January 1. A release counts only when its 21 sessions are over, so on January 1 there would be releases from eight weeks. That is the fewest that the [common test](../bench.md) accepts for a verdict, and one empty week would waste the money. From January 12 on there are ten.

@@ -84,6 +84,7 @@ A side result that is picked because it looked best is usually too large. If onl
 
 - One season is a single stretch of time. A pass can still come from a taste of the market in those weeks.
 - The official opening price is hard to get after news. Orders for the opening auction receive it, but few shares can trade there in small companies, so the assumed costs may be too low.
+- Condition 4 asks only for the right sign. If prices go on in the direction of the opening jump and the AI does nothing but repeat that jump, all conditions still hold in 14% to 22% of simulated seasons. In the first season prices went the other way after a reaction.
 - The early releases alone are too few for a verdict of their own. Condition 5 asks only for the right sign.
 - The filing can reach the SEC later than the press reads it. Then the first open is not really the first, which makes a pass harder.
 - The [limits of the main study](unseen-releases.md#known-limits) apply.
