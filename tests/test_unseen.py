@@ -23,7 +23,7 @@ from archer.reader.calls import Calls, Reply
 from archer.reader.earnings import QUESTIONS, SYSTEM, parse, series
 from archer.reader.errand import Errand
 from archer.reader.models import HAIKU, HAIKU_BATCH
-from archer.sessions import market_hours
+from archer.sessions import advance, market_hours
 
 NOW = datetime(2027, 1, 20, 22, tzinfo=UTC)
 CLOCK = lambda: NOW  # noqa: E731
@@ -284,6 +284,162 @@ def world(saved_world, tmp_path):
     root = tmp_path / "season"
     shutil.copytree(saved_world, root)
     return root
+
+
+# The same answers, bought at the first open.
+
+
+@pytest.mark.parametrize(
+    ("main", "others", "verdict"),
+    [
+        ("pass", (0.1, 0.1), "pass"),
+        ("pass", (0.0, 0.1), "inconclusive"),
+        ("pass", (-5.0, 0.1), "inconclusive"),
+        ("pass", (5.0, 0.0), "inconclusive"),
+        ("pass", (5.0, 5.0, -0.1), "inconclusive"),
+        ("pass", (5.0, None), "inconclusive"),
+        ("fail", (5.0, 5.0), "fail"),
+        ("inconclusive", (5.0, 5.0), "inconclusive"),
+        ("too few events", (5.0, 5.0), "inconclusive"),
+    ],
+)
+def test_a_pass_needs_the_other_numbers_above_zero(main, others, verdict):
+    judged = [{"main_bp": x} for x in others]
+    assert unseen._verdict({"verdict": main, "main_bp": 9.0}, *judged) == verdict
+
+
+@pytest.fixture
+def second(world, monkeypatch):
+    """The invented world as if it were the second season."""
+    monkeypatch.setitem(unseen.SEASONS, 2, unseen.SEASONS[1])
+    (world / "season.txt").write_text("2")
+    for marker in ("collected.json", "priced.json"):
+        found = json.loads((world / marker).read_text())
+        (world / marker).write_text(json.dumps(found | {"season": 2}))
+    return world
+
+
+def in_the_morning(root, chosen):
+    """Move some releases from the evening to the next morning, before the same open."""
+    rows = read_rows(root / "filings.jsonl")
+    for i, row in enumerate(rows):
+        if i in chosen:
+            row["accepted"] = stamp(advance(released(i), 1), 8, 0)
+    text = "".join(json.dumps(row) + "\n" for row in rows)
+    (root / "filings.jsonl").write_text(text)
+
+
+def test_the_opening_jump_by_hand():
+    at = 300
+    frames = {name: prices(5, spread=1e-9) for name in ("SPY", "AAA", "BBB")}
+    # What the prices do on the day after must not matter.
+    for name, gap, after in (("SPY", 1.01, 1), ("AAA", 1.10, 2), ("BBB", 0.95, 3)):
+        for first, factor in ((at + 1, gap), (at + 2, after)):
+            frames[name].loc[INDEX[first] :, earnings.PRICES] *= factor
+    # A dividend of a tenth on the day of the jump: the price falls, the holder does not
+    # lose.
+    frames["BBB"].loc[: INDEX[at], "Adj Close"] *= 0.9
+    table = pd.DataFrame(
+        {
+            "ticker": ["AAA", "BBB", "AAA"],
+            "first": [at, at, at],
+            "known": [
+                market_hours(DAYS[at + 1])[0] - unseen.EARLY,
+                market_hours(DAYS[at + 1])[0] - unseen.EARLY + timedelta(seconds=1),
+                market_hours(DAYS[at])[1],
+            ],
+        }
+    )
+    jump, early = unseen._openings(table, frames, INDEX)
+    by_hand = [np.log(1.10 / 1.01), np.log(0.95 / 0.9 / 1.01), np.log(1.10 / 1.01)]
+    np.testing.assert_allclose(jump, by_hand, atol=1e-6)
+    assert early.tolist() == [True, False, True]
+
+
+def test_the_season_that_gave_the_idea_does_not_test_it(world, as_is):
+    report = judge(world, ask(world, linked))
+    assert report["first_open_study"] is None
+    assert report["secondary"]["first_open"]["events"] == COUNT
+
+
+def test_the_first_open_is_judged_by_the_registered_plan(second, monkeypatch):
+    # A copy shows which numbers a judge gets, without the slow comparison.
+    monkeypatch.setattr(bench, "neutral", lambda data, *a: dict(data))
+    in_the_morning(second, range(0, COUNT, 4))
+    found, seen = ask(second, linked, 2), []
+    real = bench.judge
+
+    def spy(signals, data, index, plan, **more):
+        seen.append((signals, data, plan, more["draws"]))
+        return real(signals, data, index, plan, **more)
+
+    monkeypatch.setattr(bench, "judge", spy)
+    judge(second, found, 2)
+    late, late_plain = seen[:2]
+    main, plain, beyond, early = seen[7:11]
+    assert {call[2] for call in (main, plain, beyond, early)} == {late[2]}
+    assert {call[3] for call in (main, plain, beyond, early)} == {unseen.DRAWS}
+    assert plain[1] is late_plain[1]
+    assert all(call[1] is late[1] for call in (main, beyond, early))
+    table = unseen.lines(second, 2)[0]
+    for call in (main, plain, beyond):
+        assert call[0]["at"].tolist() == (table["at"] - 1).tolist()
+        assert call[0]["ticker"].tolist() == table["ticker"].tolist()
+    morning = [f"C{i:03d}" for i in range(0, COUNT, 4)]
+    assert set(early[0]["ticker"]) == set(TICKERS) - set(morning)
+    assert len(seen) == 11 + 12
+
+
+def test_answers_that_only_repeat_the_jump_leave_little(second, as_is):
+    table = unseen.lines(second, 2)[0]
+    index = pd.DatetimeIndex(unseen._sessions(second))
+    jump, _ = unseen._openings(table, unseen._frames(second), index)
+    seen = dict(zip(table["ticker"], jump, strict=True))
+    ranks = pd.Series(jump).rank(pct=True)
+    # Prices go on in the direction of the jump, and the answers are the jump.
+    for name, first, place in zip(table["ticker"], table["first"], ranks, strict=True):
+        path = second / "prices" / f"{name}.csv"
+        frame = pd.read_csv(path, index_col=0, parse_dates=True)
+        drift(frame, first + 2, 20, 0.01 * (place - 0.5))
+        frame.to_csv(path)
+    cuts = np.quantile(jump, [0.2, 0.4, 0.6, 0.8])
+
+    def echo(ticker, number):
+        return int(np.searchsorted(cuts, seen[ticker])) - 2
+
+    study = judge(second, ask(second, echo, 2), 2)["first_open_study"]
+    assert study["main"]["main_bp"] > 300
+    assert study["beyond_jump"]["main_bp"] < study["main"]["main_bp"] / 3
+
+
+def test_the_second_season_also_tests_the_first_open(second):
+    in_the_morning(second, range(0, COUNT, 4))
+    report = judge(second, ask(second, linked, 2), 2)
+    study = report["first_open_study"]
+    assert study["verdict"] == "pass" and study["decision"] == unseen.FIRST_OPEN["pass"]
+    assert study["main"] == report["secondary"]["first_open"]
+    assert study["main"]["events"] == study["plain"]["events"] == COUNT
+    assert study["beyond_jump"]["events"] == COUNT
+    assert study["early"]["events"] == COUNT * 3 // 4
+    assert min(study[k]["main_bp"] for k in ("main", "plain", "early")) > 500
+    # The study of the later purchase keeps its own verdict.
+    assert report["verdict"] == "pass" and report["main"] != study["main"]
+
+
+def test_every_condition_reaches_its_own_verdict(second, as_is, monkeypatch):
+    found = ask(second, linked, 2)
+    good = {"verdict": "pass", "main_bp": 9.0, "favorites_bp": 1.0, "order": None}
+    # The numbers after the main one: plain and beyond the reaction for the later
+    # purchase, and plain, beyond the jump and early for the first open.
+    later, first = {1: "plain", 2: "echo of the reaction"}, {8: "plain", 9: "echo"}
+    for bad in (None, *later, *first, 10):
+        calls = iter(good | {"main_bp": -1.0 if i == bad else 9.0} for i in range(99))
+        monkeypatch.setattr(bench, "judge", lambda *a, calls=calls, **k: next(calls))
+        (second / "result.json").unlink(missing_ok=True)
+        report = judge(second, found, 2)
+        assert (report["verdict"] == "pass") == (bad not in later), bad
+        early = report["first_open_study"]["verdict"]
+        assert (early == "pass") == (bad not in first and bad != 10), bad
 
 
 # The whole chain.
@@ -587,38 +743,6 @@ def test_a_question_nobody_answered_has_no_order(world, as_is):
     silent = lambda t, n: None if n == 5 else linked(t, n)  # noqa: E731
     report = judge(world, ask(world, silent))
     assert report["questions"]["debt"] == {"answers": 0, "order": None}
-
-
-@pytest.mark.parametrize(
-    ("main", "plain_bp", "beyond_bp", "verdict"),
-    [
-        ("pass", 0.1, 0.1, "pass"),
-        ("pass", 0.0, 0.1, "inconclusive"),
-        ("pass", -5.0, 0.1, "inconclusive"),
-        # An answer that only repeats the price reaction is not a pass.
-        ("pass", 5.0, 0.0, "inconclusive"),
-        ("pass", 5.0, None, "inconclusive"),
-        ("fail", -5.0, 5.0, "fail"),
-        ("inconclusive", 5.0, 5.0, "inconclusive"),
-        ("too few events", 5.0, 5.0, "inconclusive"),
-    ],
-)
-def test_verdict_of_the_study(
-    world, as_is, monkeypatch, main, plain_bp, beyond_bp, verdict
-):
-    found = ask(world, linked)
-    reports = iter(
-        [
-            {"verdict": main, "main_bp": 9.0, "favorites_bp": 1.0},
-            {"main_bp": plain_bp},
-            {"main_bp": beyond_bp},
-        ]
-    )
-    monkeypatch.setattr(
-        bench, "judge", lambda *a, **k: next(reports, {"order": None, "main_bp": 1.0})
-    )
-    report = judge(world, found)
-    assert report["verdict"] == verdict
 
 
 def test_every_judge_gets_the_registered_plan_and_numbers(world, monkeypatch):

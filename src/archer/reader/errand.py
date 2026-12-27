@@ -351,11 +351,12 @@ class Errand:
                 replied[key] = replied.get(key, False) or row["problem"] is None
         replies, readable = len(replied), sum(replied.values())
         if replies >= FIRST and readable / replies < READABLE:
-            problems.append(
+            why = (
                 f"Only {readable} of {replies} replies can be read. "
                 "Nothing more is sent until the reader is repaired."
             )
-            return Report("problem", 0, collected, tuple(problems))
+            # It comes before the single failures, because a caller shows only a few.
+            return Report("problem", 0, collected, (why, *problems))
 
         held, worn, size, full = self._held(), self._worn_out(), 0, False
         room = MOST_REQUESTS

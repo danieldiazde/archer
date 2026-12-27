@@ -1313,7 +1313,7 @@ def test_nine_in_ten_of_the_first_replies_must_be_readable(tmp_path, bad, goes_o
     for current in (errand, errand, build(tmp_path, server)[0]):
         got = current.step(wanted(*range(40)))
         assert (got.state, got.sent, got.not_before) == ("problem", 0, None)
-        assert got.problems[-1] == stopped(22, 25)
+        assert got.problems[0] == stopped(22, 25)
     assert len(server.posts) == 1 and len(calls.rows) == 25
     assert build(tmp_path, server)[1].spent() == pytest.approx(25 * ONE)
 
@@ -1334,7 +1334,7 @@ def test_a_repaired_check_lets_the_errand_go_on_by_itself(tmp_path):
     errand, _ = build(tmp_path, server)
     refusing(errand)
     errand.step(wanted(*range(40)))
-    assert errand.step(wanted(*range(40))).problems[-1] == stopped(0, 25)
+    assert errand.step(wanted(*range(40))).problems[0] == stopped(0, 25)
     errand, calls = build(tmp_path, server)
     got = errand.step(wanted(*range(40)))
     assert (got.state, got.sent, got.problems) == ("sent", 15, ())
@@ -1351,7 +1351,7 @@ def test_one_readable_reply_is_enough_for_a_request(tmp_path, monkeypatch):
     errand, _ = build(tmp_path, server)
     refusing(errand).step(wanted(1, 2))
     # The first replies are collected, and no second try goes out.
-    assert errand.step(wanted(1, 2)).problems[-1] == stopped(0, 2)
+    assert errand.step(wanted(1, 2)).problems[0] == stopped(0, 2)
     server.garbled = {1, 2}
     # A second try that was paid before this rule existed. One goes out per step.
     monkeypatch.setattr("archer.reader.errand.FIRST", 3)
@@ -1396,7 +1396,7 @@ def test_a_later_batch_of_unreadable_replies_is_not_repeated(tmp_path):
     assert errand.step(wanted(*range(60))).sent == 35
     for _ in range(3):
         got = errand.step(wanted(*range(60)))
-        assert (got.state, got.problems[-1]) == ("problem", stopped(25, 60))
+        assert (got.state, got.problems[0]) == ("problem", stopped(25, 60))
     assert len(server.posts) == 2 and calls.spent() == pytest.approx(60 * ONE)
 
 
@@ -1440,7 +1440,7 @@ def test_replies_of_another_season_do_not_count(tmp_path, garbled):
     second = wanted(*range(100, 160))
     # Good replies of the first season open no door, and bad ones close none.
     assert errand.step(second).sent == 25
-    assert errand.step(second).problems[-1] == stopped(0, 25)
+    assert errand.step(second).problems[0] == stopped(0, 25)
     assert len(server.posts) == before + 1
 
 

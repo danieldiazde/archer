@@ -775,8 +775,8 @@ BUGS = (
     Bug(
         "unseen-echo-of-the-price-passes",
         "events/unseen.py",
-        "for j in (plain, beyond)):",
-        "for j in (plain,)):",
+        '"verdict": _verdict(main, plain, beyond),',
+        '"verdict": _verdict(main, plain),',
         tests="test_unseen.py",
     ),
     Bug(
@@ -798,6 +798,41 @@ BUGS = (
         "events/unseen.py",
         'if pending := unanswered["no answer yet"]:',
         'if pending := 0 * unanswered["no answer yet"]:',
+        tests="test_unseen.py",
+    ),
+    Bug(
+        "first-season-tests-its-own-idea",
+        "events/unseen.py",
+        "if season == 2:\n        first_open",
+        "if True:\n        first_open",
+        tests="test_unseen.py",
+    ),
+    Bug(
+        "morning-release-read-in-time",
+        "events/unseen.py",
+        "o - k >= EARLY",
+        "o > k",
+        tests="test_unseen.py",
+    ),
+    Bug(
+        "jump-measured-a-day-late",
+        "events/unseen.py",
+        'opened = np.log(frame["Open"] * factor).shift(-1)',
+        'opened = np.log(frame["Open"] * factor).shift(-2)',
+        tests="test_unseen.py",
+    ),
+    Bug(
+        "first-open-bought-later",
+        "events/unseen.py",
+        'signals = _signals(table, checklist, at="first")',
+        "signals = _signals(table, checklist)",
+        tests="test_unseen.py",
+    ),
+    Bug(
+        "echo-of-the-jump-passes",
+        "events/unseen.py",
+        "_verdict(main, plain, beyond, in_the_evening)",
+        "_verdict(main, plain, in_the_evening)",
         tests="test_unseen.py",
     ),
     Bug(
