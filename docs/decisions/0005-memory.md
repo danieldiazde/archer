@@ -12,4 +12,4 @@ Allow prior studies to inform new research. Keep their results out of trading sn
 
 ## Consequences and review
 
-Test coverage, stale evidence, version shifts, shuffled retrieval and no retrieval before choosing storage or transfer. The [synthetic benchmark](../research-benchmark.md) exposes a trade-off between exploration and stale guidance. It cannot validate trading memory.
+Test coverage, stale evidence, version shifts, shuffled retrieval and no retrieval before choosing storage or transfer. The [synthetic benchmark](https://github.com/danieldiazde/archer/blob/bf289a0079d027e82f24415326307c63b62b95aa/docs/research-benchmark.md) exposes a trade-off between exploration and stale guidance. It cannot validate trading memory.

@@ -314,6 +314,7 @@ def wanted(root: Path, season: int, spec: ModelSpec) -> Iterator[tuple[str, str,
 def _readings(
     prompts: dict[str, tuple[Release, str]], errand: Errand, spec: ModelSpec
 ) -> tuple[dict[str, Reading], Counter]:
+    """The scored answers by accession number, and why other releases have none."""
     found, dropped = {}, Counter()
     for accession, (release, framed) in prompts.items():
         key = errand.calls.key(spec, SYSTEM, framed)
@@ -327,17 +328,6 @@ def _readings(
         else:
             dropped["no answer yet"] += 1
     return found, dropped
-
-
-def readings(
-    root: Path, season: int, errand: Errand, spec: ModelSpec
-) -> tuple[dict[str, Reading], Counter]:
-    """The scored answers by accession number, and why other releases have none."""
-    _season(season, spec)
-    table, _ = lines(root, season)
-    prompts, unasked = _prompts(root, table, spec)
-    found, unanswered = _readings(prompts, errand, spec)
-    return found, unasked + unanswered
 
 
 def _signals(table: pd.DataFrame, values: list, at: str = "at") -> pd.DataFrame:

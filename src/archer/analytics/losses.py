@@ -1,14 +1,7 @@
 from __future__ import annotations
 
-from typing import Literal
-
 import numpy as np
 import pandas as pd
-
-from .panel import PredictionPanel
-
-
-LossName = Literal["qlike", "mse"]
 
 
 def qlike_loss(
@@ -65,40 +58,6 @@ def mse_loss(
     )
 
 
-def loss_frame(
-    panel: PredictionPanel,
-    *,
-    loss: LossName,
-) -> pd.DataFrame:
-    """
-    Compute one loss column per model forecast in a PredictionPanel.
-    """
-    if loss == "qlike":
-        loss_fn = qlike_loss
-    elif loss == "mse":
-        loss_fn = mse_loss
-    else:
-        raise ValueError(f"unknown loss: {loss!r}")
-
-    if not panel.model_names:
-        raise ValueError("prediction panel contains no model forecasts.")
-
-    realized = panel.frame["realized"].rename("realized")
-
-    losses = {
-        model_name: loss_fn(
-            realized=realized,
-            forecast=panel.frame[model_name].rename(model_name),
-        )
-        for model_name in panel.model_names
-    }
-
-    return pd.DataFrame(
-        losses,
-        index=panel.frame.index,
-    )
-
-
 def _validate_pair(
     *,
     realized: pd.Series,
@@ -126,18 +85,12 @@ def _validate_pair(
     if np.isnan(realized_values).any() or np.isnan(forecast_values).any():
         raise ValueError("realized and forecast must not contain missing values.")
 
-    if (
-        not np.isfinite(realized_values).all()
-        or not np.isfinite(forecast_values).all()
-    ):
+    if not np.isfinite(realized_values).all() or not np.isfinite(forecast_values).all():
         raise ValueError("realized and forecast must contain finite values.")
 
     if require_positive and (
-        (realized_values <= 0.0).any()
-        or (forecast_values <= 0.0).any()
+        (realized_values <= 0.0).any() or (forecast_values <= 0.0).any()
     ):
-        raise ValueError(
-            "realized and forecast values must be strictly positive."
-        )
+        raise ValueError("realized and forecast values must be strictly positive.")
 
     return realized_values, forecast_values

@@ -27,8 +27,8 @@ from ..events.files import append_row, read_rows
 from ..events.late import FORMS, QUIET
 from ..events.offers import quarters
 from ..events.study import summarize
-from ..experiments import _engine
 from ..sessions import advance, market_hours
+from ..version import code_sha256
 from .log import Forecast, ForecastLog, Outcome, Question, Recorded
 from .stocks import GIVE_UP, PATIENCE, _held, last_session
 
@@ -362,7 +362,7 @@ def record(root: Path, *, edgar: Edgar, clock: Clock = _now) -> dict:
     )
     out += refused
 
-    code, forecasts = _engine() if cases else "", []
+    code, forecasts = code_sha256() if cases else "", []
     for row, ticker, sic, dollars, frame in cases:
         _replace(root / "history" / f"{session}-{ticker}.csv", frame.to_csv())
         forecasts.append(

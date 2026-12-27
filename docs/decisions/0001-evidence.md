@@ -12,4 +12,4 @@ Use cutoff-aware historical comparisons for development. Lock future decisions b
 
 ## Consequences and review
 
-Evidence accumulates slowly. Use replay for regression and behavior checks. A different execution clock needs a new cutoff and settlement contract. See [core](../core.md) and [forward tests](../../tests/test_core.py).
+Evidence accumulates slowly. Use replay for regression and behavior checks. A different execution clock needs a new cutoff and settlement contract. See [core](https://github.com/danieldiazde/archer/blob/bf289a0079d027e82f24415326307c63b62b95aa/docs/core.md) and [forward tests](https://github.com/danieldiazde/archer/blob/bf289a0079d027e82f24415326307c63b62b95aa/tests/test_core.py).

@@ -27,12 +27,12 @@ from ..events.earnings import (
 )
 from ..events.edgar import Edgar, Filing, available, decision_session
 from ..events.files import append_row, gather, read_rows
-from ..experiments import _engine
 from ..reader import drift
 from ..reader.calls import BudgetReached, Calls, Model, NotCharged
 from ..reader.earnings import Reading, read, series
 from ..reader.release import clean
 from ..sessions import advance, market_hours
+from ..version import code_sha256
 from .log import Forecast, ForecastLog, Outcome, Question
 
 ITEM = "2.02"
@@ -248,7 +248,7 @@ def _forecast(
 
     with ThreadPoolExecutor(drift.WORKERS) as pool:
         results = list(pool.map(answer, lines))
-    code, fresh = _engine(), []
+    code, fresh = code_sha256(), []
     kept = {r["accession"] for r in read_rows(root / "readings.jsonl")}
     for line, (reading, problem) in zip(lines, results, strict=True):
         ticker, filing = line["ticker"], due[line["ticker"]]

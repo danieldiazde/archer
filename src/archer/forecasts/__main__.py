@@ -28,8 +28,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     commands = parser.add_subparsers(dest="command", required=True)
-    daily = commands.add_parser("run", help="settle outcomes and record forecasts")
-    daily.add_argument("--profile", default="core")
+    commands.add_parser("run", help="settle outcomes and record forecasts")
     score = commands.add_parser("score", help="compare two arms, such as har@1")
     score.add_argument("control")
     score.add_argument("candidate")
@@ -79,7 +78,7 @@ def main() -> None:
         return
     if args.command in ("run", "crowd"):
         if args.command == "run":
-            report = run(args.root, profile=args.profile)
+            report = run(args.root)
         else:
             report = crowd.run(args.root, edgar=Edgar())
         print(json.dumps(report, indent=2))

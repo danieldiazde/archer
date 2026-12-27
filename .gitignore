@@ -16,16 +16,8 @@ wheels/
 # uv caches
 .uv_cache/
 
-#files
-data/bronze/*
-data/silver/*
-data/evals/
-data/state/
-
-!data/.gitkeep
-!data/evals/.gitkeep
-!data/bronze/.gitkeep
-!data/silver/.gitkeep
+# Prices that older versions downloaded. They stay on the owner's computer.
+/data/
 
 # Private operating state, credentials, and local exports
 .env

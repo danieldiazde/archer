@@ -1,17 +1,5 @@
-from __future__ import annotations
-
-from typing import Literal, TypeAlias, get_args
 import numpy as np
 import pandas as pd
-
-Estimator : TypeAlias = Literal["cc", "parkinson", "gk", "rs", "gk_total", "yz"]
-
-VALID_ESTIMATORS = get_args(Estimator)
-
-DAILY_ESTIMATORS = tuple(
-    estimator for estimator in VALID_ESTIMATORS
-    if estimator != "yz"
-)
 
 _REQUIRED_COLUMNS = {"date", "open", "high", "low", "close", "adj_close"}
 
@@ -83,69 +71,10 @@ def _adjust_ohlc(df: pd.DataFrame) -> pd.DataFrame:
 
     return adjusted
 
-def daily_variance(df: pd.DataFrame, method: Estimator) -> pd.Series:
-    """
-    Compute a per-day variance proxy based on different estimators.
-    Returns daily variance, not annualized volatility
-    """
-    if method == "yz":
-        raise ValueError("Yang-Zhang is window-level only. Use realized_vol(..., method='yz').")
 
-    if method not in DAILY_ESTIMATORS:
-        raise NotImplementedError(f"Estimator {method!r} is not implemented yet.")
-
-    adjusted = _adjust_ohlc(df)
-
-    open_ = adjusted['open'].astype(float)
-    high = adjusted['high'].astype(float)
-    low = adjusted['low'].astype(float)
-    close = adjusted["close"].astype(float)
-    
-    if method == 'cc':
-        log_return = np.log(close / close.shift(1))
-        variance = log_return**2
-
-    elif method == 'parkinson':
-        log_range = np.log(high / low)
-        variance = log_range ** 2 / (4.0 * np.log(2.0))
-    
-    elif method == 'gk':
-        log_hl = np.log(high / low)
-        log_co = np.log(close / open_)
-        variance = 0.5 * log_hl ** 2 - (2.0 * np.log(2.0) - 1.0) * log_co ** 2
-    
-    elif method == "rs":
-        variance = (
-            np.log(high / close) * np.log(high / open_)
-            + np.log(low / close) * np.log(low / open_)
-        )
-
-    else:
-        overnight = np.log(open_ / close.shift(1))
-
-        log_hl = np.log(high / low)
-        log_co = np.log(close / open_)
-
-        intraday_gk = (
-            0.5 * log_hl**2
-            - (2.0 * np.log(2.0) - 1.0) * log_co**2
-        )
-
-        variance = overnight ** 2 + intraday_gk
-
-
-    variance.index = pd.DatetimeIndex(adjusted["date"])
-    variance.name = method
-
-    return variance
-
-
-def _yang_zhang_variance(df: pd.DataFrame, *, window: int) -> pd.Series:
-    """
-    Compute rolling Yang-Zhang daily variance.
-
-    This is not annualized and not square-rooted yet.
-    """
+def daily_variance(df: pd.DataFrame) -> pd.Series:
+    """Daily variance, not annualized: the squared overnight gap plus the
+    Garman-Klass estimate of the trading day from its open, high, low and close."""
     adjusted = _adjust_ohlc(df)
 
     open_ = adjusted["open"].astype(float)
@@ -154,72 +83,13 @@ def _yang_zhang_variance(df: pd.DataFrame, *, window: int) -> pd.Series:
     close = adjusted["close"].astype(float)
 
     overnight = np.log(open_ / close.shift(1))
-    open_close = np.log(close / open_)
 
-    rs = (
-        np.log(high / close) * np.log(high / open_)
-        + np.log(low / close) * np.log(low / open_)
-    )
+    log_hl = np.log(high / low)
+    log_co = np.log(close / open_)
 
-    k = 0.34 / (1.34 + (window + 1.0) / (window - 1.0))
+    intraday_gk = 0.5 * log_hl**2 - (2.0 * np.log(2.0) - 1.0) * log_co**2
 
-    overnight_var = overnight.rolling(
-        window=window,
-        min_periods=window,
-    ).var(ddof=1)
-
-    open_close_var = open_close.rolling(
-        window=window,
-        min_periods=window,
-    ).var(ddof=1)
-
-    rs_mean = rs.rolling(
-        window=window,
-        min_periods=window,
-    ).mean()
-
-    yz_variance = overnight_var + k * open_close_var + (1.0 - k) * rs_mean
-
-    yz_variance.index = pd.DatetimeIndex(adjusted["date"])
-    yz_variance.name = f"yz_var_{window}"
-
-    return yz_variance
-
-def realized_vol(
-    df: pd.DataFrame,
-    *,
-    method: Estimator = "yz",
-    window: int = 21,
-    trading_days: int = 252,
-) -> pd.Series:
-    """
-    Compute annualized realized volatility in decimal units.
-
-    Example:
-        0.20 means 20% annualized volatility.
-    """
-    if window < 2:
-        raise ValueError("window must be at least 2.")
-
-    if trading_days <= 0:
-        raise ValueError("trading_days must be positive.")
-
-    if method == "yz":
-        variance = _yang_zhang_variance(df, window=window)
-
-    elif method in DAILY_ESTIMATORS:
-        daily_var = daily_variance(df, method=method)
-        variance = daily_var.rolling(
-            window=window,
-            min_periods=window,
-        ).mean()
-
-    else:
-        raise NotImplementedError(f"Estimator {method!r} is not implemented yet.")
-
-    annualized_variance = variance * float(trading_days)
-
-    vol = np.sqrt(annualized_variance)
-    vol.name = f"rv_{method}_{window}"
-
-    return vol
+    variance = overnight**2 + intraday_gk
+    variance.index = pd.DatetimeIndex(adjusted["date"])
+    variance.name = "gk_total"
+    return variance

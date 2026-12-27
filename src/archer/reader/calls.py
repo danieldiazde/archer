@@ -11,14 +11,14 @@ from typing import Protocol
 
 from pydantic import Field
 
-from ..strategy import Identifier, _Contract
+from ..records import Contract, Identifier
 
 ATTEMPTS = 2
 # A reply with one of these problems stays refused, however well it reads.
 OTHER_MODEL, CUT_OFF = "Another model answered", "The answer was cut off or refused."
 
 
-class ModelSpec(_Contract):
+class ModelSpec(Contract):
     """Everything about a model that can change its answers, and what it costs.
 
     Prices are dollars per million tokens.
@@ -50,7 +50,7 @@ class ModelSpec(_Contract):
         return self.cost(len(prompt) // 2 + 1, self.max_output)
 
 
-class Reply(_Contract):
+class Reply(Contract):
     text: str
     # The model that the provider says it used. It must be the one requested.
     model: Identifier

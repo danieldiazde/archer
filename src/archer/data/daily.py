@@ -10,7 +10,6 @@ import pandas as pd
 import pandas_market_calendars as calendars  # type: ignore[import-untyped]
 import yfinance as yf  # type: ignore[import-untyped]
 
-from ..ledger import Bar
 from ..sessions import market_hours
 
 FIELDS = (
@@ -149,23 +148,3 @@ def validate(frame: pd.DataFrame, sessions: tuple[date, ...]) -> float:
     if not isfinite(median):
         raise ValueError("Invalid traded value.")
     return median
-
-
-def to_bars(symbol: str, frame: pd.DataFrame) -> list[Bar]:
-    """Yahoo OHLC already incorporates splits. Credit distributions exactly once."""
-    return [
-        Bar(
-            asset=symbol,
-            session=d.date(),
-            open=float(op),
-            close=float(cl),
-            dividend_per_old_share=float(div),
-        )
-        for d, op, cl, div in zip(
-            frame.index,
-            frame.Open,
-            frame.Close,
-            frame.Dividends + frame.get(OPTIONAL, 0.0),
-            strict=True,
-        )
-    ]

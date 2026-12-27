@@ -20,8 +20,8 @@ from .batch import (
     MOST_BYTES,
     MOST_REQUESTS,
     Listed,
-    Uncertain,
     Unavailable,
+    Uncertain,
     item,
 )
 from .calls import BudgetReached, Calls, ModelSpec, NotCharged, Reply

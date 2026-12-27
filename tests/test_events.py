@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 import requests
+from trading_days import window
 
 from archer.events import __main__ as cli
 from archer.events import edgar as sec
@@ -13,7 +14,6 @@ from archer.events import study
 from archer.events.departures import departure
 from archer.events.edgar import NEW_YORK, Edgar, available, decision_session, plain_text
 from archer.events.files import gather, read_rows
-from archer.sessions import window
 
 
 @pytest.mark.parametrize(

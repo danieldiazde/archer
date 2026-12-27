@@ -1,68 +1,75 @@
 # How Archer works
 
-Archer is a Python package with several command-line entry points. The paths below share contracts and accounting code. They run independently.
+Archer is spread over two repositories.
 
-## Follow a core decision
+| Repository | Holds | Who can see it |
+| --- | --- | --- |
+| `archer`, this one | The code, the plans of all studies and their results | Everyone |
+| `archer-runs` | The schedules, the prices, every forecast and the exact version of the code that runs | Only the owner |
+
+GitHub starts the private one every night. It installs one fixed version of this code, runs it, and saves what came out.
 
 ```mermaid
 flowchart TD
-    A["Daily bars and distributions"] --> B["Validate core membership and sessions"]
-    B --> C{"Which run?"}
-    C -->|Study| D["Freeze panel and register plans"]
-    D --> E["Replay independent books"]
-    C -->|Forward| F["Read previous close and settle pending orders"]
-    F --> G["Compute views and lock next proposals"]
-    G --> H[("Private closing records")]
-    H -->|Next session| F
-    E --> I["Wealth paths and comparisons"]
+    S["Sources: company filings (SEC), daily prices (Yahoo), AI model"] --> N["Nightly runs"]
+    S --> T["Company table and stock score, every four weeks"]
+    S --> J["Studies of the past, one after the other"]
+    N --> L[("Logs that only grow")]
+    T --> L
+    J --> R[("One result per study")]
+    L --> P["Status page for the owner"]
+    R --> P
 ```
 
-Start with [core.py](../src/archer/core.py) and its [parity and failure tests](../tests/test_core.py). The historical runner draws decisions from prefixes of the frozen panel. The forward runner rebuilds the most recent 253 sessions, [reconciles overlapping bars](decisions/0010-revisions.md), updates each book and records its next decision before the next open. Initialization starts in cash. The ledger applies the next opening price only after the decision is fixed.
+## The parts
 
-| Responsibility | Code | Boundary |
-| --- | --- | --- |
-| Eligibility and daily inputs | [Investable universe](../src/archer/investable.py), [daily data](../src/archer/data/daily.py), [calendar](../src/archer/sessions.py) | Fixed profiles use current screening. [Point-in-time replay](point-in-time.md) needs separate dated evidence. |
-| Proposals | [Strategy](../src/archer/strategy.py), [allocation](../src/archer/allocation.py) | A policy implements `decide(snapshot)`. Targets are absolute basis points. Cash takes the remainder. |
-| Single asset | [Risk review](../src/archer/risk.py), [ledger](../src/archer/ledger.py), [comparison](comparison.md) | One optional reconsideration followed by a hard cap. See [journal semantics](paper-ledger.md). |
-| Multiple assets | [Portfolio](../src/archer/portfolio.py), [basket simulator](../src/archer/baskets.py) | Validate the joint budget, settle from one cash account and mark holdings. The core runner does not invoke the single-asset reviewer. |
-| Evaluation | [Experiment registry](../src/archer/experiments/), [capital](../src/archer/capital.py) | Compare normalized portfolios and separately funded accounts. No automatic selection. |
-
-A target of zero exits. Abstention generally retains shares. Repeating a weight after a gap can trade. A failed decision must remain distinguishable from an intentional hold. The next-open model solves fractional trades using the opening price. A real auction would require executable quantities or an appropriate order type before that price is known.
+| Part | What it does | Code | Guide |
+| --- | --- | --- | --- |
+| Filings | Asks the SEC for lists, times and texts, at the pace it allows | [edgar.py](../src/archer/events/edgar.py) | |
+| Prices | Daily prices in one scale, trading days, and a rule for broken prices | [daily.py](../src/archer/data/daily.py), [sessions.py](../src/archer/sessions.py), [prices.py](../src/archer/events/prices.py) | [The rule](studies/crowd-jumps-revision.md#the-rule) |
+| Company table | One row per US company that trades enough, as known on one day | [companies/](../src/archer/companies/) | [Company table](company-table.md) |
+| Stock score | Ranks those companies with one fixed formula | [score.py](../src/archer/companies/score.py), [stocks.py](../src/archer/forecasts/stocks.py) | [Stock score](stock-score.md) |
+| Paper portfolio | Follows the best 40 inside fixed limits | [holdings.py](../src/archer/forecasts/holdings.py) | [Paper portfolio](paper-portfolio.md) |
+| Forecast log | Keeps every forecast from before its outcome, and scores it | [log.py](../src/archer/forecasts/log.py) | [Forecast log](forecast-log.md) |
+| AI reader | Answers fixed questions about a text, within a monthly limit | [reader/](../src/archer/reader/) | [Decision 0016](decisions/0016-release-reader.md) |
+| Studies | Test one idea each on the past, once | [events/](../src/archer/events/) | [How Archer builds](building.md) |
+| Common test | Judges every new idea about stocks in the same way | [bench.py](../src/archer/events/bench.py) | [Common test](bench.md) |
 
 ## Follow a forecast
 
-```mermaid
-flowchart TD
-    A["Daily bars and VIX"] --> B["Check each asset"]
-    B --> C["Settle questions whose window has ended"]
-    B --> D["Ask every arm"]
-    D --> E{"Before the next open?"}
-    E -->|Yes| F[("Append to the log")]
-    E -->|No| G["Record nothing"]
-    C --> F
-    F --> H["Compare arms on shared questions"]
-```
+1. **Collect.** After the close, the run asks for the new filings or prices.
+2. **Settle.** Questions whose time is over get their outcome.
+3. **Answer.** Each arm, meaning each way of answering, gives its number or abstains.
+4. **Lock.** The answers are written down before the market opens. After the open, nothing is accepted any more.
+5. **Save.** The rows go to the private repository, whose history shows when they arrived.
 
-The [daily run](../src/archer/forecasts/daily.py) asks the [arms](../src/archer/forecasts/arms.py), writes to the [log](../src/archer/forecasts/log.py) and leaves [scoring](../src/archer/forecasts/score.py) separate. It shares no state with the paper books. No forecast sizes a position yet.
+A forecast never changes. A better method gets a new version and runs beside the old one.
 
-## Separate systems
+## Follow a study
 
-- [Forecast research](forecast.md) preserves raw snapshots, builds validated features and scores purged walk-forward forecasts. [Scheduled HAR](../src/archer/models/scheduled_har.py) uses a dedicated checkpoint per series and schedule. Forecast accuracy does not measure portfolio performance.
-- [Operations](operations.md) records feed receipts and health. Its raw bars do not automatically feed the core runner. The inspector reads completed basket exports and collection state.
-- The [synthetic benchmark](research-benchmark.md) grades search policies against known simulated answers. The evaluator has privileged information. A future untrusted researcher should receive only the bounded observation through an isolated interface.
+1. **Plan.** The rule for pass and fail is fixed and published before the code.
+2. **Collect.** Filings and prices are saved once and never change afterwards, so a repeat gives the same result.
+3. **Measure.** The common test compares the stocks with similar ones, after costs, and asks how often luck does as well. This happens once.
+4. **Write down.** The result goes on the plan's page and into the [list of attempts](decisions/0015-stopping-rule.md#attempts-so-far), whatever it is.
 
-## State and recovery
+## Rules that hold everywhere
 
-| Location | Purpose |
+- Nothing may use information from after the moment of the decision.
+- A missing number stays missing. It is never guessed.
+- One run writes to a log at a time. Every run can stop at any point and be started again.
+- Money for the AI is written down before it is spent.
+- Every forecast is saved with a fingerprint of the code that made it ([version.py](../src/archer/version.py)).
+
+## Where things are kept
+
+| Place | Content |
 | --- | --- |
-| `config/` and `reports/` | Versioned configurations and selected public outputs. |
-| `data/bronze/`, `data/silver/`, `data/evals/` | Local forecast inputs and derived artifacts. |
-| `<root>/experiments.sqlite` and `<root>/runs/` | Registration receipts, plans, inputs, results and per-study reports. |
-| `<root>/forecasts.sqlite` | Forecasts, failures and outcomes in one chained file. |
-| `<root>/core.sqlite` | Closing records including inputs, holdings, pending orders, fills and digests. |
+| A work folder under `runs/`, ignored by Git | Everything that a command downloads or computes when you run it yourself |
+| The private repository | The official logs, tables, portfolios and results, as text that Git can compare |
+| This repository | Code and documents. Never prices, forecasts or keys |
 
-Use an ignored root under `runs/`. Back up the whole run with writers stopped or use consistent database backups. Keep the matching revision and environment. Verify restoration separately before resuming. A checksum detects accidental changes but cannot prove when an owner learned a fact. See the [handoff](roadmap.md).
+The database of a log is built again from its text files on every run, so a restore is tested every night ([decision 0014](decisions/0014-forecast-host.md)).
 
-## Target design
+## What is missing
 
-Several independent strategies would submit drafts to a shared allocator. A separate risk check would review combined exposure before net orders reached a paper broker. This future path needs attribution, conflict handling and reconciliation. Today the five competing core books are independent experiments. Adding their balances together would misrepresent the available capital.
+Forecasts do not feed the paper portfolio yet, because none has passed. When one does, it gets its own version of the portfolio next to the present one ([decision 0018](decisions/0018-paper-portfolio.md)). Real orders are outside this design.

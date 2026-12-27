@@ -15,9 +15,8 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AwareDatetime, Field, StringConstraints, model_validator
 
-from ..journal import load_object
+from ..records import Contract, Identifier, load_object
 from ..sessions import advance, market_hours
-from ..strategy import Identifier, _Contract
 
 Key = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
 # variance: mean daily variance over the sessions after as_of, overnight gaps included.
@@ -32,7 +31,7 @@ Key = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
 Target = Literal["variance", "return", "rank", "peers", "similar"]
 
 
-class Question(_Contract):
+class Question(Contract):
     """What is being predicted. Arms answering the same question can be compared."""
 
     asset: Identifier
@@ -45,7 +44,7 @@ class Question(_Contract):
         return advance(self.as_of, self.horizon)
 
 
-class Forecast(_Contract):
+class Forecast(Contract):
     question: Question
     arm: Key
     version: Identifier
@@ -71,12 +70,12 @@ class Forecast(_Contract):
         return self
 
 
-class Outcome(_Contract):
+class Outcome(Contract):
     question: Question
     value: float
 
 
-class Recorded[T](_Contract):
+class Recorded[T](Contract):
     at: AwareDatetime
     body: T
 

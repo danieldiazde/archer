@@ -31,22 +31,16 @@ def vix_to_daily_variance(
             / trading_horizon_days
 
     The output is expressed in decimal daily variance units, matching the
-    target produced by ``build_vol_dataset``.
+    target produced by ``add_vol_targets``.
     """
     if calendar_horizon_days <= 0:
-        raise ValueError(
-            "calendar_horizon_days must be strictly positive."
-        )
+        raise ValueError("calendar_horizon_days must be strictly positive.")
 
     if trading_horizon_days <= 0:
-        raise ValueError(
-            "trading_horizon_days must be strictly positive."
-        )
+        raise ValueError("trading_horizon_days must be strictly positive.")
 
     if annual_calendar_days <= 0:
-        raise ValueError(
-            "annual_calendar_days must be strictly positive."
-        )
+        raise ValueError("annual_calendar_days must be strictly positive.")
 
     if not isinstance(vix, pd.Series):
         raise TypeError("vix must be a pandas Series.")
@@ -67,21 +61,12 @@ def vix_to_daily_variance(
         or not np.isfinite(values.to_numpy()).all()
         or (values <= 0.0).any()
     ):
-        raise ValueError(
-            "vix values must be strictly positive and finite."
-        )
+        raise ValueError("vix values must be strictly positive and finite.")
 
     annual_variance = (values / 100.0).pow(2)
 
-    horizon_variance = (
-        annual_variance
-        * calendar_horizon_days
-        / annual_calendar_days
-    )
+    horizon_variance = annual_variance * calendar_horizon_days / annual_calendar_days
 
-    daily_variance = (
-        horizon_variance
-        / trading_horizon_days
-    )
+    daily_variance = horizon_variance / trading_horizon_days
 
     return daily_variance.rename("vix_implied")

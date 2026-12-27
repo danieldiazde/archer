@@ -11,9 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Typed investment proposals, deterministic single-asset risk review, paper ledgers and portfolio comparisons with next-open fills.
 - Fixed investment profiles, daily data checks, local inspection and dated equity membership replay ([#6](https://github.com/danieldiazde/archer/pull/6), [#7](https://github.com/danieldiazde/archer/pull/7), [#8](https://github.com/danieldiazde/archer/pull/8)).
-- [MXN accounting](docs/capital.md) for conversion costs, expenses and opportunity cost against an outside account.
-- [Registered comparisons](docs/experiments.md) with local research history, cost scenarios and a separate [synthetic research benchmark](docs/research-benchmark.md).
-- [Core ETF study](docs/core.md) and on-demand prospective decisions for five paper portfolios.
+- [MXN accounting](https://github.com/danieldiazde/archer/blob/bf289a0079d027e82f24415326307c63b62b95aa/docs/capital.md) for conversion costs, expenses and opportunity cost against an outside account.
+- [Registered comparisons](https://github.com/danieldiazde/archer/blob/bf289a0079d027e82f24415326307c63b62b95aa/docs/experiments.md) with local research history, cost scenarios and a separate [synthetic research benchmark](https://github.com/danieldiazde/archer/blob/bf289a0079d027e82f24415326307c63b62b95aa/docs/research-benchmark.md).
+- [Core ETF study](https://github.com/danieldiazde/archer/blob/bf289a0079d027e82f24415326307c63b62b95aa/docs/core.md) and on-demand prospective decisions for five paper portfolios.
 - [Project vision](docs/vision.md), [current handoff](docs/roadmap.md), [research protocol](docs/research-principles.md), [decision records](docs/decisions/README.md) and contribution checks.
 - [Verification checks](docs/verification.md) that compare settlement with a second calculation on generated portfolios and confirm that tests catch planted bugs, weekly and when money code changes.
 - [Forecast log](docs/forecast-log.md) for versioned variance and return forecasts, locked before the outcome and scored on matched questions. It includes a stronger volatility baseline and a first pair of return forecasts.
@@ -47,6 +47,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [A merge starts the waiting jobs](docs/decisions/0019-waiting-jobs.md) of the private runner, and they restart themselves after an outage.
 - The [earnings study](docs/studies/earnings-drift.md#result) failed. Buying after a strong price reaction earned nothing before costs.
 
+- A [health check](docs/verification.md#keep-it-healthy) on every push. It follows the code from the commands that really run and fails when something is never reached.
+
+### Removed
+
+- Everything that nothing runs: the paper books of six ETFs, the July forecast study and its reports, the first strategy and portfolio code, the peso accounts and the synthetic research benchmark. That was about half of the code. The nightly forecasts answer exactly as before. [Earlier work](docs/earlier-work.md) says where to find each part.
+
 ### Changed
 
 - The [company table](docs/company-table.md) checks each share count against the public float that companies report, leaves out funds, joins the figures of a company that changed its number, and is compared with published market values before a score relies on it. It accepts every stock exchange, so companies on the new Texas Stock Exchange are no longer missing. The first real table held clear errors.
@@ -57,6 +63,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The core paper series logs small vendor price revisions and holds material ones for explicit review. It previously stopped on any difference ([decision 0010](docs/decisions/0010-revisions.md)).
 - Expanded the [working instructions](AGENTS.md) with task-specific sources, operating modes, failure handling and repository health rules for comments, dead code and merged branches.
 - Consolidated ingestion and forecast loading and clarified operating boundaries ([#9](https://github.com/danieldiazde/archer/pull/9)).
-- Moved the original forecast study and its reproduction guide to [dedicated documentation](docs/forecast.md). The historical [v0.2-forecast](https://github.com/danieldiazde/archer/tree/v0.2-forecast) tag remains a research snapshot.
+- Moved the original forecast study and its reproduction guide to [dedicated documentation](https://github.com/danieldiazde/archer/blob/bf289a0079d027e82f24415326307c63b62b95aa/docs/forecast.md). The historical [v0.2-forecast](https://github.com/danieldiazde/archer/tree/v0.2-forecast) tag remains a research snapshot.
 
 [Unreleased]: https://github.com/danieldiazde/archer/compare/v0.2-forecast...main

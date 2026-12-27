@@ -12,4 +12,4 @@ Use net normalized return differences as the registered primary metric with a se
 
 ## Consequences and review
 
-Account size, cash rates and expenses can reverse a decision. Extend the settlement model before claiming results under whole-share restrictions, external flows or variable impact. See [capital](../capital.md) and [feature review](../research-principles.md).
+Account size, cash rates and expenses can reverse a decision. Extend the settlement model before claiming results under whole-share restrictions, external flows or variable impact. See [capital](https://github.com/danieldiazde/archer/blob/bf289a0079d027e82f24415326307c63b62b95aa/docs/capital.md) and [feature review](../research-principles.md).

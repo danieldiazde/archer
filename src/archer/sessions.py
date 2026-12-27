@@ -1,4 +1,4 @@
-"""Exchange dates for daily XNYS paper experiments."""
+"""The days and hours on which the New York Stock Exchange (XNYS) trades."""
 
 from datetime import date, datetime
 from functools import lru_cache
@@ -26,20 +26,6 @@ def advance(origin: date, steps: int) -> date:
         year += 1
         days = _year(year)
     return days[i]
-
-
-@lru_cache(maxsize=512)
-def window(session: date, n: int) -> tuple[date, ...]:
-    # Walk the same exchange calendar as the ledger, including early closures.
-    advance(session, 0)
-    if n < 1:
-        raise ValueError("Positive window required.")
-    year = session.year
-    days = tuple(d for d in _year(year) if d <= session)
-    while len(days) < n:
-        year -= 1
-        days = _year(year) + days
-    return days[-n:]
 
 
 @lru_cache(maxsize=16)

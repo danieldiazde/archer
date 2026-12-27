@@ -5,9 +5,10 @@ from datetime import UTC, date
 import numpy as np
 import pandas as pd
 import pytest
+from trading_days import window
 
 from archer.events import crowd, earnings
-from archer.sessions import market_hours, window
+from archer.sessions import market_hours
 
 DAYS = window(date(2024, 12, 31), 900)
 INDEX = pd.DatetimeIndex(DAYS)

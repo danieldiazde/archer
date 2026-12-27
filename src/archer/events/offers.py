@@ -19,8 +19,8 @@ import numpy as np
 import pandas as pd
 import requests
 
+from ..records import Contract
 from ..sessions import advance, market_hours
-from ..strategy import _Contract
 from . import earnings
 from .earnings import frozen_sessions, usable
 from .edgar import ARCHIVES, Edgar, Filing, index_rows, on_exchange, plain_text
@@ -111,7 +111,7 @@ _NAV = (
 )
 
 
-class Terms(_Contract):
+class Terms(Contract):
     """What an offer says. A missing value could not be read with certainty."""
 
     low: float | None = None
@@ -131,7 +131,7 @@ class Terms(_Contract):
         return self.record_date is not None or self.record_unread
 
 
-class Ending(_Contract):
+class Ending(Contract):
     kind: Literal["paid", "withdrawn", "extended"]
     price: float | None = None
     expires: date | None = None

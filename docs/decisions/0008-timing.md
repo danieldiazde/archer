@@ -12,4 +12,4 @@ Separate observation availability, forecast horizon, parameter fitting, review, 
 
 ## Consequences and review
 
-Daily trend led before fees. Five-session trend led at the base cost. Neither proves a universal schedule. Test timing again when costs, signals or investability change. See [core results](../core.md).
+Daily trend led before fees. Five-session trend led at the base cost. Neither proves a universal schedule. Test timing again when costs, signals or investability change. See [core results](https://github.com/danieldiazde/archer/blob/bf289a0079d027e82f24415326307c63b62b95aa/docs/core.md).

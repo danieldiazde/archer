@@ -6,7 +6,6 @@ import numpy as np
 import pandas as pd
 
 from .dataset import VolDataset, add_vol_targets, build_har_inputs
-from .fold import ForecastFold
 
 # A quiet day can have an estimated variance of zero, which has no logarithm.
 FLOOR = 1e-8
@@ -26,10 +25,6 @@ class LogHARForecaster:
     coefficients_: np.ndarray | None = field(default=None, init=False)
     scale_: float | None = field(default=None, init=False)
 
-    @property
-    def name(self) -> str:
-        return "log_har" if self.implied is None else "log_har_vix"
-
     def _design(self, features: pd.DataFrame) -> np.ndarray:
         columns = [features[key] for key in ("har_d", "har_w", "har_m")]
         if self.implied is not None:
@@ -48,27 +43,15 @@ class LogHARForecaster:
         self.coefficients_ = np.linalg.lstsq(design, np.log(target), rcond=None)[0]
         self.scale_ = float(np.mean(target / np.exp(design @ self.coefficients_)))
 
-    def fit(self, ds: VolDataset, fold: ForecastFold) -> None:
-        self.fit_supervised(fold.train_dataset(ds))
-
-    def _score(self, features: pd.DataFrame) -> pd.Series:
-        if self.coefficients_ is None or self.scale_ is None:
-            raise RuntimeError("Fit before predicting.")
-        values = self.scale_ * np.exp(self._design(features) @ self.coefficients_)
-        return pd.Series(values, index=features.index, name=self.name)
-
-    def predict(self, ds: VolDataset, fold: ForecastFold) -> pd.Series:
-        return self._score(fold.test_dataset(ds).X)
-
     def forecast_as_of(
         self,
         *,
         variance: pd.Series,
-        returns: pd.Series,
         as_of: pd.Timestamp,
         horizon: int,
     ) -> float:
         """Refit on labels complete by the as_of close and score that session."""
-        inputs = build_har_inputs(variance=variance, returns=returns, as_of=as_of)
+        inputs = build_har_inputs(variance=variance, as_of=as_of)
         self.fit_supervised(add_vol_targets(inputs, horizon=horizon))
-        return float(self._score(inputs.loc[[as_of]]).iloc[0])
+        design = self._design(inputs.loc[[as_of]])
+        return float((self.scale_ * np.exp(design @ self.coefficients_))[0])

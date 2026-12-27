@@ -5,11 +5,12 @@ from datetime import date, timedelta
 import numpy as np
 import pytest
 from test_forecasts import DAY, PER_ASSET, evening, feed
+from trading_days import window
 
 from archer.data.daily import fill_last_close, validate
 from archer.forecasts import daily
 from archer.forecasts.log import ForecastLog
-from archer.sessions import market_hours, window
+from archer.sessions import market_hours
 
 SESSIONS = window(DAY, 300)
 BELL = market_hours(SESSIONS[-1])[1]

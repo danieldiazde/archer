@@ -4,7 +4,7 @@ Baseline accepted · Replacement rule proposed · [Decision log](README.md)
 
 ## Context
 
-An AI arm is only worth paying for if it beats the best cheap alternative. HAR was the baseline because it was already built. The [July study](../forecast.md) also compared it with a GARCH and a VIX forecast that were never adjusted to the measured target, which favored HAR.
+An AI arm is only worth paying for if it beats the best cheap alternative. HAR was the baseline because it was already built. The [July study](https://github.com/danieldiazde/archer/blob/bf289a0079d027e82f24415326307c63b62b95aa/docs/forecast.md) also compared it with a GARCH and a VIX forecast that were never adjusted to the measured target, which favored HAR.
 
 ## Evidence
 
@@ -15,7 +15,7 @@ Exploratory walk-forward on the S&P 500 index, forecasting 2004–2018, refit ev
 | `log_har` | 3.9% | 8.9% | 13.4% |
 | `log_har_vix` | 13.4% | 19.6% | 19.6% |
 
-The next-day gain held in 2004–2008, 2009–2013 and 2014–2018. Most of the 21-session gain came from 2004–2008. Thirteen models were compared with HAR, and a leverage term did slightly better still. Boosted trees did worse than `log_har_vix`. Reproduce the table with a daily VIX history.
+The next-day gain held in 2004–2008, 2009–2013 and 2014–2018. Most of the 21-session gain came from 2004–2008. Thirteen models were compared with HAR, and a leverage term did slightly better still. Boosted trees did worse than `log_har_vix`. To reproduce the table, take a daily VIX history and an older version of Archer. [Its script](https://github.com/danieldiazde/archer/blob/bf289a0079d027e82f24415326307c63b62b95aa/scripts/compare_baselines.py) was removed with the [old code](0020-only-what-runs.md).
 
 ```sh
 uv run --frozen python scripts/compare_baselines.py vix-daily.csv

@@ -6,12 +6,13 @@ from datetime import date, datetime, timedelta
 import pandas as pd
 import pytest
 import requests
+from trading_days import window
 
 from archer.events import earnings, offers
 from archer.events.edgar import NEW_YORK, Edgar
 from archer.events.files import read_rows
 from archer.forecasts import offers as nightly
-from archer.sessions import market_hours, window
+from archer.sessions import market_hours
 
 DAYS = window(date(2027, 6, 30), 200)
 

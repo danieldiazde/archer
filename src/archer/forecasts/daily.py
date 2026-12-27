@@ -7,17 +7,17 @@ from pathlib import Path
 import pandas as pd
 
 from ..data.daily import completed_sessions, download, fill_last_close, validate
-from ..experiments import _engine
 from ..features.implied_vol import vix_to_daily_variance
-from ..investable import Universe
 from ..sessions import advance, market_hours
+from ..version import code_sha256
 from .arms import ARMS, History
 from .log import Forecast, ForecastLog, Outcome, Question
 
 START = date(2015, 1, 2)
 HORIZONS = (1, 5, 21)
 VIX = "^VIX"
-CATALOG = Path("config/paper_universe.json")
+# The oldest nightly series: six funds, kept as a benchmark. Not the stock universe.
+ASSETS = ("SPY", "EFA", "EEM", "IEF", "GLD", "DBC")
 # Marks a forecast whose newest close came from the closing quote.
 QUOTED = "closing-quote"
 
@@ -40,7 +40,6 @@ def _implied(frame: pd.DataFrame | None, sessions: tuple[date, ...]) -> pd.Serie
 def run(
     root: Path,
     *,
-    profile: str = "core",
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> dict:
     """Safe to repeat. Answers already recorded are left alone.
@@ -52,14 +51,13 @@ def run(
     session = completed_sessions(now.date() - timedelta(days=10), now)[-1]
     deadline = market_hours(advance(session, 1))[0]
     sessions = completed_sessions(START, now)
-    assets = Universe.read(CATALOG).profiles[profile]
     log = ForecastLog(root / "forecasts.sqlite", clock=clock)
     forecasts, outcomes = log.read()
-    # Keep settling assets that have since left the profile.
+    # Keep settling assets that are no longer in the list.
     pending = {f.body.question for f in forecasts if f.body.status == "ok"}
     pending -= {o.body.question for o in outcomes}
     due = {q for q in pending if q.last_session <= session}
-    names = sorted({*assets, *(q.asset for q in due)})
+    names = sorted({*ASSETS, *(q.asset for q in due)})
     frames = download((*names, VIX), sessions)
     quoted = fill_last_close(frames, sessions)
     problems: dict[str, str] = {}
@@ -92,8 +90,8 @@ def run(
         if f.body.status != "failed"
     }
     fresh = []
-    code = _engine()
-    for asset in assets:
+    code = code_sha256()
+    for asset in ASSETS:
         for target, arms in ARMS.items():
             for horizon in HORIZONS:
                 question = Question(

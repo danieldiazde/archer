@@ -6,16 +6,16 @@ from datetime import UTC, date, datetime
 import numpy as np
 import pandas as pd
 import pytest
+from trading_days import window
 
 from archer.forecasts import __main__ as cli
 from archer.forecasts import daily
 from archer.forecasts.arms import ARMS, History
 from archer.forecasts.log import Forecast, ForecastLog, Outcome, Question
 from archer.forecasts.score import compare, coverage
-from archer.models.dataset import build_vol_dataset
-from archer.models.fold import make_forecast_fold
+from archer.models.dataset import add_vol_targets, build_har_inputs
 from archer.models.log_har import LogHARForecaster
-from archer.sessions import advance, market_hours, window
+from archer.sessions import advance, market_hours
 
 DAY = date(2025, 1, 2)
 CORE = 6
@@ -91,6 +91,16 @@ def test_repeat_is_harmless_and_a_missed_day_is_only_a_gap(go):
         "failed": 0,
         "missed_sessions": 1,
     }
+
+
+def test_an_asset_that_left_the_list_is_still_settled(go, monkeypatch):
+    assert daily.ASSETS == ("SPY", "EFA", "EEM", "IEF", "GLD", "DBC")
+    monkeypatch.setattr(daily, "ASSETS", ("SPY", "OLD"))
+    go(DAY)
+    monkeypatch.setattr(daily, "ASSETS", ("SPY",))
+    assert go(advance(DAY, 1))["settled"] == 2 * len(ARMS)
+    _, outcomes = go.read()
+    assert {o.body.question.asset for o in outcomes} == {"SPY", "OLD"}
 
 
 def test_late_run_settles_but_never_backdates(go):
@@ -316,25 +326,23 @@ def test_better_arm_wins_with_enough_days_and_the_sign_is_right(tmp_path):
     assert lost.improvement_pct < 0 and lost.p_value == pytest.approx(won.p_value)
 
 
-def test_log_har_live_answer_matches_the_walk_forward(tmp_path):
+def test_log_har_live_answer_uses_only_complete_labels(tmp_path):
     days = window(date(2025, 3, 31), 900)
     frame = prices("SPY", days)
     vix = (prices(daily.VIX, days)["Close"] / 100) ** 2 / 252
     history = History.build(frame, vix)
-    returns = np.log(history.close).diff().iloc[1:]
-    ds = build_vol_dataset(variance=history.variance, returns=returns, horizon=5)
-    cutoff = ds.X.index[-40]
-    fold = make_forecast_fold(ds, cutoff=cutoff)
+    inputs = build_har_inputs(
+        variance=history.variance, as_of=history.variance.index[-1]
+    )
+    cutoff = inputs.index[-40]
     for implied in (None, vix):
         model = LogHARForecaster(implied=implied)
-        model.fit(ds, fold)
-        batch = model.predict(ds, fold)
-        assert (batch > 0).all()
-        # The live path refits through its own date, so compare a one-day-old fit.
+        model.fit_supervised(add_vol_targets(inputs.loc[:cutoff], horizon=5))
+        design = model._design(inputs.loc[[cutoff]])
+        expected = model.scale_ * np.exp(design @ model.coefficients_)[0]
         live = LogHARForecaster(implied=implied).forecast_as_of(
-            variance=history.variance, returns=returns, as_of=cutoff, horizon=5
+            variance=history.variance, as_of=cutoff, horizon=5
         )
-        expected = model._score(ds.X.loc[[cutoff]]).iloc[0]
         assert live == pytest.approx(expected)
 
 
@@ -342,20 +350,30 @@ def test_log_har_corrects_the_level_and_refuses_gaps():
     days = pd.bdate_range("2015-01-01", periods=1500)
     rng = np.random.default_rng(0)
     variance = pd.Series(np.exp(rng.normal(-9, 1, 1500)), days)
-    returns = pd.Series(rng.normal(0, 0.01, 1500), days)
-    ds = build_vol_dataset(variance=variance, returns=returns, horizon=1)
-    fold = make_forecast_fold(ds, cutoff=days[1000])
+    inputs = build_har_inputs(variance=variance, as_of=days[-1])
+    train = add_vol_targets(inputs.loc[: days[1000]], horizon=1)
+    later = add_vol_targets(inputs.loc[days[1001] :], horizon=1)
     model = LogHARForecaster()
-    model.fit(ds, fold)
-    forecast = model.predict(ds, fold)
-    realized = ds.y.loc[forecast.index]
+    model.fit_supervised(train)
+    forecast = model.scale_ * np.exp(model._design(later.X) @ model.coefficients_)
     # Without the correction this ratio would be near exp(0.5), or 1.65.
-    assert (realized / forecast).mean() == pytest.approx(1, abs=0.2)
+    assert (later.y / forecast).mean() == pytest.approx(1, abs=0.2)
     holes = LogHARForecaster(implied=variance.drop(days[500]))
     with pytest.raises(ValueError, match="Missing"):
-        holes.fit(ds, fold)
-    with pytest.raises(RuntimeError):
-        LogHARForecaster().predict(ds, fold)
+        holes.fit_supervised(train)
+    LogHARForecaster().fit_supervised(add_vol_targets(inputs.iloc[-253:], horizon=1))
+    with pytest.raises(ValueError, match="252"):
+        LogHARForecaster().fit_supervised(add_vol_targets(inputs[-252:], horizon=1))
+
+
+def test_the_nightly_series_keeps_its_fixed_numbers():
+    # Another number would start another experiment under the old name.
+    assert daily.HORIZONS == (1, 5, 21)
+    days = window(date(2025, 3, 31), 2)
+    levels = pd.DataFrame({"Close": 20.0}, index=pd.DatetimeIndex(days))
+    # The VIX speaks of 30 calendar days, which hold 21 sessions.
+    by_hand = 0.2**2 * 30 / 365 / 21
+    np.testing.assert_allclose(daily._implied(levels, days), by_hand)
 
 
 def test_command_line_reports_scores_and_incomplete_days(tmp_path, monkeypatch, capsys):
