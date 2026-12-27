@@ -28,8 +28,8 @@ Surviving earns a prospective paper record. It does not authorize real money, wh
 | [Crowd jumps](../studies/crowd-jumps.md) | Passed, December 22, 2026 |
 | [Crowd jumps, other companies](../studies/crowd-jumps-repeat.md) | Inconclusive with a data fault, December 23, 2026 |
 | [Both crowd studies, without broken prices](../studies/crowd-jumps-revision.md) | Only the first passes, so not confirmed, December 23, 2026 |
-| [Late filing notices](../studies/late-filings.md) | Passed, December 25, 2026, but [against an unfair comparison](../studies/late-filings-fair.md#question). It counts as a pass only if the next line confirms it |
-| [Late filing notices, fair comparison](../studies/late-filings-fair.md) | Not run |
+| [Late filing notices](../studies/late-filings.md) | Passed, December 25, 2026, but [against an unfair comparison](../studies/late-filings-fair.md#question). The next line confirms the loss for recent years only, so it does not count as a pass |
+| [Late filing notices, fair comparison](../studies/late-filings-fair.md) | Inconclusive, December 26, 2026. −3.55% in three months for 2015 to 2026, which passes. −0.80% for 2004 to 2014, which does not |
 | [Executive departures](../studies/ceo-departures.md) | Not run |
 | [AI reader on unseen releases, season 1](../studies/unseen-releases.md) | Inconclusive, December 26, 2026. +0.48% after costs in 21 sessions, range −1.18% to +1.25% |
 | [AI reader on unseen releases, season 2](../studies/unseen-releases.md) | Not run |

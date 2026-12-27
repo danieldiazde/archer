@@ -118,4 +118,33 @@ uv run --frozen python -m archer.events runs/late-fair fair-measure
 
 ## Result
 
-Not run yet.
+**Inconclusive.** Run once on December 26, 2026, with prices through December 17, 2026. Input fingerprint `9e7280d00c0a`. The loss is there in recent years, also in a fair comparison. It did not repeat in the older ones.
+
+| 63 sessions, compared with similar stocks | First part, 2015 to 2026 | Second part, 2004 to 2014 |
+| --- | --- | --- |
+| **All first notices** | **−3.55%** | **−0.80%** |
+| 95% range | −6.31% to −1.09% | −3.14% to +2.28% |
+| Random other stocks did as badly in | 0.04% of the draws | 19% of the draws |
+| Notices used, of all first notices | 530 of 3,123 | 307 of 1,813 |
+| Verdict of this part | Pass | Inconclusive |
+
+So the unfair comparison made the loss of the first study larger, 4.68% instead of 3.55%, and did not invent it. Similar stocks do not explain it either: compared with the trading group alone, it is 3.51%.
+
+| Side result, average after a notice | First part | Second part |
+| --- | --- | --- |
+| Large stocks | −2.41%, 82 notices | −0.08%, 46 notices |
+| Middle | −1.54%, 192 notices | +4.31%, 101 notices |
+| Small, $2 to $10 million a day | −5.43% (−9.24% to −1.73%), 256 notices | −4.23% (−6.81% to −1.18%), 160 notices |
+| 5 sessions | −1.05% | −0.02% |
+| 21 sessions | −0.56% | −0.89% |
+| Annual reports | −1.56% | −0.38% |
+| Quarterly reports | −6.02% | −1.22% |
+| Compared with the trading group alone | −3.51% | −0.02% |
+| Before 2021, and from 2021 on | −2.46%, −4.18% | |
+
+**What to make of it.**
+
+- By the [table above](#what-each-result-means), nothing is built on it. The nightly log goes on and is the next test.
+- **Small stocks lost in both parts.** That fits the idea that fewer people watch them. But it is one of many cuts, chosen after seeing the numbers, so it is a question for the nightly log and no result.
+- The second part could easily miss a real loss. With 307 notices it finds a loss of 3% [about one time in three](#what-it-can-detect), and a true loss looks smaller than it is, because only survivors are seen. Of the companies that were late in 2004, 234 of 2,921 are still listed.
+- Most notices could not be used. Of the 3,123 first notices since 2015, 1,359 belong to stocks without prices or with too little trading at any time, and 1,224 to stocks that traded less than $2 million a day at that moment.

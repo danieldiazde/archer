@@ -64,7 +64,7 @@ If it passes, log new notices every night like the crowd warnings, and offer it 
 
 **Pass, but against an unfair comparison.** Run once on December 25, 2026, with prices through December 17, 2026. Input fingerprint `3e911519f424`.
 
-**The fault was found the same evening, after the result.** The late companies came from the SEC's whole list. The companies to compare with were every third one among the first 3,885 of that list, which is sorted by today's market value. So the yardstick held companies that are still large today, which means that they did well since. In a simulation where a notice means nothing, that alone gives a loss of 0.7% to 1.5%, and up to 3% in small stocks. The numbers below stay as they were measured. The pass counts only if the [fair repeat](late-filings-fair.md) confirms it.
+**The fault was found the same evening, after the result.** The late companies came from the SEC's whole list. The companies to compare with were every third one among the first 3,885 of that list, which is sorted by today's market value. So the yardstick held companies that are still large today, which means that they did well since. In a simulation where a notice means nothing, that alone gives a loss of 0.7% to 1.5%, and up to 3% in small stocks. The numbers below stay as they were measured. The [fair repeat](late-filings-fair.md#result) of December 26, 2026 found a loss of 3.55% for these years and no reliable one for 2004 to 2014, so the pass does not count.
 
 | 63 sessions, compared with stocks of the same trading group | Average | 95% range | Notices |
 | --- | --- | --- | --- |

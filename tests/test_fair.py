@@ -818,7 +818,7 @@ def test_a_loss_after_notices_in_both_parts_passes(planted):
     assert report["missing_prices"] == {"late": [0, 40], "others": [0, 40]}
     assert report["prices_through"] == str(DAYS[-1])
     assert report["tries"] == bench.ATTEMPTS
-    assert report["lucky_chance"] == round(1 - 0.975**11, 4)
+    assert report["lucky_chance"] == round(1 - 0.975**bench.ATTEMPTS, 4)
     frame = pd.read_csv(root / "events.csv.gz")
     assert list(frame.columns) == [
         "part",
