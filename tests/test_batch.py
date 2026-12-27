@@ -1406,6 +1406,21 @@ def test_answers_that_get_lost_stop_the_errand(tmp_path):
     assert first == second == list(range(25)) and third == list(range(25, 50))
 
 
+def test_a_finished_errand_is_done_whatever_the_share(tmp_path, monkeypatch):
+    # The study has a rule of its own for how many releases need a score.
+    server = Server()
+    server.garbled = set(range(4))
+    errand, _ = build(tmp_path, server)
+    asked = wanted(*range(30))
+    with monkeypatch.context() as patch:
+        patch.setattr("archer.reader.errand.READABLE", 0.0)
+        for _ in range(3):
+            errand.step(asked)
+    assert errand.step(asked).state == "done"
+    assert len(errand.answers()) == 26 and len(errand.refused()) == 4
+    assert errand.step([*asked, *wanted(99)]).problems[0] == stopped(26, 30)
+
+
 def test_below_25_wanted_a_bad_reply_still_gets_its_second_try(tmp_path):
     server = Server()
     server.garbled = {3}

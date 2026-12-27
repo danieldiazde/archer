@@ -353,7 +353,10 @@ class Errand:
             if key in texts and row.get("reply") is not None:
                 over[key] = over.get(key, False) or row["problem"] is None
         readable = sum(over.values())
-        if len(over) >= FIRST and readable / len(over) < READABLE:
+        blocked = held | worn.keys() | self.closed.keys()
+        # With nothing left to send there is nothing to stop.
+        more = any(not over.get(key) and key not in blocked for key in texts)
+        if more and len(over) >= FIRST and readable / len(over) < READABLE:
             why = (
                 f"Only {readable} of {len(over)} requests have a readable reply. "
                 "Nothing more is sent until the cause is repaired."
@@ -372,7 +375,7 @@ class Errand:
         for key, (system, user) in texts.items():
             if self.calls.saved(key) is not None:
                 continue
-            if key in held or key in self.closed or key in worn:
+            if key in blocked:
                 continue
             if closing:
                 full = True

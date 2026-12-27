@@ -1008,8 +1008,8 @@ BUGS = (
     Bug(
         "uncertain-batch-sent-again",
         "reader/errand.py",
-        "if key in held or key in self.closed or key in worn:",
-        "if key in self.closed or key in worn:",
+        "blocked = held | worn.keys() | self.closed.keys()",
+        "blocked = worn.keys() | self.closed.keys()",
         tests="test_batch.py",
     ),
     Bug(
@@ -1029,8 +1029,15 @@ BUGS = (
     Bug(
         "unreadable-replies-never-stop",
         "reader/errand.py",
-        "if len(over) >= FIRST and readable / len(over) < READABLE:",
+        "if more and len(over) >= FIRST and readable / len(over) < READABLE:",
         "if False:",
+        tests="test_batch.py",
+    ),
+    Bug(
+        "finished-season-blocked-for-good",
+        "reader/errand.py",
+        "if more and len(over) >= FIRST",
+        "if len(over) >= FIRST",
         tests="test_batch.py",
     ),
     Bug(

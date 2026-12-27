@@ -1090,7 +1090,11 @@ class Refusing(Provider):
 
 
 @pytest.mark.parametrize(("refused", "allowed"), [(48, True), (49, False)])
-def test_four_in_five_releases_need_a_score(world, as_is, refused, allowed):
+def test_four_in_five_releases_need_a_score(
+    world, as_is, monkeypatch, refused, allowed
+):
+    # So many refusals among the first 25 would stop the errand. Here they come later.
+    monkeypatch.setattr("archer.reader.errand.FIRST", COUNT)
     provider = Refusing(set(TICKERS[:refused]))
     found = settle(world, errand(world, provider))
     if not allowed:
