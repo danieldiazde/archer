@@ -985,6 +985,27 @@ BUGS = (
         tests="test_batch.py",
     ),
     Bug(
+        "other-season-opens-the-door",
+        "reader/errand.py",
+        'if key in texts and row.get("reply") is not None:',
+        'if row.get("reply") is not None:',
+        tests="test_batch.py",
+    ),
+    Bug(
+        "unreadable-replies-never-stop",
+        "reader/errand.py",
+        "if replies >= FIRST and readable / replies < READABLE:",
+        "if False:",
+        tests="test_batch.py",
+    ),
+    Bug(
+        "held-batch-not-among-the-first",
+        "reader/errand.py",
+        "len(replied.keys() | (held & texts.keys()))",
+        "len(replied)",
+        tests="test_batch.py",
+    ),
+    Bug(
         "broken-send-counts-as-free",
         "reader/batch.py",
         'raise Uncertain(f"The send broke off: {kind}.") from None',

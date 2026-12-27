@@ -323,6 +323,22 @@ def test_a_planted_link_passes_and_is_reported_in_full(world):
     assert "Other words" not in json.dumps(report) and QUOTE not in json.dumps(report)
 
 
+def test_a_second_season_in_the_same_files_is_read_and_judged(world, as_is):
+    provider = Provider(linked)
+    found = errand(world, provider)
+    # What the first season left behind in the shared folder.
+    earlier = [
+        (f"C{i:03d}-9", SYSTEM, f"C{i:03d}. Another season. {QUOTE}") for i in range(30)
+    ]
+    for _ in range(3):
+        found.step(earlier)
+    report = judge(world, ask(world, linked))
+    assert report["verdict"] == "pass" and report["releases"]["scored"] == COUNT
+    stored = read_rows(paid(world) / "batches.jsonl")
+    sizes = [len(r["calls"]) for r in stored if r["event"] == "sending"]
+    assert sizes == [25, 5, 25, COUNT - 25]
+
+
 def test_shuffled_answers_do_not_pass(world):
     report = judge(world, ask(world, shuffled))
     assert report["verdict"] != "pass"
@@ -383,9 +399,10 @@ class Garbled(Provider):
 
 def test_money_spent_counts_failed_attempts_and_only_this_season(world, as_is):
     found = errand(world, Garbled(linked))
-    # A request of the other season in the shared folder.
+    # A request of the other season in the shared folder. It is first, so that it is
+    # part of the first batch.
     other = ("C001-9", SYSTEM, f"C001. Another season. {QUOTE}")
-    found.step([*unseen.wanted(world, 1, HAIKU_BATCH), other])
+    found.step([other, *unseen.wanted(world, 1, HAIKU_BATCH)])
     settle(world, found)
     assert "C001-9" in found.answers()
     report = judge(world, found)
@@ -403,7 +420,9 @@ class Brief(Provider):
         return json.dumps(found | {"competition": None, "debt": None})
 
 
-def test_replies_with_a_bare_null_are_judged_without_new_calls(world, as_is):
+def test_replies_with_a_bare_null_are_judged_without_new_calls(
+    world, as_is, monkeypatch
+):
     def strict(raw):
         if None in json.loads(raw).values():
             raise ValueError("Input should be an object")
@@ -411,7 +430,11 @@ def test_replies_with_a_bare_null_are_judged_without_new_calls(world, as_is):
     provider = Brief(linked)
     found = errand(world, provider)
     found.check = strict
-    settle(world, found)
+    # These replies were paid before the errand looked at the first ones.
+    with monkeypatch.context() as patch:
+        patch.setattr("archer.reader.errand.FIRST", COUNT)
+        patch.setattr("archer.reader.errand.READABLE", 0.0)
+        settle(world, found)
     assert len(found.refused()) == COUNT and len(provider.batches) == 2
     with pytest.raises(ValueError, match=f"Only 0 of {COUNT} releases"):
         judge(world, found)
@@ -478,9 +501,11 @@ def test_an_unfinished_errand_is_not_measured(world):
 def test_a_held_batch_is_not_a_final_answer(world):
     provider = Provider(linked)
     found = errand(world, provider)
-    found.step(unseen.wanted(world, 1, HAIKU_BATCH))
-    found._hold(0, "The send broke off.")
-    assert len(found.refused()) == COUNT
+    # The first batch is small. The second holds the rest.
+    for _ in range(2):
+        found.step(unseen.wanted(world, 1, HAIKU_BATCH))
+    found._hold(1, "The send broke off.")
+    assert len(found.refused()) == COUNT - 25
     with pytest.raises(ValueError, match="no answer yet"):
         judge(world, found)
 

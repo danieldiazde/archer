@@ -38,6 +38,10 @@ SETTLING = timedelta(minutes=10)
 EARLIEST, LATEST = timedelta(minutes=5), timedelta(minutes=60)
 # The provider ends a batch after 24 hours.
 OVERDUE = timedelta(hours=30)
+# A change in how the model replies should cost the price of FIRST releases, not of
+# thousands. A reader that works reads nearly every reply: 99.8% in season 1.
+FIRST = 25
+READABLE = 0.9
 # The provider bills when it processes, so a late batch would cost next month's money.
 CLOSING = timedelta(hours=25)
 
@@ -340,7 +344,24 @@ class Errand:
         if names:
             self._write({"event": "named", "names": names})
 
+        replied: dict[str, bool] = {}
+        for row in self.calls.rows:
+            key = row["key"]
+            if key in texts and row.get("reply") is not None:
+                replied[key] = replied.get(key, False) or row["problem"] is None
+        replies, readable = len(replied), sum(replied.values())
+        if replies >= FIRST and readable / replies < READABLE:
+            problems.append(
+                f"Only {readable} of {replies} replies can be read. "
+                "Nothing more is sent until the reader is repaired."
+            )
+            return Report("problem", 0, collected, tuple(problems))
+
         held, worn, size, full = self._held(), self._worn_out(), 0, False
+        room = MOST_REQUESTS
+        if replies < FIRST:
+            # A held request may have been sent, so it takes its place among the first.
+            room = min(room, FIRST - len(replied.keys() | (held & texts.keys())))
         now = self._now()
         closing = (now + CLOSING).strftime("%Y-%m") != now.strftime("%Y-%m")
         reserved: list[tuple[int, str, float]] = []
@@ -359,7 +380,7 @@ class Errand:
             length = len(json.dumps(sample).encode()) + 2
             if length > self.most_bytes:
                 raise ValueError("One request is larger than a whole batch may be.")
-            if size + length > self.most_bytes or len(requests) == MOST_REQUESTS:
+            if size + length > self.most_bytes or len(requests) >= room:
                 break
             try:
                 call = self.calls.reserve(spec, system, user)

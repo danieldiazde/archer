@@ -79,6 +79,8 @@ Requests are sent in batches at half price. A release costs about a tenth of a c
 
 If a month's share is used up, the study waits for the next month. Releases are read in an order that does not depend on their date, and nothing is measured before all are read.
 
+**Added on December 26, 2026, before season 2 started.** A season's first batch now holds only 25 releases. If fewer than 90% of the replies so far can be read, nothing more is sent until the reader is repaired. So a change in how the model writes its replies is noticed early, before the whole season is paid for. With the repaired reader, 99.8% of the first replies in season 1 could be read. The questions, the scoring and the choice of releases do not change.
+
 ## Known limits
 
 - **Two seasons are two periods.** A taste of the market that the comparison with similar stocks does not remove can help all good answers of a season at once. Two passes make that unlikely, and only more seasons can rule it out.
