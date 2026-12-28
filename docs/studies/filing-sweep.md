@@ -1,0 +1,115 @@
+# Does the kind of an SEC filing alone say how the stock does next?
+
+Registered December 28, 2026, before collecting any data.
+
+## Question
+
+Companies must tell the SEC about many events within days: a new auditor, a write-down, a warning from the stock exchange, new shares for sale. Does a stock do better or worse than similar ones in the month after such a filing, only because of its kind?
+
+Investors read earnings releases within seconds, but few read a form about a changed auditor. If the price takes weeks to show such a fact, Archer could know something that the price does not show yet. Most of these facts are public and old, so the likely answer is no. A clear no is useful too. Then only reading the text can help, and no more tests of single kinds are needed.
+
+## What is known
+
+| Source | Finding |
+| --- | --- |
+| [Lerman and Livnat, 2010](https://www.doi.org/10.1007/S11142-009-9114-7) | Event reports under the rules of 2004. Some items were followed by a drift of up to 90 days in the expected direction |
+| [A paper for the 2016 meeting of the American Economic Association](https://www.aeaweb.org/conference/2016/retrieve.php?pdfid=21415&tk=BesFNks5) | 395,711 event reports from 1994 to 2012. The [scout's search](../ideas.md) noted that the effect it measured was gone after 30 days |
+| [Ben-Rephael and others](https://www3.nd.edu/~zda/8k.pdf) | Large investors know most events before the report. Much of the price move is over by then |
+| [Chen, Lopez-Lira and Zimmermann](https://arxiv.org/abs/2212.10317) | Searching 29,000 accounting ratios for a clear effect found patterns that later kept about half of their strength, as published ones did. So a broad search can work |
+| [The same field, 136,000 strategies](https://arxiv.org/abs/2311.10685) | But what it found was mostly in small stocks and before 2004 |
+
+## Plan
+
+| Choice | Fixed value |
+| --- | --- |
+| Companies | Those on the SEC's list today that filed a yearly or quarterly report since 2003. Funds are left out |
+| Signal | The 29 signs below. A filing counts if the company filed none of the same sign in the 91 days before |
+| Return | From the first open after the filing date to the close 21 sessions later |
+| Comparison | Similar stocks from the common test |
+| Test | The [form](../test-forms.md) `filing-sweep`: search in 2004 to 2014, confirm in 2015 to 2026. The older years choose between `buy` and `avoid`. An edge below 0.25% is not worth having |
+| Period | The item numbers of event reports exist since August 23, 2004. Nobody at Archer has looked at returns by these signs |
+| Costs | `buy` pays 0.10%, 0.25% or 0.60% by trading group. `avoid` costs nothing |
+| Prices | Yahoo, from December 2002, frozen once |
+
+**It passes** if at least one sign passes the older years and then the recent ones, where chance may do as well in 2.5% of draws divided by the number of signs opened. **It fails** if no sign passes the older years. If signs pass the older years and none of them repeats, it is inconclusive.
+
+| Sign | Kinds of filings | What happened |
+| --- | --- | --- |
+| `agreement` | `8-K 1.01` | A new important contract |
+| `agreement-ended` | `8-K 1.02` | An important contract ended |
+| `bankruptcy` | `8-K 1.03` | Bankruptcy |
+| `deal-closed` | `8-K 2.01` | A business was bought or sold |
+| `new-debt` | `8-K 2.03` | New debt |
+| `debt-due` | `8-K 2.04` | Debt has to be paid back early |
+| `job-cuts` | `8-K 2.05` | Costs for closing or shrinking a business |
+| `write-down` | `8-K 2.06` | Something is worth much less than the books say |
+| `delisting-notice` | `8-K 3.01` | A warning from the stock exchange |
+| `private-shares` | `8-K 3.02` | Shares sold privately |
+| `holder-rights` | `8-K 3.03` | Changed rights of shareholders |
+| `new-auditor` | `8-K 4.01` | Another auditor |
+| `wrong-reports` | `8-K 4.02` | Old reports can no longer be relied on |
+| `new-owner` | `8-K 5.01` | Another owner in control |
+| `bylaws` | `8-K 5.03` | Changed rules of the company |
+| `ethics` | `8-K 5.05` | Changed rules of conduct, or an exception from them |
+| `investor-talk` | `8-K 7.01` | Something told to investors |
+| `other-news` | `8-K 8.01` | Any other event |
+| `corrected-year` | `10-K/A` | A corrected yearly report |
+| `corrected-quarter` | `10-Q/A` | A corrected quarterly report |
+| `shelf` | `S-3`, `S-3ASR` | Permission to sell new shares or bonds later |
+| `offering` | `424B5` | New shares or bonds for sale |
+| `small-offering` | `S-1` | The longer form, used by companies that may not use the short one |
+| `staff-shares` | `S-8` | Shares for employees |
+| `paid-in-shares` | `S-4` | Shares to pay for another company |
+| `activist` | `SC 13D`, `SCHEDULE 13D` | A holder of 5% who may want influence |
+| `large-holder` | `SC 13G`, `SCHEDULE 13G` | A holder of 5% who does not |
+| `merger-vote` | `DEFM14A`, `PREM14A` | A vote about a merger |
+| `vote-fight` | `DEFC14A`, `PREC14A` | A fight about the votes of shareholders |
+
+Left out: earnings (`2.02`), late notices and buyback offers, because earlier studies looked at them. Changes of directors and managers (`5.02`), because [another plan](ceo-departures.md) waits for those data. Cyberattacks (`1.05`), because the item is newer than the older years. Exhibits, votes and code numbers without news.
+
+Secondary: the results of each part by trading group. They decide nothing.
+
+## What each result means
+
+| Result | What follows |
+| --- | --- |
+| Pass | The sign gets a nightly paper log of new cases. Using it in the paper portfolio needs its own plan and the owner's decision |
+| Inconclusive | Nothing is built. The recent years of the opened signs are used up |
+| Fail | The kind of a filing alone is dropped as a source of signals for one month. Archer then reads what filings say, instead of counting them |
+
+## Is the comparison fair?
+
+| Question | Answer |
+| --- | --- |
+| Where does each side come from? | The same list of companies, by the same rule. A stock with a filing is compared with all others that trade similar amounts on that day |
+| Does the choice know the future? | Yes, in one way. The companies are those that still exist. That holds for both sides, but the worst cases after a warning are missing |
+| How else do the sides differ? | Companies with such filings are often smaller, riskier or have just fallen. The comparison takes out size, industry, past returns, price swings and traded dollars. It cannot take out everything |
+
+## What it can detect
+
+The chance that a real sign passes both parts, worked out with the formula of the [idea checker](../ideas.md#how-it-knows-what-a-test-can-see), if two signs are opened:
+
+| Effect in a month | 1,000 cases in each part | 3,000 cases | 10,000 cases |
+| --- | --- | --- | --- |
+| None | under 1% | under 1% | under 1% |
+| 0.5% | 1% | 3% | 6% |
+| 1.0% | 8% | 29% | 57% |
+| 1.5% | 34% | 79% | 96% |
+| 2.0% | 70% | 98% | over 99% |
+
+So it finds large effects of frequent filings. It misses an effect of half a percent, which would still be worth having.
+
+## Known limits
+
+- Companies that are gone are missing. A warning sign looks weaker than it is, and a reason to buy looks better.
+- One report can hold several items. A sign may get the credit for another one in the same report.
+- The filing date is the day on which the SEC received the form. Many events were in a press release days before. The test asks only what is left for someone who reads the filing.
+- Free prices have errors. The [rule for broken prices](crowd-jumps-revision.md) removes the worst ones.
+
+## Run it
+
+Merging the form `filing-sweep` into the private runner starts it. It runs once, after the [engine has proved itself](../test-forms.md#the-engine-has-to-prove-itself-first).
+
+## Result
+
+Not run yet.

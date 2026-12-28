@@ -37,6 +37,8 @@ Surviving earns a prospective paper record. It does not authorize real money, wh
 | [Small buyback offers](../studies/small-offers.md) | Inconclusive, December 25, 2026. 17 offers in twelve years, about $17 each |
 | [Rewritten reports](../studies/report-changes.md) | Inconclusive, December 27, 2026. −0.18% after costs in 63 sessions, range −1.72% to +0.94% |
 | [Three more signs for the size of market moves](../studies/market-signs.md) | Passed, December 28, 2026. It makes a risk forecast better and is no signal to trade, but the attempt counts |
+| [Three more signs for the size of market moves](../studies/market-signs.md) | Not run. A pass would be no signal to trade, but the attempt counts |
+| [The kind of an SEC filing alone](../studies/filing-sweep.md) | Not run. 29 signs, judged as one family |
 
 ## Consequences and review
 
