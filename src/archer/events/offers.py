@@ -23,7 +23,15 @@ from ..records import Contract
 from ..sessions import advance, market_hours
 from . import earnings
 from .earnings import frozen_sessions, usable
-from .edgar import ARCHIVES, Edgar, Filing, index_rows, on_exchange, plain_text
+from .edgar import (
+    ARCHIVES,
+    Edgar,
+    Filing,
+    flat_text,
+    index_rows,
+    on_exchange,
+    plain_text,
+)
 from .files import append_row, read_rows
 
 OFFER, AMENDMENT = "SC TO-I", "SC TO-I/A"
@@ -145,17 +153,6 @@ class End(NamedTuple):
     session: date
     price: float | None
     expires: date
-
-
-def _flat(text: str) -> str:
-    text = " ".join(text.split())
-    text = re.sub("[\u2010-\u2015]", "-", text)
-    text = re.sub(r"\$\s+", "$", text)
-    text = re.sub(r" ([,.;:])", r"\1", text)
-    # These full stops would otherwise look like the end of a sentence.
-    text = re.sub(r"(?i)\b([ap])\.\s?m\.", r"\1m", text)
-    text = re.sub(r"\bU\.\s?S\.", "US", text)
-    return re.sub(r"\b(Inc|Corp|Co|Ltd|No|Mr|Ms|Dr|St)\.", r"\1", text)
 
 
 def _sentences(flat: str) -> list[str]:
@@ -333,7 +330,7 @@ def _own_shares_for_cash(flat: str) -> bool:
 
 def terms(text: str) -> Terms | None:
     """Read a cash offer for the company's own common shares with an odd-lot rule."""
-    flat = _flat(text)
+    flat = flat_text(text)
     sentences = _sentences(flat)
     odd = _odd_lot(sentences)
     if not odd or not _own_shares_for_cash(flat) or re.search(_NAV, flat, re.I):
@@ -393,7 +390,7 @@ def _paid(sentences: list[str], whole: str) -> Ending | None:
 
 def ending(text: str) -> Ending | None:
     """Read from an amendment that the offer was paid, withdrawn or extended."""
-    flat = _flat(text)
+    flat = flat_text(text)
     sentences = _sentences(flat)
     if paid := _paid(sentences, flat):
         return paid
@@ -532,7 +529,7 @@ def one_each(rows: Iterable[dict], tickers: dict[int, str]) -> list[dict]:
 
 def price_ranges(text: str) -> list[list[float]]:
     """Every price range in an amendment, to notice one that is not the offer's own."""
-    sentences = _sentences(_flat(text))
+    sentences = _sentences(flat_text(text))
     found = {(a, b) for s in sentences for a, b, _ in _ranges(s) if a and b}
     return [list(pair) for pair in sorted(found)]
 

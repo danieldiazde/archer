@@ -20,6 +20,18 @@ def append_row(path: Path, row: dict) -> None:
         out.write(json.dumps(row) + "\n")
 
 
+def load_json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf8")) if path.is_file() else {}
+
+
+def write_whole(path: Path, text: str) -> None:
+    """A run that dies while writing must not leave a half file behind."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(f"{path.name}.part")
+    part.write_text(text, encoding="utf8")
+    part.replace(path)
+
+
 def gather(
     edgar: Edgar,
     root: Path,

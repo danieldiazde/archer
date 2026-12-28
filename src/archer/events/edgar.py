@@ -260,19 +260,29 @@ def index_rows(
     edgar: Edgar, year: int, quarter: int, forms: Collection[str]
 ) -> Iterator[dict]:
     """Every filing of some forms in a quarter, also from companies that are gone."""
+    for row in named_rows(edgar, year, quarter, forms):
+        del row["name"]
+        yield row
+
+
+def named_rows(
+    edgar: Edgar, year: int, quarter: int, forms: Collection[str]
+) -> Iterator[dict]:
+    """The same filings, each with the company's name as the list writes it."""
     page = edgar._get(f"{ARCHIVES}/full-index/{year}/QTR{quarter}/master.gz").content
     if page[:2] == b"\x1f\x8b":
         page = gzip.decompress(page)
     for line in page.decode("latin-1").splitlines():
         parts = line.split("|")
         if len(parts) == 5 and parts[2] in forms:
-            cik, _, form, filed, name = parts
+            cik, company, form, filed, name = parts
             accession = name.rsplit("/", 1)[-1].removesuffix(".txt")
             yield {
                 "cik": int(cik),
                 "form": form,
                 "filed": filed,
                 "accession": accession,
+                "name": company,
             }
 
 
@@ -298,6 +308,18 @@ def plain_text(page: str) -> str:
     page = html.unescape(re.sub(r"<[^>]+>", " ", page)).replace("\xa0", " ")
     lines = (re.sub(r"\s+", " ", line).strip() for line in page.splitlines())
     return "\n".join(line for line in lines if line)
+
+
+def flat_text(text: str) -> str:
+    """One line with plain dashes, and no full stops that do not end a sentence."""
+    text = " ".join(text.split())
+    text = re.sub("[\u2010-\u2015]", "-", text)
+    text = re.sub(r"\$\s+", "$", text)
+    text = re.sub(r" ([,.;:])", r"\1", text)
+    # These full stops would otherwise look like the end of a sentence.
+    text = re.sub(r"(?i)\b([ap])\.\s?m\.", r"\1m", text)
+    text = re.sub(r"\bU\.\s?S\.", "US", text)
+    return re.sub(r"\b(Inc|Corp|Co|Ltd|No|Mr|Ms|Dr|St)\.", r"\1", text)
 
 
 def available(accepted: str) -> datetime:

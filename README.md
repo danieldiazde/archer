@@ -29,7 +29,8 @@ A private repository starts these on GitHub's servers and keeps the results.
 | What | How often |
 | --- | --- |
 | [Forecasts](docs/forecast-log.md) for six funds, warnings after unusual jumps, late reports and earnings releases read by the AI | Every night the market was open |
-| A search for [small buyback offers](docs/studies/small-offers.md) | Every night |
+| A [gauge](docs/gauge.md) of how far the market could fall in a day, a week and a month | Every night |
+| A search for [small buyback offers](docs/studies/small-offers.md) and for [companies that go public](docs/listings.md) | Every night |
 | A [score](docs/stock-score.md) for every US company that trades enough, more than 2,000, and a [paper portfolio](docs/paper-portfolio.md) of the best 40 | Every four weeks |
 | A [briefing](docs/ideas.md) of facts that could raise a new question | Every week |
 | [Studies](docs/building.md) that wait for their turn | Until they are done |

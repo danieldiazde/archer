@@ -26,7 +26,7 @@ A **round** is one new choice of stocks, made when the scores are locked, about 
 
 | Question | Rule |
 | --- | --- |
-| Which new stocks can enter? | Only the best tenth of all scores |
+| Which new stocks can enter? | Only the best tenth of all scores. A [new listing](listings.md) has no score in its first year |
 | Which held stocks can stay? | Those still in the best fifth. Trading costs money, so a held stock gets more room |
 | In which order? | Held stocks first, then new ones, best first. Ties go by ticker. A full industry is skipped |
 | Fewer than 40 qualify? | The rest stays in cash. The bar never drops |
