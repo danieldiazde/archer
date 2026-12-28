@@ -1400,6 +1400,34 @@ BUGS = (
         "1 - before.iloc[part].mean() / after.iloc[part].mean()",
         tests="test_gauge.py",
     ),
+    Bug(
+        "gauge-saves-falls-without-their-length",
+        "forecasts/gauge.py",
+        "scaled = deepest[whole] / np.sqrt(horizon * old[whole])",
+        "scaled = deepest[whole] / np.sqrt(old[whole])",
+        tests="test_gauge.py",
+    ),
+    Bug(
+        "gauge-test-forgets-that-weeks-overlap",
+        "forecasts/gauge.py",
+        "diebold_mariano(loss_a=after, loss_b=before, horizon=horizon)",
+        "diebold_mariano(loss_a=after, loss_b=before, horizon=1)",
+        tests="test_gauge.py",
+    ),
+    Bug(
+        "gauge-stopped-by-a-row-on-a-holiday",
+        "forecasts/gauge.py",
+        "spy = spy[spy.index.isin(pd.DatetimeIndex(sessions))]",
+        "spy = spy.copy()",
+        tests="test_gauge.py",
+    ),
+    Bug(
+        "gauge-word-from-the-day",
+        "forecasts/gauge.py",
+        "rougher_than = bisect_left(evenings, forecasts[MAIN])",
+        "rougher_than = bisect_left(evenings, forecasts[1])",
+        tests="test_gauge.py",
+    ),
     # The facts of the weekly briefing
     Bug(
         "lead-is-only-the-cost",

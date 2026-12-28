@@ -7,8 +7,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from archer.analytics.dm import diebold_mariano
+from archer.analytics.losses import qlike_loss
 from archer.data.daily import completed_sessions
-from archer.forecasts import gauge
+from archer.forecasts import daily, gauge
 from archer.forecasts.arms import ARMS, log_har_vix
 
 NOW = datetime(2026, 12, 28, 3, tzinfo=UTC)
@@ -26,8 +28,14 @@ def slow(rng, size, keep):
     return found
 
 
+SPECIAL = 1200
+
+
 def market(seed=0, help_from_signs=0.0):
-    """Prices whose size of moves wanders. The VIX sees most of it, VVIX the rest."""
+    """Prices whose size of moves wanders. The VIX sees most of it, VVIX the rest.
+
+    One special dividend of a tenth makes the plain prices fall without any loss.
+    """
     rng = np.random.default_rng(seed)
     days = pd.DatetimeIndex(SESSIONS)
     n = len(days)
@@ -36,7 +44,12 @@ def market(seed=0, help_from_signs=0.0):
     # Tomorrow's move follows from what the indexes showed tonight.
     scale = np.exp(np.r_[size[0], size[:-1]])
     night, day = (scale * rng.standard_normal(n) * w for w in (0.4, 0.9))
-    close = 100 * np.exp(np.cumsum(night + day))
+    whole = 100 * np.exp(np.cumsum(night + day))
+    close = whole.copy()
+    close[SPECIAL:] *= 0.9
+    # On this scale the dividend is the share of the last close that was paid out.
+    paid = np.zeros(n)
+    paid[SPECIAL] = 0.1 * close[SPECIAL - 1]
     opened = close * np.exp(-day)
     wick = 1 + scale * np.abs(rng.standard_normal((2, n))) * 0.4
     spy = pd.DataFrame(
@@ -45,9 +58,9 @@ def market(seed=0, help_from_signs=0.0):
             "High": np.maximum(opened, close) * wick[0],
             "Low": np.minimum(opened, close) / wick[1],
             "Close": close,
-            "Adj Close": close,
+            "Adj Close": whole * 0.9,
             "Volume": 1e6,
-            "Dividends": 0.0,
+            "Dividends": paid,
             "Stock Splits": 0.0,
         },
         index=days,
@@ -109,7 +122,8 @@ def test_no_forecast_or_chance_knows_a_later_day(saved):
     one = parts(saved(frames))
     cut = 1100
     changed = {name: frame.copy() for name, frame in frames.items()}
-    changed["SPY"].iloc[cut + 1 :, :5] *= 0.5
+    scaled = ["Open", "High", "Low", "Close", "Adj Close", "Dividends"]
+    changed["SPY"].loc[changed["SPY"].index[cut + 1 :], scaled] *= 0.5
     for name in gauge.INDEXES:
         changed[name].iloc[cut + 1 :] *= 1.7
     two = parts(saved(changed, "changed"))
@@ -128,6 +142,75 @@ def test_no_forecast_or_chance_knows_a_later_day(saved):
             pd.testing.assert_frame_equal(s1[: last + 1], s2[: last + 1])
             assert np.isfinite(f1[last]) and np.isfinite(s1.chance[last])
             assert not np.allclose(f1[last + 30 :], f2[last + 30 :])
+
+
+def test_the_fixed_values_are_those_of_the_plan():
+    """Whoever changes one has to change the plan, with a date and a reason."""
+    assert (gauge.FIRST, gauge.LAST) == (date(2006, 1, 3), date(2026, 12, 24))
+    assert (gauge.WARMUP, gauge.LEAST_DAYS, gauge.LEAST_FALLS) == (756, 2500, 252)
+    assert (gauge.MOST_GAPS, gauge.LONGEST_REPEAT) == (0.05, 10)
+    assert (gauge.MAIN, gauge.LEAST_GAIN, gauge.WORST) == (5, 0.02, 20)
+    assert gauge.FALLS == {1: 0.02, 5: 0.04, 21: 0.08}
+    assert (gauge.CALM, gauge.ROUGH) == (1 / 3, 4 / 5)
+    assert gauge.NIGHTLY_FROM == pd.Timestamp(daily.START)
+
+
+def test_the_page_would_say_the_same_as_the_record_on_the_last_evening(saved):
+    """The saved falls and evenings, against the count that walks through the past."""
+    root = saved(market(7))
+    report = gauge.measure(root)
+    history, _, days, old, _, usable = parts(root)
+    forecasts, last = {}, {}
+    for horizon in gauge.FALLS:
+        target = gauge._targets(history.variance, horizon)
+        found = gauge._walk(old, target, usable, horizon)
+        deepest = gauge._deepest(history.close, horizon).reindex(days).to_numpy()
+        said = gauge._so_far(found, deepest, horizon)
+        forecasts[horizon], last[horizon] = found[-1], said.iloc[-1]
+        # The record belongs to the old model, which the gauge reads.
+        known = said.chance.notna() & np.isfinite(deepest)
+        assert report["record"][str(horizon)]["said"] == pytest.approx(
+            said.chance[known].mean()
+        )
+    assert len(set(forecasts.values())) == 3
+    shown = gauge.reading(forecasts, report["gauge"])
+    for row in shown["rows"]:
+        there = last[row["sessions"]]
+        assert row["chance"] == pytest.approx(there.chance, abs=0.002)
+        assert row["usual"] == pytest.approx(there.usual)
+    assert shown["rougher_than"] == pytest.approx(last[5].rougher_than, abs=0.002)
+    assert shown["word"] == gauge.word(last[5].rougher_than)
+
+
+def test_the_worst_days_are_losses_and_not_dividends(saved):
+    frames = market(6)
+    report = gauge.measure(saved(frames))
+    whole = frames["SPY"]["Adj Close"].pct_change()
+    listed = report["worst"]["days"]
+    since = whole[whole.index >= report["worst"]["from"]]
+    worst = since.nsmallest(gauge.WORST)
+    assert [x["day"] for x in listed] == [f"{d:%Y-%m-%d}" for d in worst.index]
+    assert [x["change"] for x in listed] == pytest.approx(worst.tolist())
+    assert str(SESSIONS[SPECIAL]) not in [x["day"] for x in listed]
+    plain = frames["SPY"]["Close"].pct_change()
+    assert plain.idxmin() == pd.Timestamp(SESSIONS[SPECIAL])
+
+
+def test_the_nightly_model_learns_only_from_its_own_years(saved):
+    root = saved(market(8))
+    history, _, days, old, _, usable = parts(root)
+    target = gauge._targets(history.variance, 21)
+    whole = gauge._walk(old, target, usable, 21)
+    start = days.get_loc(gauge.NIGHTLY_FROM)
+    short = gauge._walk(old[start:], target[start:], usable[start:], 21)
+    ratio = short / whole[start:]
+    level = whole[start:][np.isfinite(ratio)]
+    ratio = ratio[np.isfinite(ratio)]
+    found = gauge._nightly(old, target, usable, whole, 21, days)
+    assert found["days"] == len(ratio)
+    assert found["all"] == pytest.approx(np.median(ratio))
+    rough = ratio[level >= np.quantile(level, 0.8)]
+    assert found["rough"] == pytest.approx(np.median(rough))
 
 
 def test_signs_that_help_pass_and_empty_ones_do_not(saved):
@@ -155,7 +238,10 @@ def test_the_report_is_complete_and_can_be_saved(saved):
     first = SESSIONS.index(date.fromisoformat(main["from"]))
     known = [k for k in calm if first <= k < len(vix) - 5]
     assert report["calm_days"]["days"] == len(known)
-    assert report["nightly_against_study"] == pytest.approx(1, abs=0.15)
+    for found in report["nightly_against_study"].values():
+        assert found["days"] > 300
+        assert found["all"] == pytest.approx(1, abs=0.2)
+        assert found["rough"] == pytest.approx(1, abs=0.3)
     past = report["gauge"]
     assert (past["from"], past["to"]) == (main["from"], main["to"])
     assert len(past["evenings"]) == main["days"] + 5
@@ -193,6 +279,7 @@ def test_a_day_without_an_index_value_is_left_out_for_both(saved):
     found = gauge.coverage(root)
     assert found["missing"] == 3
     assert found["missing_by_index"] == {"^VIX": 0, "^VIX3M": 1, "^VVIX": 1, "^SKEW": 1}
+    assert set(found["starts"].values()) == {str(SESSIONS[0])}
 
 
 def test_an_index_that_starts_later_is_no_gap(saved):
@@ -202,6 +289,28 @@ def test_an_index_that_starts_later_is_no_gap(saved):
     assert found["missing"] == 0
     assert found["from"] == str(SESSIONS[100])
     assert found["sessions"] == len(SESSIONS) - 100
+    assert found["starts"]["^VVIX"] == str(SESSIONS[100])
+
+
+def test_a_row_on_a_holiday_does_not_stop_the_study(saved):
+    whole = gauge.coverage(saved(market()))
+    frames = market()
+    holiday = pd.Timestamp("2024-07-04")
+    assert holiday.date() not in SESSIONS
+    for name, frame in frames.items():
+        frame.loc[holiday] = 91.0 if name == "^VVIX" else np.nan
+        frames[name] = frame.sort_index()
+    assert gauge.coverage(saved(frames, "holiday")) == whole
+
+
+def test_an_index_that_stands_still_stops_the_study(saved):
+    frames = market()
+    frames["^SKEW"].iloc[500:510] = 130.0
+    found = gauge.coverage(saved(frames, "ten"))
+    assert found["longest_repeat"]["^SKEW"] == 10
+    frames["^SKEW"].iloc[510] = 130.0
+    with pytest.raises(ValueError, match="repeats one value"):
+        gauge.measure(saved(frames, "eleven"))
 
 
 def test_too_little_data_stops_before_any_result(saved, monkeypatch):
@@ -215,7 +324,7 @@ def test_too_little_data_stops_before_any_result(saved, monkeypatch):
         gauge.measure(saved(frames, "short"))
     frames = market()
     frames["^SKEW"].iloc[:] = np.nan
-    with pytest.raises(ValueError, match="Too "):
+    with pytest.raises(ValueError, match=r"No values for \^SKEW"):
         gauge.coverage(saved(frames, "none"))
 
 
@@ -312,6 +421,7 @@ def test_the_worst_days_show_the_evening_before(monkeypatch):
     assert first["rougher_than"] == 0.95 and second["rougher_than"] == 0.1
     assert first["chance_before"] == pytest.approx(0.05)
     assert second["usual_before"] == pytest.approx(0.01)
+    assert found["from"] == str(SESSIONS[2])
     # The last evening has no day after it.
     assert found["share_of_evenings"] == {"calm": 0.2, "normal": 0.4, "rough": 0.4}
 
@@ -346,6 +456,14 @@ def test_the_gain_is_the_fall_in_the_average_error():
     assert found["second_half"] == pytest.approx(0, abs=0.05)
     assert 0.3 < found["gain"] < 0.7 and found["p"] < 0.001
     assert found["second_half_from"] == str(days[201].date())
+    # Neighbouring weeks overlap, and the test has to know that.
+    both = np.isfinite(target) & np.isfinite(old) & np.isfinite(new)
+    real, before, after = (pd.Series(x[both]) for x in (target, old, new))
+    losses = [qlike_loss(realized=real, forecast=f) for f in (after, before)]
+    for horizon in (1, 5):
+        tested = diebold_mariano(loss_a=losses[0], loss_b=losses[1], horizon=horizon)
+        again = gauge._compare(target, old, new, days, horizon)
+        assert again["p"] == pytest.approx(tested.p_value, rel=1e-9)
     assert gauge._compare(target, old * np.nan, new, days, 5) == {
         "days": 0,
         "gain": None,
@@ -356,7 +474,7 @@ SCALED = [-3.0, -2.0, -1.0, 0.0, 1.0]
 PAST = {
     "falls": {
         "1": {"fall": 0.02, "usual": 0.04, "scaled": SCALED},
-        "5": {"fall": 0.04, "usual": 0.2, "scaled": SCALED},
+        "5": {"fall": 0.04, "usual": 0.3, "scaled": SCALED},
         "21": {"fall": 0.08, "usual": 0.1, "scaled": SCALED},
     },
     "evenings": [0.5e-4, 0.8e-4, 1e-4, 4e-4],
@@ -372,11 +490,13 @@ def test_a_reading_scales_past_falls_to_tonight():
     assert month["chance"] == pytest.approx(0.6)
     assert [x["sessions"] for x in found["rows"]] == [1, 5, 21]
     assert [x["fall"] for x in found["rows"]] == [0.02, 0.04, 0.08]
-    assert [x["usual"] for x in found["rows"]] == [0.04, 0.2, 0.1]
+    assert [x["usual"] for x in found["rows"]] == [0.04, 0.3, 0.1]
     # Between the lowest and the next one, a fifth of the way: 2.8 units.
     assert day["one_in_twenty"] == pytest.approx(1 - np.exp(-0.028))
     # The week decides how rough it is. Two of four evenings had a smaller forecast.
     assert found["rougher_than"] == 0.5 and found["word"] == "normal"
+    with pytest.raises(ValueError, match="past evenings"):
+        gauge.reading({1: 1e-4, 5: 1e-4, 21: 1e-4}, PAST | {"evenings": []})
     calm = gauge.reading({1: 1e-6, 5: 1e-6, 21: 1e-6}, PAST)
     assert calm["word"] == "calm" and calm["rows"][2]["chance"] == 0
 

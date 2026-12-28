@@ -35,8 +35,10 @@ WARMUP = 756
 LEAST_DAYS = 2_500
 MOST_GAPS = 0.05
 LEAST_GAIN = 0.02
-# A chance needs this many completed falls before it.
-LEAST_FALLS = 504
+# An index that shows one value for longer than this has stopped, not calmed down.
+LONGEST_REPEAT = 10
+# The gauge needs this many completed falls before it says anything. About a year.
+LEAST_FALLS = 252
 WORST = 20
 # Calm is rougher than less than a third of all evenings, rough than at least four fifths.
 CALM, ROUGH = 1 / 3, 4 / 5
@@ -56,8 +58,11 @@ def save_prices(
     frames = download((SPY, *INDEXES), sessions)
     if gone := [name for name in (SPY, *INDEXES) if name not in frames]:
         raise ValueError(f"No prices for {', '.join(gone)}.")
-    validate(frames[SPY], sessions)
-    table = frames[SPY][list(FIELDS)].copy()
+    # An index can have a row on a holiday, and the provider then adds one to SPY too.
+    spy = frames[SPY]
+    spy = spy[spy.index.isin(pd.DatetimeIndex(sessions))]
+    validate(spy, sessions)
+    table = spy[list(FIELDS)].copy()
     for name in INDEXES:
         table[name] = frames[name]["Close"].reindex(table.index)
     text = io.StringIO()
@@ -132,11 +137,18 @@ def _walk(
     return forecast
 
 
+def _longest_repeat(values: pd.Series) -> int:
+    values = values.dropna()
+    return int(values.groupby((values != values.shift()).cumsum()).size().max())
+
+
 def _coverage(usable: np.ndarray, levels: pd.DataFrame, days: pd.Index) -> dict:
     """How many days the prices allow, without looking at any result."""
+    if gone := [name for name in INDEXES if levels[name].isna().all()]:
+        raise ValueError(f"No values for {', '.join(gone)}.")
     seen = levels.reindex(days).notna().to_numpy()
     # From the day on which the youngest index had begun.
-    start = int(max(column.argmax() for column in seen.T)) if seen.any(0).all() else 0
+    start = int(max(column.argmax() for column in seen.T))
     whole = seen[start:].all(axis=1)
     return {
         "from": f"{days[start]:%Y-%m-%d}",
@@ -146,6 +158,8 @@ def _coverage(usable: np.ndarray, levels: pd.DataFrame, days: pd.Index) -> dict:
             name: int(count)
             for name, count in zip(INDEXES, (~seen[start:]).sum(axis=0), strict=True)
         },
+        "starts": {x: f"{levels[x].first_valid_index():%Y-%m-%d}" for x in INDEXES},
+        "longest_repeat": {x: _longest_repeat(levels[x]) for x in INDEXES},
         "forecasts": max(0, int(usable.sum()) - WARMUP - MAIN),
     }
 
@@ -157,6 +171,8 @@ def coverage(root: Path) -> dict:
     found = _coverage(usable, levels, days)
     if found["missing"] > MOST_GAPS * found["sessions"]:
         raise ValueError(f"Too many days without an index value: {found}")
+    if max(found["longest_repeat"].values()) > LONGEST_REPEAT:
+        raise ValueError(f"An index repeats one value for too long: {found}")
     if found["forecasts"] < LEAST_DAYS:
         raise ValueError(f"Too few days with a forecast: {found}")
     return found
@@ -277,6 +293,7 @@ def _worst(close: pd.Series, days: pd.Index, said: Mapping[int, pd.DataFrame]) -
     worst = after[np.argsort(change[after], kind="stable")][:WORST]
     words = [word(week.rougher_than[k - 1]) for k in after]
     return {
+        "from": f"{days[after[0]]:%Y-%m-%d}",
         "days": [
             {
                 "day": f"{days[k]:%Y-%m-%d}",
@@ -299,14 +316,22 @@ def _nightly(
     target: np.ndarray,
     usable: np.ndarray,
     old: np.ndarray,
+    horizon: int,
     days: pd.Index,
-) -> float | None:
-    """The nightly log learns from 2015 on. Its usual forecast against this one."""
+) -> dict:
+    """The nightly log learns from 2015 on. Its usual forecast against this one, on all
+    evenings that both have and on the roughest fifth."""
     late = np.asarray(days >= NIGHTLY_FROM)
-    short = _walk(design, target, usable & late, MAIN)[-250:]
-    ratio = short / old[-250:]
-    ratio = ratio[np.isfinite(ratio)]
-    return float(np.median(ratio)) if len(ratio) else None
+    short = _walk(design, target, usable & late, horizon)
+    both = np.isfinite(short) & np.isfinite(old)
+    if not both.any():
+        return {"days": 0}
+    ratio, level = short[both] / old[both], old[both]
+    return {
+        "days": int(both.sum()),
+        "all": float(np.median(ratio)),
+        "rough": float(np.median(ratio[level >= np.quantile(level, ROUGH)])),
+    }
 
 
 def measure(root: Path) -> dict:
@@ -316,7 +341,7 @@ def measure(root: Path) -> dict:
     days, seen_old, seen_new, usable = _designs(history, levels)
     vix = levels[VIX]
     calm = (vix < vix.expanding().median()).reindex(days).to_numpy()
-    compared, said, falls, records = {}, {}, {}, {}
+    compared, said, falls, records, nightly = {}, {}, {}, {}, {}
     for horizon in FALLS:
         target = _targets(history.variance, horizon)
         old = _walk(seen_old, target, usable, horizon)
@@ -325,6 +350,7 @@ def measure(root: Path) -> dict:
         deepest = _deepest(history.close, horizon).reindex(days).to_numpy()
         said[horizon] = _so_far(old, deepest, horizon)
         records[str(horizon)] = _record(said[horizon], deepest, horizon)
+        nightly[str(horizon)] = _nightly(seen_old, target, usable, old, horizon, days)
         whole = np.isfinite(old) & np.isfinite(deepest)
         scaled = deepest[whole] / np.sqrt(horizon * old[whole])
         falls[str(horizon)] = {
@@ -335,7 +361,6 @@ def measure(root: Path) -> dict:
         if horizon == MAIN:
             quiet = np.where(calm, new, np.nan)
             on_calm = _compare(target, old, quiet, days, horizon)
-            nightly = _nightly(seen_old, target, usable, old, days)
             evenings = sorted(float(f"{x:.4g}") for x in old[np.isfinite(old)])
     main = compared[MAIN]
     return {
@@ -376,6 +401,7 @@ def reading(forecasts: Mapping[int, float], past: Mapping) -> dict:
                 "one_in_twenty": float(-np.expm1(np.quantile(scaled, 0.05) * unit)),
             }
         )
-    evenings = past["evenings"]
+    if not (evenings := past["evenings"]):
+        raise ValueError("The gauge needs past evenings.")
     rougher_than = bisect_left(evenings, forecasts[MAIN]) / len(evenings)
     return {"word": word(rougher_than), "rougher_than": rougher_than, "rows": rows}

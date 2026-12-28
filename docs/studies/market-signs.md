@@ -22,7 +22,7 @@ What would Archer know here that the price does not show yet? Nothing about dire
 | [OptionMetrics, May 2026](https://optionmetrics.com/research/dealer-gamma-exposure-and-overnight-gap-risk-incremental-information-in-low-volatility-regimes/) | VIX3M divided by VIX and SKEW carry only weak signs of overnight jumps, and only in calm markets |
 | [A test committed in advance, 2026](https://tim.bai.uno/does-high-gex-mean-a-quiet-tomorrow-i-tested-it-once/) | The positions of option dealers, widely blamed for November 5, 2026, hardly add to an option-based forecast of the next day: the explained share rises from 0.340 to 0.342 |
 | [Prices of November 4, 2026](https://www.home.saxo/en-mena/content/articles/options/vote-premium-drains-from-the-front---options-brief---5-november-2026-05112026) | The evening before the crash the VIX had dropped to 16.61 and longer insurance cost more than short, which is the calm pattern. Only SKEW stood high, near 150 |
-| [Decision 0013](../decisions/0013-risk-baseline.md) | Adding the VIX cut the error by 13% to 20% on the S&P 500 from 2004 to 2018 |
+| [Decision 0013](../decisions/0013-risk-baseline.md) | On the S&P 500 from 2004 to 2018, adding the VIX to the best model without it cut the error by about 7% to 12% |
 
 The line about November 4 speaks against the idea. It was known when this plan was written.
 
@@ -36,10 +36,10 @@ The line about November 4 speaks against the idea. It was known when this plan w
 | New model | The same, plus the logarithms of all three signs. No other form is tried |
 | Main horizon | 5 sessions |
 | Learning | Every day anew, from all earlier days whose outcome is complete by that close. The first forecast comes after 756 usable days |
-| Period | Prices from January 3, 2006 to December 24, 2026. The signs exist from about 2007, so forecasts start around 2010 |
+| Period | Prices from January 3, 2006 to December 24, 2026. The youngest index decides when learning begins. The signs should exist from about 2007, so forecasts should start around 2010 |
 | Error | QLIKE, as in the log. The gain is how much lower the average error of the new model is |
 | Test | Diebold–Mariano, two-sided, on days that both models answered |
-| Missing days | A day without one of the four index values is left out for both models. More than 5% such days, or fewer than 2,500 days with a forecast, stop the study without a result |
+| Missing days | A day without one of the four index values is left out for both models. More than 5% such days, one value repeated for more than 10 sessions, or fewer than 2,500 days with a forecast stop the study without a result |
 | Costs | None. Nothing is traded |
 | Prices | Yahoo, saved once |
 
@@ -47,9 +47,11 @@ The line about November 4 speaks against the idea. It was known when this plan w
 
 Reported as well, without a vote: the gain at 1 and 21 sessions, and the gain on calm days, when the VIX is below its median so far.
 
-**The gauge.** The same run measures how falls relate to the forecast of the old model, and saves it for the [gauge](../gauge.md) on the status page. The gauge exists whatever the verdict is. The run also reports how often the gauge was right about falls of 2% in one session, 4% within 5 and 8% within 21, each day using only what was known then. And it lists the twenty worst days, with what the gauge said the evening before, whether it saw them or not.
+**The gauge.** The same run measures how falls relate to the forecast of the old model, and saves it for the [gauge](../gauge.md) on the status page. The gauge exists whatever the verdict is. The run also reports how often the gauge was right about falls of 2% in one session, 4% within 5 and 8% within 21, each day using only what was known then. It speaks once 252 such falls are complete, so from about the beginning of 2011. And it lists the twenty worst days from then on, with what the gauge said the evening before, whether it saw them or not.
 
 **December 27, 2026, after registration and before collecting data.** The gauge alone, without the three signs, was tried on S&P 500 prices from 1999 to 2018. Of the twenty worst days, 19 followed an evening it called rough, against 14% of all evenings. Nearly all of them lay inside a crisis that had already begun. Its words then changed: they now compare an evening with the evenings before it, because the first version called 72% of evenings calmer than usual. The question, the rule, the horizons and the size of the falls did not change.
+
+**Later the same day, after an independent review and still before collecting data.** The gauge first waited for 504 falls, which would have left out August 2011. It now waits for 252. A value that stands still stops the study, and rows on holidays are ignored. The rule did not change.
 
 ## What each result means
 
@@ -75,18 +77,21 @@ The method was tried on S&P 500 prices and the VIX from 2002 to 2018 with three 
 
 | Typical gain | It passes | It fails |
 | --- | ---: | ---: |
-| None: the signs mean nothing (400 tries) | 0% | 85% |
+| None: the signs mean nothing (400 tries) | under 1% | 85% |
 | 1.4% lower error (120 tries each) | 22% | 16% |
 | 3.6% | 65% | 2% |
 | 6.6% | 92% | 0% |
 | 10.7% | 100% | 0% |
 
+None of the 400 tries without an effect passed. The review repeated this with other invented signs, and up to 2% passed.
+
 ## Known limits
 
 - One market and one path of history. The large moves come from a few episodes, such as 2011, 2020 and 2025.
-- Yahoo's copies of the indexes can hold gaps or repeated values. Gaps are counted, repeats cannot be seen.
+- Yahoo's copies of the indexes can hold gaps or repeated values. Gaps are counted, and short repeats cannot be seen.
+- Errors on neighbouring days resemble each other for longer than the test assumes. That makes p somewhat too small. The size of the gain and both halves count as well.
 - The VIX closes 15 minutes after the stocks. The forecast is meant for the next session, so this does no harm there.
-- The nightly log learns from 2015 on, this study from 2007 on. The result says how far apart the two are.
+- The nightly log learns from 2015 on, this study from 2007 on. The result says how far apart the two are, for each horizon and also on rough evenings. On older prices such a difference changed the word for the next week on 2% to 8% of evenings.
 - Sudden news cannot be seen in any of these prices. The gauge describes how rough the market is, not what will happen to it.
 - The positions of option dealers are missing. The free history that others use comes from a provider whose [terms](https://squeezemetrics.com/monitor/terms) do not let a script collect data without written permission.
 
