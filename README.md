@@ -41,8 +41,7 @@ A private repository starts these on GitHub's servers and keeps the results.
 | --- | --- |
 | See what is next and why | [Roadmap](docs/roadmap.md) · [Vision](docs/vision.md) |
 | Understand how the parts fit together | [Architecture](docs/architecture.md) · [Decisions](docs/decisions/README.md) |
-| See how an idea becomes a result, and how it is judged | [Ideas](docs/ideas.md) · [How Archer builds](docs/building.md) · [Common test](docs/bench.md) · [Exam for research agents](docs/exam.md) · [Research principles](docs/research-principles.md) |
-| See how an idea becomes a result, and how it is judged | [Ideas](docs/ideas.md) · [How Archer builds](docs/building.md) · [Tests from a form](docs/test-forms.md) · [Common test](docs/bench.md) · [Research principles](docs/research-principles.md) |
+| See how an idea becomes a result, and how it is judged | [Ideas](docs/ideas.md) · [How Archer builds](docs/building.md) · [Tests from a form](docs/test-forms.md) · [Common test](docs/bench.md) · [Exam for research agents](docs/exam.md) · [Research principles](docs/research-principles.md) |
 | See what is known about each company | [Company table](docs/company-table.md) |
 | See how Archer finds its own mistakes | [Verification](docs/verification.md) |
 | Look up the work from before December 2026 | [Earlier work](docs/earlier-work.md) |

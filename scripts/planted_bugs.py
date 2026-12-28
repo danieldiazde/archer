@@ -1313,6 +1313,7 @@ BUGS = (
         "if sorted(listed) != sorted(there):",
         "if not set(listed) <= set(there):",
         tests="test_idea_exam.py",
+    ),
     # Tests from a form
     Bug(
         "form-recent-years-open-for-every-sign",
