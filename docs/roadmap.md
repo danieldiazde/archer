@@ -42,6 +42,7 @@ Before a plan, ask whether the data can answer the question at all. The [checker
 | Best ideas of patient hedge funds, from the [quarterly lists of holdings](https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets) (Form 13F) | Waits. Free tables since 2013. The lists are up to 45 days old when they appear, and the [evidence](https://spiral.imperial.ac.uk/entities/publication/59bae988-0303-450f-8b11-62ebe5d8cb03) ends in 2019 |
 | Avoid banks whose home loans go bad faster than those of other banks | Waits. [Free figures](https://www.fdic.gov/bank-data-guide/quick-reference-table) each quarter since 2001, but only a few hundred listed banks |
 | Buy companies whose signed orders grow faster than their sales | Stopped on December 26, 2026, before a plan was registered. The [old studies](https://core.ac.uk/download/300061983.pdf) claimed over 13% a year, and a [careful repeat](https://www.federalreserve.gov/econres/feds/files/2021-037pap.pdf) found 0.38% a month before costs. The figure exists only since 2018. Between fifths of larger stocks that would leave about 0.75% in three months, and in 4,000 simulated studies such a difference passed one time in ten |
+| Avoid new listings from month 7 to month 24 | [Stopped by the checker](listings.md#why-there-is-no-test) on December 27, 2026: 45 years of tables show it, so hardly any unseen years are left. It can become a rule of the portfolio if the owner wants it |
 | Purchases by company insiders (Form 4) | Rejected. In a [study of small companies](https://arxiv.org/abs/2602.06198) from 2018 to 2024, the reaction was over after two or three sessions, and Archer cannot be that fast |
 | Which company sells to which | Rejected. The simple version [lost more than half its strength](https://arxiv.org/abs/2301.11394) after 2004 |
 | Trades of members of Congress | Rejected. [Copying them](https://ieee-dataport.org/documents/does-congress-beat-market-returns-after-46000-congressional-stock-trades-2016-2026) from the public reports trailed the index from 2016 to 2026 |
@@ -51,6 +52,7 @@ Before a plan, ask whether the data can answer the question at all. The [checker
 | Area | Works | Missing |
 | --- | --- | --- |
 | Stocks | A [table](company-table.md) of every US company that trades enough, checked against published values, and a [score](stock-score.md) for more than 2,000 of them | Companies that left the market. Free sources forget them, so every look back is somewhat too kind |
+| New listings | A nightly [watch](listings.md) with first price, lock-up and first report, and a message when a named company files | Direct listings and split-off parts |
 | Forecasts | A [log](forecast-log.md) of six funds, unusual jumps, late reports and earnings releases, filled every night | Months of outcomes |
 | Paper portfolio | [40 stocks](paper-portfolio.md) inside [fixed limits](decisions/0018-paper-portfolio.md), from December 28, 2026 | A signal that has passed. Until then it only shows costs and mistakes |
 | Studies | A weekly [briefing and an idea checker](ideas.md), eight steps, one [common test](bench.md), one list of attempts | An independent source of prices |

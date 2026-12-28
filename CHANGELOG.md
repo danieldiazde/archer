@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [A merge starts the waiting jobs](docs/decisions/0019-waiting-jobs.md) of the private runner, and they restart themselves after an outage.
 - The [earnings study](docs/studies/earnings-drift.md#result) failed. Buying after a strong price reaction earned nothing before costs.
 
+- A nightly [watch for new listings](docs/listings.md): first price, money raised, lock-up and first report of every company that goes public, and what 45 years of listings show.
 - An [idea checker](docs/ideas.md#the-checker). It asks each idea whether enough unseen cases exist, what is left of the effect after costs, and whether a test could see that. It is fitted to our finished studies and never looks at a result.
 - The facts for a [weekly briefing](docs/ideas.md#the-briefing): busy kinds of SEC filings, forecast errors that lean one way, and side results of finished studies. Each part says how much luck alone would bring.
 - The [result of the rewritten reports](docs/studies/report-changes.md#result): inconclusive. Companies that changed their reports least did 0.18% worse than those that changed them most, after costs.

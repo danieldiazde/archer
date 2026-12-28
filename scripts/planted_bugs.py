@@ -1300,6 +1300,42 @@ BUGS = (
         "1.0",
         tests="test_idea_check.py",
     ),
+    # New listings
+    Bug(
+        "listing-shortest-lockup",
+        "events/listings.py",
+        "days = max(counted, default=None)",
+        "days = min(counted, default=None)",
+        tests="test_listings.py",
+    ),
+    Bug(
+        "listing-old-company",
+        "events/listings.py",
+        "any(day < filed for day",
+        "any(day <= filed for day",
+        tests="test_listings.py",
+    ),
+    Bug(
+        "listing-failures-go-first",
+        "events/listings.py",
+        "(cik in retry, int(cik))",
+        "int(cik)",
+        tests="test_listings.py",
+    ),
+    Bug(
+        "listing-date-after-filing",
+        "events/listings.py",
+        "filed - NO_TICKER <= found.dated <= filed",
+        "filed - NO_TICKER <= found.dated",
+        tests="test_listings.py",
+    ),
+    Bug(
+        "listing-weak-year-too-short",
+        "events/listings.py",
+        '"lag_to": later(24)',
+        '"lag_to": later(12)',
+        tests="test_listings.py",
+    ),
     # The facts of the weekly briefing
     Bug(
         "lead-is-only-the-cost",

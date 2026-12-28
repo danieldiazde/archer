@@ -23,7 +23,7 @@ from ..events.bench import neutral
 from ..events.crowd import edges, groups, panels
 from ..events.earnings import MARKET, PRICES, usable
 from ..events.edgar import NEW_YORK, Edgar, index_rows
-from ..events.files import append_row, read_rows
+from ..events.files import append_row, load_json, read_rows, write_whole
 from ..events.late import FORMS, QUIET
 from ..events.offers import quarters
 from ..events.study import summarize
@@ -73,18 +73,6 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def _replace(path: Path, text: str) -> None:
-    """A run that dies while writing must not leave a half file behind."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    part = path.with_name(f"{path.name}.part")
-    part.write_text(text, encoding="utf8")
-    part.replace(path)
-
-
-def _load(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf8")) if path.is_file() else {}
-
-
 def _key(row: dict) -> str:
     # Companies that file together share one accession number.
     return f"{row['accession']} {row['cik']}"
@@ -117,7 +105,7 @@ def _scan(
     new = list({_key(r): r for r in new}.values())
     if new:
         known = known + sorted(new, key=lambda r: (r["filed"], r["accession"]))
-        _replace(root / NOTICES, "".join(json.dumps(r) + "\n" for r in known))
+        write_whole(root / NOTICES, "".join(json.dumps(r) + "\n" for r in known))
     return known, through
 
 
@@ -318,10 +306,10 @@ def record(root: Path, *, edgar: Edgar, clock: Clock = _now) -> dict:
         "problems": problems,
         "missed_deadline": now >= deadline,
     }
-    began = _load(root / START).get("began")
+    began = load_json(root / START).get("began")
     if began is None:
         began = str(session)
-        _replace(root / START, json.dumps({"began": began}) + "\n")
+        write_whole(root / START, json.dumps({"began": began}) + "\n")
     known = read_rows(root / NOTICES)
     try:
         known, through = _scan(root, edgar, known, today)
@@ -339,7 +327,7 @@ def record(root: Path, *, edgar: Edgar, clock: Clock = _now) -> dict:
     fresh, out = [], []
     if not report["missed_deadline"]:
         done, filed = _decided(logged, read_rows(root / LEFT))
-        waiting = _load(root / WAITING)
+        waiting = load_json(root / WAITING)
         fresh, out = _due(known, done, filed, sessions, waiting, began)
     listing = None
     if fresh or still_open:
@@ -353,7 +341,7 @@ def record(root: Path, *, edgar: Edgar, clock: Clock = _now) -> dict:
     if report["missed_deadline"]:
         if listing is not None:
             text = json.dumps(_tickers(open_cases, listing), sort_keys=True)
-            _replace(root / TICKERS, text + "\n")
+            write_whole(root / TICKERS, text + "\n")
         return report
 
     taken = {f.question.asset for f in logged if f.question.as_of == session}
@@ -364,7 +352,7 @@ def record(root: Path, *, edgar: Edgar, clock: Clock = _now) -> dict:
 
     code, forecasts = code_sha256() if cases else "", []
     for row, ticker, sic, dollars, frame in cases:
-        _replace(root / "history" / f"{session}-{ticker}.csv", frame.to_csv())
+        write_whole(root / "history" / f"{session}-{ticker}.csv", frame.to_csv())
         forecasts.append(
             Forecast(
                 question=Question(
@@ -396,7 +384,7 @@ def record(root: Path, *, edgar: Edgar, clock: Clock = _now) -> dict:
         open_cases += forecasts
     if listing is not None:
         text = json.dumps(_tickers(open_cases, listing), sort_keys=True)
-        _replace(root / TICKERS, text + "\n")
+        write_whole(root / TICKERS, text + "\n")
 
     for row, label, reason in out:
         line = {k: row[k] for k in ("accession", "cik", "filed")}
@@ -404,7 +392,7 @@ def record(root: Path, *, edgar: Edgar, clock: Clock = _now) -> dict:
         append_row(root / LEFT, line | {"ticker": ticker, "reason": reason})
         report["left"][label] = reason
     still = {_key(row): [label, reason] for row, label, reason in wait}
-    _replace(root / WAITING, json.dumps(still, sort_keys=True) + "\n")
+    write_whole(root / WAITING, json.dumps(still, sort_keys=True) + "\n")
     report["waiting"] = [label for _, label, _ in wait]
     problems += _problems(wait, asked)
     return report
@@ -525,7 +513,7 @@ def follow(root: Path, *, tables: dict[date, Path], clock: Clock = _now) -> dict
         return report
     sessions = completed_sessions(min(q.as_of for q in cases), now)
     index = pd.DatetimeIndex(sessions)
-    renamed = _load(root / TICKERS)
+    renamed = load_json(root / TICKERS)
     tickers = {q: renamed.get(f"{q.as_of} {q.asset}", q.asset) for q in cases}
     # The SEC's list can name another security of the company, or a new company number
     # for the same share. So the old ticker is asked for too.
@@ -535,8 +523,8 @@ def follow(root: Path, *, tables: dict[date, Path], clock: Clock = _now) -> dict
     if MARKET not in frames:
         problems.append("No market prices.")
         return report
-    notes = _load(root / NOTES)
-    before, missing = _load(root / MISSING), {}
+    notes = load_json(root / NOTES)
+    before, missing = load_json(root / MISSING), {}
     markets: dict[Question, pd.Series] = {}
     due: dict[date, list[tuple[Forecast, float]]] = {}
     for q in sorted(cases, key=lambda q: (q.as_of, q.asset)):
@@ -588,8 +576,8 @@ def follow(root: Path, *, tables: dict[date, Path], clock: Clock = _now) -> dict
             table = _table_day(list(tables), q.as_of)
             # Money from a stock that left waits in cash until the end.
             due.setdefault(table, []).append((cases[q], value - float(market[end])))
-    _replace(root / NOTES, json.dumps(notes, sort_keys=True) + "\n")
-    _replace(root / MISSING, json.dumps(missing, sort_keys=True) + "\n")
+    write_whole(root / NOTES, json.dumps(notes, sort_keys=True) + "\n")
+    write_whole(root / MISSING, json.dumps(missing, sort_keys=True) + "\n")
 
     for table, found in sorted(due.items()):
         values, wrong = _compare(root, tables[table], found, now)

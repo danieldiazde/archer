@@ -68,13 +68,15 @@ by_hand = [
 "archer.events.crowd" = ["measure"]
 "archer.events.earnings" = ["COMPANIES", "MARKET", "SETTLED", "save_prices", "usable"]
 "archer.events.edgar" = [
-    "Edgar", "Filing", "NEW_YORK", "Pace", "available", "on_exchange", "plain_text",
+    "Edgar", "Filing", "NEW_YORK", "Pace", "available", "document_url", "on_exchange",
+    "plain_text",
 ]
 "archer.events.fair" = [
     "PRICES_FROM", "collect", "describe", "measure", "missing", "save_prices",
 ]
 "archer.events.files" = ["append_row", "read_rows"]
 "archer.events.late" = ["notices", "save_prices", "too_late"]
+"archer.events.listings" = ["dates", "facts", "is_named", "run"]
 "archer.events.offers" = [
     "OFFER", "Terms", "filing", "index", "listed", "one_each", "save_prices", "terms",
 ]
