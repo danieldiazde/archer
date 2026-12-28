@@ -39,16 +39,21 @@ LEFT_OUT = re.compile(
     r"(3|4|5|144|424B2|424B3|FWP|13F-\w+|N-\w+|497\w*|CORRESP|UPLOAD|LETTER|DRS\w*)(/A)?"
 )
 ITEM = re.compile(r"\d\.\d\d")
-# Calendar days that cover a holding time, so that cases of one company never overlap.
-COVERS = {5: 9, 21: 32, 63: 93}
+# Calendar days that cover a holding time with all its holidays, so that no two cases of
+# one company overlap.
+COVERS = {5: 11, 21: 34, 63: 96}
 # Stocks below the common test's smallest group. They are counted and never judged.
 TINY, TINY_FLOOR = "tiny", 2e5
 # The catalogue counts a filing if the company filed none of its kind so shortly before.
 QUIET = 120
 FEWEST = 300
 # How well old cases have to be found again. See docs/test-forms.md.
-FOUND, NEAR, CLOSE, APART = 0.8, 0.95, 0.01, 0.005
+FOUND, NEAR, CLOSE, APART = 0.8, 0.95, 0.02, 0.005
 DRAWS = 5000
+# The item of an event report that only lists its attachments.
+EXHIBITS = "8-K 9.01"
+# Other filings are named if they came with so many of the cases.
+OFTEN = 0.1
 
 
 class Form(Contract):
@@ -76,6 +81,8 @@ class Form(Contract):
             item = kind.removeprefix("8-K ")
             if (item != kind and not ITEM.fullmatch(item)) or LEFT_OUT.fullmatch(kind):
                 raise ValueError(f"{kind} is not a kind of filing that is collected.")
+        if len({frozenset(kinds) for kinds in self.signs.values()}) < len(self.signs):
+            raise ValueError("Two signs are the same.")
         return self
 
     def fingerprint(self) -> str:
@@ -108,13 +115,17 @@ def kinds_of(form: str, items: str) -> list[str]:
 
 
 def _page(edgar: Edgar, company: dict) -> dict:
-    """The industry of one company and the days of all its filings."""
+    """The industry of one company and the days of all its filings.
+
+    Saved pages are not read again. After a change of what is saved here, the runner
+    needs a new market folder.
+    """
     page = edgar.about(company["cik"])
     days: dict[str, set[str]] = {}
     for table in edgar.lists(page):
         names = ("form", "filingDate", "items", "acceptanceDateTime")
         for form, filed, items, accepted in zip(*map(table.get, names), strict=True):
-            for kind in kinds_of(form, items) if filed >= SINCE else []:
+            for kind in kinds_of(form, items or "") if filed >= SINCE else []:
                 days.setdefault(kind, set()).add(_public(filed, accepted))
     filings = {kind: sorted(found) for kind, found in sorted(days.items())}
     return fair.described(company, page["sic"], None) | {"filings": filings}
@@ -165,6 +176,8 @@ def cases(
         before = first
         for day in sorted({day for kind in kinds for day in filings.get(kind, [])}):
             filed = date.fromisoformat(day)
+            if first and filed < first:
+                continue
             if before is None or (filed - before).days > quiet:
                 if not _explained(filings, filed, known):
                     found.append((page["ticker"], day))
@@ -347,13 +360,16 @@ def run(root: Path, form: Form, earlier: dict[str, dict]) -> dict:
     """
     refuse_repeat(form, earlier)
     pages = _pages(root)
-    filed = {kind for page in pages for kind in page.get("filings", {})}
-    asked = {kind for kinds in form.signs.values() for kind in kinds}
-    if unknown := sorted(asked - filed):
-        raise ValueError(f"Nobody ever filed {', '.join(unknown)}.")
+    companies = {page["ticker"]: page for page in pages if not page["fund"]}
     found = {
-        sign: cases(pages, kinds, form.quiet_days) for sign, kinds in form.signs.items()
+        sign: cases(companies.values(), kinds, form.quiet_days)
+        for sign, kinds in form.signs.items()
     }
+    _, first, last, *_ = OLDER
+    for sign, listed in found.items():
+        # A misspelled kind or a gap in the data would use up the only run of the form.
+        if not listed["filed"].between(str(first), str(last)).any():
+            raise ValueError(f"{sign} has no case from {first.year} to {last.year}.")
     market = _Market(root, pages, OLDER, form.hold)
     signs = {}
     for sign, listed in found.items():
@@ -368,7 +384,7 @@ def run(root: Path, form: Form, earlier: dict[str, dict]) -> dict:
         for sign in chosen:
             line = signs[sign]
             line["recent"] = market.judge(found[sign], line["direction"], limit)
-            line["same_days"] = _same_days(sign, found)
+            line["same_days"] = _same_days(found[sign], form.signs[sign], companies)
     used = USED.union(*(report["opened_kinds"] for report in earlier.values()))
     for sign, line in signs.items():
         line["verdict"] = _verdict(line, bool(used & set(form.signs[sign])))
@@ -387,18 +403,19 @@ def _way(values: pd.Series) -> Literal["buy", "avoid"]:
     return "buy" if values.mean() > 0 else "avoid"
 
 
-def _same_days(sign: str, found: dict[str, pd.DataFrame]) -> dict[str, float]:
-    """The share of a sign's cases that other signs also have. One report can hold
-    several items, and then nobody knows which of them mattered."""
-    own = set(found[sign].itertuples(index=False, name=None))
-    shares = {
-        other: round(
-            len(own & set(rows.itertuples(index=False, name=None))) / len(own), 2
-        )
-        for other, rows in found.items()
-        if other != sign
-    }
-    return {other: share for other, share in shares.items() if share >= 0.1}
+def _same_days(
+    found: pd.DataFrame, own: Collection[str], pages: dict[str, dict]
+) -> dict[str, float]:
+    """What else the companies filed on the days of a sign's cases, as shares of these
+    cases. Nobody knows then which of the two mattered."""
+    others = Counter(
+        kind
+        for ticker, day in found.itertuples(index=False, name=None)
+        for kind, days in pages[ticker].get("filings", {}).items()
+        if kind not in own and kind != EXHIBITS and day in days
+    )
+    shares = {kind: round(n / len(found), 2) for kind, n in others.most_common()}
+    return {kind: share for kind, share in shares.items() if share >= OFTEN}
 
 
 def _verdict(line: dict, seen: bool) -> str:

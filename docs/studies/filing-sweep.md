@@ -24,14 +24,14 @@ Investors read earnings releases within seconds, but few read a form about a cha
 | --- | --- |
 | Companies | Those on the SEC's list today that filed a yearly or quarterly report since 2003. Funds are left out |
 | Signal | The 27 signs below. A filing counts if the company filed none of the same sign in the 120 days before. It does not count on the day of an earnings report or in the 91 days after a late notice, because those signs are known |
-| Return | From the first open after the filing date to the close 21 sessions later |
+| Return | From the first open after the filing became public to the close 21 sessions later |
 | Comparison | Similar stocks from the common test |
 | Test | The [form](../test-forms.md) `filing-sweep`: search in 2004 to 2014, confirm in 2015 to 2026. The older years choose between `buy` and `avoid`. An edge below 0.25% is not worth having |
 | Period | The item numbers of event reports exist since August 23, 2004, so those signs start 120 days later. Nobody at Archer has looked at returns by these signs |
 | Costs | `buy` pays 0.10%, 0.25% or 0.60% by trading group. `avoid` costs nothing |
 | Prices | Yahoo, from December 2002, frozen once |
 
-**It passes** if at least one sign to `avoid` passes the older years and then the recent ones, where the limit for luck is divided by the number of signs opened. A sign to `buy` that does the same is a lead. **It fails** if no sign passes the older years. If signs pass the older years and none of them repeats, it is inconclusive.
+**It passes** if at least one sign to `avoid` passes the older years and then the recent ones, where the limit for luck is divided by the number of signs opened. A sign to `buy` that does the same is a lead. **It fails** if no sign passes the older years. If signs pass the older years and none of them repeats, it is inconclusive. If every sign has too few cases, it says so.
 
 | Sign | Kinds of filings | What happened |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ Secondary: the results of each part by trading group. They decide nothing.
 | Question | Answer |
 | --- | --- |
 | Where does each side come from? | The same list of companies, by the same rule. A stock with a filing is compared with all others that trade similar amounts on that day |
-| Does the choice know the future? | Yes, in one way. The companies are those that still exist. That holds for both sides and both periods. But a company that survived a bad sign did better than one that did not. Risky signs look too good, so only `avoid` can pass |
+| Does the choice know the future? | Yes, in one way. The companies are those that still exist. That holds for both sides and both periods. But a company that survived a bad sign did better than one that did not. Risky signs look too good, so only `avoid` can pass. Signs of safe or often bought companies can look too bad |
 | How else do the sides differ? | Companies with such filings are often smaller, riskier or have just fallen. The comparison takes out size, industry, past returns, price swings and traded dollars. It cannot take out everything |
 
 ## What it can detect
@@ -99,9 +99,9 @@ So it finds large effects of frequent filings. It misses an effect of half a per
 
 ## Known limits
 
-- Companies that are gone are missing. A warning sign looks weaker than it is, and a reason to buy looks better than it is.
-- One report can hold several items. A sign may get the credit for another one in the same report. The result names opened signs that share days with others.
-- The filing date is the day on which the SEC received the form. Many events were in a press release days before. The test asks only what is left for someone who reads the filing.
+- Companies that are gone are missing. A sign of risky companies looks better than it is. A sign of safe companies (`large-holder`, `staff-shares`, `shelf`, `investor-talk`) or of companies that are often bought (`activist`, `new-owner`, `vote-fight`) can look worse than it is. A pass of one of these seven needs new cases, like a lead.
+- One report can hold several items. A sign may get the credit for another one in the same report. The result names what else came on the same days.
+- A filing counts from its filing date, or from the day it came in if that is later. Many events were in a press release days before. The test asks only what is left for someone who reads the filing.
 - Free prices have errors. The [rule for broken prices](crowd-jumps-revision.md) removes the worst ones.
 
 ## Run it

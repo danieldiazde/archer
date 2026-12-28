@@ -22,6 +22,7 @@ from test_fair import (
     serve,
 )
 
+from archer import sessions
 from archer.events import bench, crowd, earnings, fair, form
 from archer.events.edgar import Edgar
 
@@ -53,8 +54,9 @@ def the_form(**changes) -> form.Form:
         {"signs": {}},
         {"signs": {"empty": []}},
         # 21 sessions take a month, so cases of one company would overlap.
-        {"quiet_days": 31},
-        {"quiet_days": 92, "hold": 63},
+        {"quiet_days": 33},
+        {"quiet_days": 95, "hold": 63},
+        {"signs": {"one": ["S-3", "S-4"], "two": ["S-4", "S-3"]}},
         {"signs": {"typo": ["8-K 4.2"]}},
         {"signs": {"letters": ["CORRESP"]}},
         {"signs": {"insiders": ["4"]}},
@@ -219,6 +221,17 @@ def test_the_first_months_of_the_item_numbers_do_not_count():
     assert form.cases(pages, ["8-K 4.01"], 120)["filed"].tolist() == [days[2]]
     pages = [{"ticker": "A", "filings": {"S-3": ["2004-08-24"]}}]
     assert len(form.cases(pages, ["S-3"], 120)) == 1
+    # An older filing of another kind does not open the closed months.
+    pages[0]["filings"] |= {"S-3": ["2004-02-02"], "8-K 4.01": ["2004-10-01"]}
+    assert form.cases(pages, ["S-3", "8-K 4.01"], 120).empty
+
+
+@pytest.mark.parametrize("hold", form.COVERS)
+def test_the_quiet_days_cover_the_holding_time(hold):
+    """The last day before the exit is still quiet, over any holidays."""
+    days = [day for year in range(2003, 2027) for day in sessions._year(year)]
+    pairs = zip(days, days[hold:], strict=False)
+    assert max((later - day).days - 1 for day, later in pairs) == form.COVERS[hold]
 
 
 @pytest.mark.parametrize(
@@ -430,18 +443,36 @@ def test_opened_signs_share_the_limit(root, counted, monkeypatch):
     assert asked[0][0] < 2005 and asked[2][0] > 2010
 
 
-def test_signs_of_the_same_report_are_named(root):
-    signs = {"loss": ["8-K 4.01"], "same": ["8-K 4.01", "S-9"], "nothing": ["S-3"]}
+def test_what_came_with_the_cases_is_named():
+    """The other filing does not have to be a case, or a sign of the form."""
+    months = [
+        str(day.date()) for day in pd.date_range("2010-01-04", periods=30, freq="28D")
+    ]
+    filings = {"8-K 4.01": months[::10], "8-K 9.01": months, "8-K 7.01": months}
+    pages = {t: {"filings": dict(filings)} for t in "ABCD"}
+    pages["A"]["filings"]["8-K 5.02"] = months[:1]
+    pages["B"]["filings"]["S-8"] = [*months[1:9], months[10]]
+    pages["C"]["filings"]["S-8"] = months[:1]
+    found = pd.DataFrame(
+        [(t, day) for t in "ABCD" for day in months[::10]], columns=["ticker", "filed"]
+    )
+    # 12 cases. All came with 7.01, two with an S-8 and one with 5.02, which is rare.
+    shared = form._same_days(found, ["8-K 4.01"], pages)
+    assert shared == {"8-K 7.01": 1.0, "S-8": 0.17}
+
+
+@pytest.mark.parametrize("wrong", ["S-33", "S-99", "S-98"])
+def test_a_sign_without_older_cases_is_refused(root, counted, monkeypatch, wrong):
+    """Nobody files S-33, only a fund files S-99, and S-98 is new."""
     pages = form_pages(root)
-    pages[0]["filings"]["S-9"] = ["2010-01-01"]
-    found = {name: form.cases(pages, kinds, 120) for name, kinds in signs.items()}
-    shared = form._same_days("loss", found)
-    assert list(shared) == ["same"] and shared["same"] > 0.98
-
-
-def test_a_kind_that_nobody_filed_is_a_mistake(root, counted):
-    with pytest.raises(ValueError, match="Nobody ever filed S-33."):
-        form.run(root, the_form(signs={"typo": ["S-3", "S-33"]}), {})
+    pages[-1]["filings"]["S-99"] = ["2010-03-01"]
+    pages[0]["filings"]["S-98"] = ["2015-01-01"]
+    assert pages[-1]["fund"]
+    monkeypatch.setattr(form, "_pages", lambda _: pages)
+    monkeypatch.setattr(form, "_Market", None)
+    asked = the_form(signs={"fine": ["S-3"], "typo": [wrong]})
+    with pytest.raises(ValueError, match="typo has no case from 2004 to 2014"):
+        form.run(root, asked, {})
 
 
 def test_a_fund_is_neither_a_case_nor_a_peer(root, counted):
@@ -578,7 +609,7 @@ def test_companies_that_left_or_changed_their_ticker_do_no_harm(root, kept, tmp_
         lambda t: t.assign(beyond_similar=t["beyond_similar"] + 0.006),
         lambda t: t.assign(
             beyond_similar=t["beyond_similar"]
-            + np.tile([0.02, -0.02], len(t))[: len(t)]
+            + np.tile([0.03, -0.03], len(t))[: len(t)]
         ),
         lambda t: t[t.index % 4 > 0],
         lambda t: t.assign(session=t["session"].where(t.index % 4 > 0, "2016-01-04")),

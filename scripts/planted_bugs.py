@@ -1407,6 +1407,13 @@ BUGS = (
         tests="test_form.py",
     ),
     Bug(
+        "form-an-empty-sign-uses-up-the-run",
+        "events/form.py",
+        'if not listed["filed"].between(str(first), str(last)).any():',
+        "if False:",
+        tests="test_form.py",
+    ),
+    Bug(
         "form-first-months-of-item-numbers-count",
         "events/form.py",
         'first = ITEMS_SINCE if any(kind.startswith("8-K ") for kind in kinds) else None',
