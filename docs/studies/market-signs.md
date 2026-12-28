@@ -110,4 +110,23 @@ The private runner does this once, after the merge.
 
 ## Result
 
-Not run yet.
+**Pass.** Run once on December 28, 2026, with prices through December 24, 2026. The three signs made the forecast for the next 5 sessions better.
+
+| Horizon | Days with a forecast | Error of the new model | p | First half | Second half |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **5 sessions, which decides** | 4,190 | **4.4% lower** | 0.019 | 1.8% lower | 6.8% lower |
+| 1 session | 4,198 | 3.8% lower | 0.001 | 2.4% lower | 4.9% lower |
+| 21 sessions | 4,158 | 2.1% higher | 0.54 | 5.0% higher | the same |
+| 5 sessions, calm days only | 2,494 | 1.8% lower | 0.44 | 1.0% higher | 4.7% lower |
+
+The forecasts run from January 2010 to December 2026, and the second half begins on June 1, 2018. Of 5,027 sessions, 72 lacked an index value and were left out, 63 of them because of SKEW.
+
+**The gauge.** For a week it said a fall of 4% had a chance of 4.8% on average, and 4.8% came. For one session it said 2.8% and 3.1% came, and for a month 6.2% and 6.4%. In the roughest fifth of evenings it was right for a week (14.9% said, 14.2% came) and too high for a month (15.2% and 10.8%). For a month it was hardly better than always naming the usual chance.
+
+Before the 20 worst days since 2011 it said "rough" 17 times and "normal" three times. It says "rough" on 18% of all evenings. The three were February 5, 2018, September 13, 2022 and **November 5, 2026**, when it gave a fall of 2% a chance of 2.7%, a little less than usual.
+
+**What to make of it.**
+
+- It is a small gain in knowing how rough the next days get. It says nothing about direction and earns nothing by itself.
+- The gain is clear for a day and a week. For a month the three signs did not help, and on calm days the gain could be luck.
+- By the [table above](#what-each-result-means) the new model may now join the nightly log as a challenger. On December 28, 2026, the owner decided not to do that for the moment. The nightly forecast and the gauge keep the old model.

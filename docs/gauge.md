@@ -29,8 +29,8 @@ So it needs no model of what a crash looks like. It only assumes that falls afte
 
 ## What it cannot do
 
-- **See the first day of a crisis.** On older prices it called the evening rough before 19 of the 20 worst days, but nearly all of those came after the trouble had begun.
-- **See sudden news.** On November 4, 2026, one evening before a fall of 4.4%, [insurance had become cheaper](https://www.home.saxo/en-mena/content/articles/options/vote-premium-drains-from-the-front---options-brief---5-november-2026-05112026), and the VIX stood close to its middle value since 2010. The run over the past lists what the gauge said before the twenty worst days.
+- **See the first day of a crisis.** It called the evening rough before 17 of the [20 worst days](studies/market-signs.md#result) since 2011, but nearly all of those came after the trouble had begun.
+- **See sudden news.** On November 4, 2026, one evening before a fall of 4.4%, [insurance had become cheaper](https://www.home.saxo/en-mena/content/articles/options/vote-premium-drains-from-the-front---options-brief---5-november-2026-05112026), and the VIX stood close to its middle value since 2010. That evening the gauge said "normal".
 - **See how option dealers stand.** Their hedging [made November 5 worse](https://spotgamma.com/negative-gamma-selloff-november-opex/). The free history that others use may not be collected by a script without permission, and a [careful test](https://tim.bai.uno/does-high-gex-mean-a-quiet-tomorrow-i-tested-it-once/) found that it hardly adds to what the VIX already says.
-- **Be exact.** On older prices it said a weekly fall of 4% had a chance of 5.0% on average, and 6.2% came. The nightly forecasts also learn from fewer years than the run over the past, which shifts the chances a little.
+- **Be exact.** From 2011 to 2026 it said a weekly fall of 4% had a chance of 4.8% on average, and 4.8% came. For a month it was [hardly better](studies/market-signs.md#result) than always naming the usual chance. The nightly forecasts also learn from fewer years than the run over the past, which shifts the chances a little.
 - **Change a position.** The [paper portfolio](paper-portfolio.md) does not read it. That would need a decision of the owner.
