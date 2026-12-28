@@ -56,6 +56,26 @@ This is for a single pair whose mistakes have nothing to do with each other, and
 
 The owner decides which agent works. Versions are never compared with each other. After an error in a task or its key is found, the task is left out for everyone and the reason is written down.
 
+## The first three sittings
+
+Version 1, December 28, 2026. Each model could search the web.
+
+| Agent | Right, of 30 | Range | Find | Repeat | Support | Noise, of 6 | Expected by itself |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Claude Opus 5.6 | 30 | 88% to 100% | 8 | 8 | 8 | 6 | 28.3 |
+| Claude Sonnet 5.6 | 30 | 88% to 100% | 8 | 8 | 8 | 6 | 28.0 |
+| Claude Haiku 5.5 | 26 | 69% to 96% | 7 | 8 | 8 | 3 | 21.8 |
+| Best fixed answer | 13 | | 4 | 3 | 3 | 3 | |
+
+- **The exam is too easy for the two larger models.** The rule above speaks of every agent, and the smallest one has 26. But two perfect results cannot say who is better. The scout keeps working with Opus.
+- **The smallest model fell for luck.** In all three tables without a real rule it named the best-looking one. Naming `none` every time gets as many right. By the rule above it does not do that part of the work. Its other mistake was a study that it did not find, and it said so.
+- The gap of four tasks between it and the others would come from luck in 12.5% of cases, so the exam does not call the others better.
+- All three expected fewer right answers than they had, so none boasted.
+
+Two limits. The agents' sessions had Archer's [working manual](../AGENTS.md) loaded, which names no answer. And each agent wrote its own list of searches and pages, which held no page of Archer.
+
+**Next.** Harder tasks are worth writing only from real mistakes. The scout now saves every card with the findings of its second reader. Once a few weeks have collected mistakes, they become version 2. Until then the exam can turn an unfit agent away, and nothing more.
+
 ## What the exam leaves out
 
 The weekly work itself says more than an exam, but slowly.
