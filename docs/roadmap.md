@@ -1,6 +1,6 @@
 # Current state and next steps
 
-**Reviewed December 27, 2026 (Mexico City).** This is a dated snapshot. The private status page shows the latest runs.
+**Reviewed December 28, 2026 (Mexico City).** This is a dated snapshot. The private status page shows the latest runs.
 
 **Where Archer stands.** The machinery runs by itself, and no idea is proven. After a company announces a late report, its stock did 3.55% worse than similar ones over three months. That holds since 2015 and [did not repeat](studies/late-filings-fair.md#result) for 2004 to 2014, so nothing is built on it. Of the other ideas, one failed, one passed and did not repeat, and one is too rare to matter. The [first season of the AI](studies/unseen-releases.md#result) gave no clear answer, and neither did [rewritten reports](studies/report-changes.md#result).
 
@@ -27,11 +27,10 @@ None of the first kind is proven. The second kind is close to complete, so new w
 
 ## Next, in this order
 
-1. Read the result of the [three market signs](studies/market-signs.md), and what the gauge said before the worst days.
-2. Read the first weekly briefing, and the ideas that the scout and the [checker](ideas.md) leave.
-3. Read the second season of [unseen releases](studies/unseen-releases.md) in January 2027. It also decides [whether to buy at the first open](studies/unseen-first-open.md) after a release. By the [checker's arithmetic](ideas.md#what-it-says-about-our-own-past) two seasons can only show a large edge, so another unclear answer is likely.
-4. Score new [rewritten reports](studies/report-changes.md#plan) every night, on paper, as its plan says.
-5. Choose the next idea from the list below, or from what the weekly scout brings. The checker comes first.
+1. Read the first weekly briefing, and the ideas that the scout and the [checker](ideas.md) leave.
+2. Read the second season of [unseen releases](studies/unseen-releases.md) in January 2027. It also decides [whether to buy at the first open](studies/unseen-first-open.md) after a release. By the [checker's arithmetic](ideas.md#what-it-says-about-our-own-past) two seasons can only show a large edge, so another unclear answer is likely.
+3. Score new [rewritten reports](studies/report-changes.md#plan) every night, on paper, as its plan says.
+4. Choose the next idea from the list below, or from what the weekly scout brings. The checker comes first.
 
 ## Ideas without a plan yet
 
@@ -57,7 +56,7 @@ Before a plan, ask whether the data can answer the question at all. The [checker
 | --- | --- | --- |
 | Stocks | A [table](company-table.md) of every US company that trades enough, checked against published values, and a [score](stock-score.md) for more than 2,000 of them | Companies that left the market. Free sources forget them, so every look back is somewhat too kind |
 | New listings | A nightly [watch](listings.md) with first price, lock-up and first report, and a message when a named company files | Direct listings and split-off parts |
-| Risk of the whole market | A [gauge](gauge.md) of how far the US market could fall in a day, a week and a month | Whether [three more signs](studies/market-signs.md) make it better. The run follows the merge |
+| Risk of the whole market | A [gauge](gauge.md) of how far the US market could fall in a day, a week and a month | [Three more signs](studies/market-signs.md#result) made the forecast for a week 4.4% better. They are not in the nightly log, by the owner's choice for now |
 | Forecasts | A [log](forecast-log.md) of six funds, unusual jumps, late reports and earnings releases, filled every night | Months of outcomes |
 | Paper portfolio | [40 stocks](paper-portfolio.md) inside [fixed limits](decisions/0018-paper-portfolio.md), from December 28, 2026 | A signal that has passed. Until then it only shows costs and mistakes |
 | Studies | A weekly [briefing and an idea checker](ideas.md), eight steps, one [common test](bench.md), one list of attempts | An independent source of prices |
