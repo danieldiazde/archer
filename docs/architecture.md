@@ -40,6 +40,7 @@ flowchart TD
 | New listings | Follows every company that goes public for two years | [listings.py](../src/archer/events/listings.py) | [New listings](listings.md) |
 | Ideas | Writes the weekly briefing for the scout, and turns away ideas that no test could answer | [ideas/](../src/archer/ideas/), [surprises.py](../src/archer/companies/surprises.py) | [Ideas](ideas.md) |
 | Exam | Compares agents that look for ideas, on tasks with a right answer | [exam.py](../src/archer/ideas/exam.py) | [Exam](exam.md) |
+| Tests from a form | Finds the cases of an idea about SEC filings and judges them, without code of its own | [form.py](../src/archer/events/form.py) | [Tests from a form](test-forms.md) |
 | Common test | Judges every new idea about stocks in the same way | [bench.py](../src/archer/events/bench.py) | [Common test](bench.md) |
 
 ## Follow a forecast

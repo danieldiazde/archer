@@ -42,6 +42,7 @@ Every idea about stocks and every larger change goes through the same eight step
 | Words, links, formatting | 8 |
 | A fix | A test that fails without it, then 8. Also 5 and 6 if it touches money, results or forecasts |
 | A new nightly job or log | 1 and 4 to 8 |
-| An idea about stocks | All of them |
+| A [form](test-forms.md) | 1, 2 |
+| Another idea about stocks | All |
 
 A [test](../tests/test_studies.py) checks every plan for its date, its rule and its row in the list of attempts, and every new one for all parts of the template. The other steps depend on whoever builds.

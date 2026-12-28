@@ -31,6 +31,12 @@ None of the first kind is proven. The second kind is close to complete, so new w
 2. Read the second season of [unseen releases](studies/unseen-releases.md) in January 2027. It also decides [whether to buy at the first open](studies/unseen-first-open.md) after a release. By the [checker's arithmetic](ideas.md#what-it-says-about-our-own-past) two seasons can only show a large edge, so another unclear answer is likely.
 3. Score new [rewritten reports](studies/report-changes.md#plan) every night, on paper, as its plan says.
 4. Choose the next idea from the list below, or from what the weekly scout brings. The checker comes first.
+1. Read the result of the [three market signs](studies/market-signs.md), and what the gauge said before the worst days.
+2. Read the first weekly briefing, and the ideas that the scout and the [checker](ideas.md) leave.
+3. Read the second season of [unseen releases](studies/unseen-releases.md) in January 2027. It also decides [whether to buy at the first open](studies/unseen-first-open.md) after a release. By the [checker's arithmetic](ideas.md#what-it-says-about-our-own-past) two seasons can only show a large edge, so another unclear answer is likely.
+4. Read what the [first test from a form](studies/filing-sweep.md) says about 29 kinds of filings. If none of them says anything, single kinds are dropped, and Archer reads what filings say instead.
+5. Score new [rewritten reports](studies/report-changes.md#plan) every night, on paper, as its plan says.
+6. Choose the next idea from the list below, or from what the weekly scout brings. The checker comes first.
 
 ## Ideas without a plan yet
 

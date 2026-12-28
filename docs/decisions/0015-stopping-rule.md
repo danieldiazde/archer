@@ -40,6 +40,8 @@ Surviving earns a prospective paper record. It does not authorize real money, wh
 | [Three more signs for the size of market moves](../studies/market-signs.md) | Not run. A pass would be no signal to trade, but the attempt counts |
 | [The kind of an SEC filing alone](../studies/filing-sweep.md) | Not run. 29 signs, judged as one family |
 
+[Tests from a form](../test-forms.md) are registered in the private runner, which counts them and remembers what they used. A form that passes, and any form that others should know about, gets a row here.
+
 ## Consequences and review
 
 Trying more signals makes a lucky pass more likely. Report the number tried beside any pass. The [common test](../bench.md) turns that number into the chance of a lucky pass. It is counted from this table, so every registered study needs a row here before it runs. Review the evidence at the end of June and December 2027.

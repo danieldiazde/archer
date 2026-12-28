@@ -188,11 +188,13 @@ def _coverage(root: Path) -> dict:
 def save_prices(
     root: Path,
     *,
+    floor: float = FLOOR,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     until: Callable[[], bool] = lambda: False,
 ) -> dict:
     """Freeze prices in parts, so that a run can stop between two of them. `left`
-    counts the tickers that this call did not reach."""
+    counts the tickers that this call did not reach. Stocks that never traded `floor`
+    dollars on a usual day are left out."""
     _coverage(root)
     # Nothing may be measured on a part of the prices.
     (root / "priced.json").unlink(missing_ok=True)
@@ -207,7 +209,7 @@ def save_prices(
         if number and until():
             break
         earnings.save_prices(
-            root, clock=clock, extra=part, floor=FLOOR, start=PRICES_FROM
+            root, clock=clock, extra=part, floor=floor, start=PRICES_FROM
         )
         asked |= set(part)
     have = _had(root)
@@ -228,23 +230,35 @@ def _had(root: Path) -> set[str]:
     return listed | {path.stem for path in (root / "prices").glob("*.csv")}
 
 
-def _price_files(root: Path) -> list[Path]:
+def price_files(root: Path) -> list[Path]:
     if not (root / "priced.json").is_file():
         raise ValueError("Run fair-prices to its end first.")
     return sorted((root / "prices").glob("*.csv"))
 
 
-def _priced_companies(root: Path) -> list[dict]:
+def priced_companies(root: Path) -> list[dict]:
     """The companies with prices. The market is not one of them, though it is listed."""
-    priced = {path.stem for path in _price_files(root)} - {earnings.MARKET}
+    priced = {path.stem for path in price_files(root)} - {earnings.MARKET}
     return [c for c in read_rows(root / "companies.jsonl") if c["ticker"] in priced]
 
 
+def _industry(edgar: Edgar, company: dict) -> dict:
+    """One company's industry code. A page that cannot be used raises."""
+    return described(company, edgar.about(company["cik"])["sic"], None)
+
+
 def describe(
-    edgar: Edgar, root: Path, *, until: Callable[[], bool] = lambda: False
+    edgar: Edgar,
+    root: Path,
+    *,
+    until: Callable[[], bool] = lambda: False,
+    read: Callable[[Edgar, dict], dict] = _industry,
 ) -> dict:
-    """Save the industry of every company with prices. Safe to stop and repeat."""
-    companies = _priced_companies(root)
+    """Save the industry of every company with prices. Safe to stop and repeat.
+
+    `read` makes the line of a company from its page at the SEC.
+    """
+    companies = priced_companies(root)
     path = root / "industries.jsonl"
     done = {row["cik"]: row for row in read_rows(path)}
     # Unknown industries are saved only at the end of a full pass, if they are few.
@@ -259,7 +273,7 @@ def describe(
         if until():
             break
         try:
-            row = _industry(edgar, company)
+            row = read(edgar, company)
         except (requests.RequestException, KeyError, TypeError, ValueError) as exc:
             note = _problem(exc)
             held.append(_unknown(company, note))
@@ -273,7 +287,7 @@ def describe(
         done[cik] = row
     else:
         saved = [done[c["cik"]] for c in companies if c["cik"] in done]
-        _refuse_unusable([*saved, *held], len(companies), RuntimeError)
+        refuse_unusable([*saved, *held], len(companies), RuntimeError)
         for row in held:
             append_row(path, row)
             done[row["cik"]] = row
@@ -283,11 +297,6 @@ def describe(
         "left": len(companies) - len(found),
         "unknown": sum(row["sic"] is None for row in found),
     }
-
-
-def _industry(edgar: Edgar, company: dict) -> dict:
-    """One company's industry code. A page that cannot be used raises."""
-    return _described(company, edgar.about(company["cik"])["sic"], None)
 
 
 def _problem(exc: Exception) -> str:
@@ -300,7 +309,7 @@ def _problem(exc: Exception) -> str:
     return "unexpected page"
 
 
-def _refuse_unusable(rows: list[dict], companies: int, error: type[Exception]) -> None:
+def refuse_unusable(rows: list[dict], companies: int, error: type[Exception]) -> None:
     """Stop for a person when too many of the companies have no usable page."""
     unusable = sum(row["note"] is not None for row in rows)
     if unusable > MOST_UNUSABLE * companies:
@@ -308,10 +317,10 @@ def _refuse_unusable(rows: list[dict], companies: int, error: type[Exception]) -
 
 
 def _unknown(company: dict, note: str) -> dict:
-    return _described(company, None, note)
+    return described(company, None, note)
 
 
-def _described(company: dict, sic: str | None, note: str | None) -> dict:
+def described(company: dict, sic: str | None, note: str | None) -> dict:
     return {
         "cik": company["cik"],
         "ticker": company["ticker"],
@@ -359,7 +368,7 @@ def _events(
     return table
 
 
-def _load(
+def load(
     paths: list[Path],
     start: date,
     end: date,
@@ -388,6 +397,25 @@ def _load(
     return frames
 
 
+def compared(
+    frames: dict[str, pd.DataFrame],
+    index: pd.DatetimeIndex,
+    funds: set[str],
+    sectors: dict[str, str],
+    horizons: Collection[int] = earnings.HORIZONS,
+) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
+    """The tables of one market, plain and against similar stocks. Empties `frames`."""
+    data = crowd.panels(frames, index)
+    del data["move"], data["volume"]
+    for horizon in set(earnings.HORIZONS) - set(horizons):
+        del data[f"return_{horizon}"]
+    # A fund is neither an event nor a similar stock.
+    data["dollars"][:, np.isin(data["names"], list(funds))] = np.nan
+    similar = bench.neutral(data, frames, index, sectors)
+    frames.clear()
+    return data, similar
+
+
 def _judge_part(
     events: pd.DataFrame,
     frames: dict[str, pd.DataFrame],
@@ -401,12 +429,7 @@ def _judge_part(
 
     Empties `frames`, to free memory before the draws.
     """
-    data = crowd.panels(frames, index)
-    del data["move"], data["volume"]
-    # A fund is neither an event nor a similar stock.
-    data["dollars"][:, np.isin(data["names"], list(funds))] = np.nan
-    similar = bench.neutral(data, frames, index, sectors)
-    frames.clear()
+    data, similar = compared(frames, index, funds, sectors)
 
     def plan(horizon: int = HOLD) -> bench.Plan:
         return bench.Plan("avoid", horizon=horizon, small_bp=SMALL_EDGE_BP)
@@ -452,7 +475,7 @@ def _verdict(first: dict, second: dict) -> str:
 
 def missing(root: Path) -> dict:
     """Companies for which no price came, late ones apart: [lost, of how many]."""
-    _price_files(root)
+    price_files(root)
     had = _had(root)
     filers = {row["ticker"] for row in read_rows(root / "filings.jsonl")}
     counts = {"late": [0, 0], "others": [0, 0]}
@@ -469,16 +492,16 @@ def missing(root: Path) -> dict:
 def measure(root: Path) -> dict:
     """Judge both parts once. A second call returns the saved result."""
     coverage = _coverage(root)
-    paths = _price_files(root)
+    paths = price_files(root)
     companies = [
         c for c in read_rows(root / "companies.jsonl") if c["ticker"] != earnings.MARKET
     ]
-    priced = _priced_companies(root)
+    priced = priced_companies(root)
     described = {row["cik"]: row for row in read_rows(root / "industries.jsonl")}
     if left := sum(c["cik"] not in described for c in priced):
         raise ValueError(f"Run fair-companies to its end first: {left} are left.")
     rows = [described[c["cik"]] for c in priced]
-    _refuse_unusable(rows, len(priced), ValueError)
+    refuse_unusable(rows, len(priced), ValueError)
 
     digest = hashlib.sha256()
     for name in (
@@ -511,7 +534,7 @@ def measure(root: Path) -> dict:
     changes: list[dict] = []
     for number, (name, first, last, start, end) in enumerate(PARTS):
         index = pd.DatetimeIndex([day for day in sessions if start <= day <= end])
-        frames = _load(
+        frames = load(
             paths,
             start,
             end,

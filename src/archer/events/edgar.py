@@ -169,17 +169,18 @@ class Edgar:
                     "url": url,
                 }
 
+    def lists(self, page: dict[str, Any]) -> Iterator[dict[str, list]]:
+        """The columns of everything a company ever filed, newest list first."""
+        yield page["filings"]["recent"]
+        for file in page["filings"]["files"]:
+            yield self._get(f"https://data.sec.gov/submissions/{file['name']}").json()
+
     def _filed(
         self, cik: int, forms: Collection[str], page: dict[str, Any], archive: bool
     ) -> Iterator[tuple[dict, int, str, str]]:
         """The place of each filing of these forms that has a main document, with its
         accession number and address."""
-        base = "https://data.sec.gov/submissions/"
-        tables = [page["filings"]["recent"]]
-        if archive:
-            files = page["filings"]["files"]
-            tables += [self._get(base + f["name"]).json() for f in files]
-        for table in tables:
+        for table in self.lists(page) if archive else [page["filings"]["recent"]]:
             for i, kind in enumerate(table["form"]):
                 if kind not in forms or not table["primaryDocument"][i]:
                     continue

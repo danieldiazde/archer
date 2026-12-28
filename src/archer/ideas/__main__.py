@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from ..events.edgar import NEW_YORK
 from ..records import load_object
-from .check import Card, check, describe
+from .check import Card, check, counted, describe
 
 STUDIES = Path(__file__).parents[3] / "docs" / "studies"
 
@@ -37,12 +37,22 @@ def read(path: Path) -> list[Card]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cards", type=Path)
+    parser.add_argument(
+        "--cases", type=Path, help="cases.json of the private runner, to count cases"
+    )
     args = parser.parse_args()
     known = frozenset(p.stem for p in STUDIES.glob("*.md") if p.stem != "template")
     if not known:
         raise SystemExit("Run this from a copy of the repository, with its docs.")
     today = datetime.now(NEW_YORK).date()
-    print(describe([check(card, known, today) for card in read(args.cards)]))
+    cards = read(args.cards)
+    if args.cases:
+        catalogue = load_object(args.cases.read_bytes())
+        cards = [counted(card, catalogue) for card in cards]
+        for card in cards:
+            if card.filings:
+                print(f"{card.name}: {card.cases_a_year:,.0f} cases a year counted.")
+    print(describe([check(card, known, today) for card in cards]))
 
 
 if __name__ == "__main__":

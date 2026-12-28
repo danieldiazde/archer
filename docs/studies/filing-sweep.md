@@ -13,8 +13,8 @@ Investors read earnings releases within seconds, but few read a form about a cha
 | Source | Finding |
 | --- | --- |
 | [Lerman and Livnat, 2010](https://www.doi.org/10.1007/S11142-009-9114-7) | Event reports under the rules of 2004. Some items were followed by a drift of up to 90 days in the expected direction |
-| [A paper for the 2016 meeting of the American Economic Association](https://www.aeaweb.org/conference/2016/retrieve.php?pdfid=21415&tk=BesFNks5) | 395,711 event reports from 1994 to 2012. The [scout's search](../ideas.md) noted that the effect it measured was gone after 30 days |
-| [Ben-Rephael and others](https://www3.nd.edu/~zda/8k.pdf) | Large investors know most events before the report. Much of the price move is over by then |
+| [Goldstein and Wu, 2016](https://www.aeaweb.org/conference/2016/retrieve.php?pdfid=21415&tk=BesFNks5) | 395,711 event reports from 1994 to 2012. The later a report comes, the smaller the move in the first four days. Later weeks were not measured |
+| [Ben-Rephael and others](https://academicweb.nd.edu/~zda/8k.pdf) | 2010 to 2018. Most of the price move is over before the report is filed, and what follows in the next 30 days is small over all reports together |
 | [Chen, Lopez-Lira and Zimmermann](https://arxiv.org/abs/2212.10317) | Searching 29,000 accounting ratios for a clear effect found patterns that later kept about half of their strength, as published ones did. So a broad search can work |
 | [The same field, 136,000 strategies](https://arxiv.org/abs/2311.10685) | But what it found was mostly in small stocks and before 2004 |
 

@@ -191,10 +191,10 @@ def test_loading_keeps_one_window_and_drops_stocks_without_a_usable_day(tmp_path
     empty.iloc[:200] = np.nan
     empty.to_csv(tmp_path / "B.csv")
     paths = [tmp_path / "A.csv", tmp_path / "B.csv"]
-    found = fair._load(paths, days[10], days[199])
+    found = fair.load(paths, days[10], days[199])
     assert list(found) == ["A"]
     assert found["A"].index[[0, -1]].tolist() == list(INDEX[[10, 199]])
-    assert list(fair._load(paths, days[10], date.max)) == ["A", "B"]
+    assert list(fair.load(paths, days[10], date.max)) == ["A", "B"]
 
 
 # A whole made-up market.
@@ -236,7 +236,7 @@ def freeze(root, frames, names, notices, sic=None):
     sic = sic or {n: SIC[i % 4 // 2] for i, n in enumerate(names)}
     lines(
         root / "industries.jsonl",
-        [fair._described(c, sic.get(c["ticker"]), None) for c in companies],
+        [fair.described(c, sic.get(c["ticker"]), None) for c in companies],
     )
     return root
 
@@ -488,7 +488,7 @@ def test_prices_come_in_parts_that_a_run_can_stop_between(tmp_path, monkeypatch)
     assert report == {"saved": 5, "missing": [], "left": 3}
     assert not (tmp_path / "priced.json").exists()
     with pytest.raises(ValueError, match="fair-prices"):
-        fair._price_files(tmp_path)
+        fair.price_files(tmp_path)
     asked.clear()
     report = fair.save_prices(tmp_path, clock=CLOCK)
     assert asked[0][0] == ["A3", "A4", "A5"]
@@ -639,7 +639,7 @@ def test_missing_pages_in_a_row_are_answers(tmp_path):
 def test_measure_refuses_too_many_noted_companies(tmp_path, monkeypatch, noted):
     root = priced(tmp_path, 100)
     companies = [json.loads(x) for x in (root / "companies.jsonl").open()]
-    rows = [fair._described(c, "2834", None) for c in companies]
+    rows = [fair.described(c, "2834", None) for c in companies]
     rows[:noted] = [fair._unknown(c, "not found") for c in companies[:noted]]
     lines(root / "industries.jsonl", rows)
     lines(root / "filings.jsonl", [])
@@ -745,7 +745,7 @@ def test_too_many_companies_without_prices_stop_the_study(
     companies = [json.loads(x) for x in (tmp_path / "companies.jsonl").open()]
     lines(
         tmp_path / "industries.jsonl",
-        [fair._described(c, "2834", None) for c in companies],
+        [fair.described(c, "2834", None) for c in companies],
     )
     expected = {"late": [0, 20], "others": [0, 20]}
     expected[side] = [lost, 20]
