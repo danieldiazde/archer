@@ -74,7 +74,7 @@ by_hand = [
 "archer.events.fair" = [
     "PRICES_FROM", "collect", "describe", "measure", "missing", "save_prices",
 ]
-"archer.events.files" = ["append_row", "read_rows"]
+"archer.events.files" = ["append_row", "read_rows", "write_whole"]
 "archer.events.late" = ["notices", "save_prices", "too_late"]
 "archer.events.listings" = ["dates", "facts", "is_named", "run"]
 "archer.events.offers" = [
@@ -88,6 +88,9 @@ by_hand = [
 "archer.forecasts.crowd" = ["run", "score"]
 "archer.forecasts.daily" = ["run"]
 "archer.forecasts.earnings" = ["available", "clean", "read", "run"]
+"archer.forecasts.gauge" = [
+    "FALLS", "MODEL", "PRICES", "SPY", "coverage", "measure", "reading", "save_prices",
+]
 "archer.forecasts.holdings" = ["load", "lock", "update"]
 "archer.forecasts.late" = [
     "FRESH", "NOTICES", "first_notices", "follow", "record", "score",

@@ -36,6 +36,7 @@ flowchart TD
 | Forecast log | Keeps every forecast from before its outcome, and scores it | [log.py](../src/archer/forecasts/log.py) | [Forecast log](forecast-log.md) |
 | AI reader | Answers fixed questions about a text, within a monthly limit | [reader/](../src/archer/reader/) | [Decision 0016](decisions/0016-release-reader.md) |
 | Studies | Test one idea each on the past, once | [events/](../src/archer/events/) | [How Archer builds](building.md) |
+| Market gauge | Turns the nightly risk forecast of SPY into the chance of a large fall | [gauge.py](../src/archer/forecasts/gauge.py) | [Market gauge](gauge.md) |
 | New listings | Follows every company that goes public for two years | [listings.py](../src/archer/events/listings.py) | [New listings](listings.md) |
 | Ideas | Writes the weekly briefing for the scout, and turns away ideas that no test could answer | [ideas/](../src/archer/ideas/), [surprises.py](../src/archer/companies/surprises.py) | [Ideas](ideas.md) |
 | Common test | Judges every new idea about stocks in the same way | [bench.py](../src/archer/events/bench.py) | [Common test](bench.md) |

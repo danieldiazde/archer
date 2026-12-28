@@ -49,6 +49,8 @@ Reported as well, without a vote: the gain at 1 and 21 sessions, and the gain on
 
 **The gauge.** The same run measures how falls relate to the forecast of the old model, and saves it for the [gauge](../gauge.md) on the status page. The gauge exists whatever the verdict is. The run also reports how often the gauge was right about falls of 2% in one session, 4% within 5 and 8% within 21, each day using only what was known then. And it lists the twenty worst days, with what the gauge said the evening before, whether it saw them or not.
 
+**December 27, 2026, after registration and before collecting data.** The gauge alone, without the three signs, was tried on S&P 500 prices from 1999 to 2018. Of the twenty worst days, 19 followed an evening it called rough, against 14% of all evenings. Nearly all of them lay inside a crisis that had already begun. Its words then changed: they now compare an evening with the evenings before it, because the first version called 72% of evenings calmer than usual. The question, the rule, the horizons and the size of the falls did not change.
+
 ## What each result means
 
 | Result | What follows |

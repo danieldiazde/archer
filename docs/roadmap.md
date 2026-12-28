@@ -16,7 +16,7 @@ Every idea is one of two kinds. The second kind keeps Archer running and honest.
 
 | Could be new information | Handles known information better |
 | --- | --- |
-| What a model finds in the text of [earnings releases](studies/unseen-releases.md), quarterly reports and other filings | [Forecast log](forecast-log.md), the [common test](bench.md), status page, planted bugs and the health test |
+| What a model finds in the text of [earnings releases](studies/unseen-releases.md), quarterly reports and other filings | [Forecast log](forecast-log.md), [market gauge](gauge.md), the [common test](bench.md), status page, planted bugs and the health test |
 | Companies that supply a growing trend, found by reading many filings together | [Company table](company-table.md) and [stock score](stock-score.md), built from numbers everyone has |
 | Quiet signs that few people follow, such as [late filing notices](studies/late-filings-fair.md#result) and [how much a company rewrites its report](studies/report-changes.md#result) | [Portfolio limits](paper-portfolio.md), costs and paper accounting |
 | Deals too small for large funds, such as [small buyback offers](studies/small-offers.md) | |
@@ -27,10 +27,11 @@ None of the first kind is proven. The second kind is close to complete, so new w
 
 ## Next, in this order
 
-1. Read the first weekly briefing, and the ideas that the scout and the [checker](ideas.md) leave.
-2. Read the second season of [unseen releases](studies/unseen-releases.md) in January 2027. It also decides [whether to buy at the first open](studies/unseen-first-open.md) after a release. By the [checker's arithmetic](ideas.md#what-it-says-about-our-own-past) two seasons can only show a large edge, so another unclear answer is likely.
-3. Score new [rewritten reports](studies/report-changes.md#plan) every night, on paper, as its plan says.
-4. Choose the next idea from the list below, or from what the weekly scout brings. The checker comes first.
+1. Read the result of the [three market signs](studies/market-signs.md), and what the gauge said before the worst days.
+2. Read the first weekly briefing, and the ideas that the scout and the [checker](ideas.md) leave.
+3. Read the second season of [unseen releases](studies/unseen-releases.md) in January 2027. It also decides [whether to buy at the first open](studies/unseen-first-open.md) after a release. By the [checker's arithmetic](ideas.md#what-it-says-about-our-own-past) two seasons can only show a large edge, so another unclear answer is likely.
+4. Score new [rewritten reports](studies/report-changes.md#plan) every night, on paper, as its plan says.
+5. Choose the next idea from the list below, or from what the weekly scout brings. The checker comes first.
 
 ## Ideas without a plan yet
 
@@ -43,6 +44,9 @@ Before a plan, ask whether the data can answer the question at all. The [checker
 | Avoid banks whose home loans go bad faster than those of other banks | Waits. [Free figures](https://www.fdic.gov/bank-data-guide/quick-reference-table) each quarter since 2001, but only a few hundred listed banks |
 | Buy companies whose signed orders grow faster than their sales | Stopped on December 26, 2026, before a plan was registered. The [old studies](https://core.ac.uk/download/300061983.pdf) claimed over 13% a year, and a [careful repeat](https://www.federalreserve.gov/econres/feds/files/2021-037pap.pdf) found 0.38% a month before costs. The figure exists only since 2018. Between fifths of larger stocks that would leave about 0.75% in three months, and in 4,000 simulated studies such a difference passed one time in ten |
 | Avoid new listings from month 7 to month 24 | [Stopped by the checker](listings.md#why-there-is-no-test) on December 27, 2026: 45 years of tables show it, so hardly any unseen years are left. It can become a rule of the portfolio if the owner wants it |
+| Repeat our best test on foreign stocks | Waits for a first signal that passes in the US. In a [study of 241 known patterns in 39 countries](https://econpapers.repec.org/RePEc:eee:jfinec:v:135:y:2020:i:1:p:213-230) only the US showed a reliable loss of strength after publication. First question: which country has free filings with exact dates, and prices that include companies that left |
+| Slow trends in currencies, commodities and bonds | Waits. Short trends [stopped paying around 2009](https://www.alphaxiv.org/abs/2607.01550.md) and currencies suffered most, slow ones roughly held. With a few dozen markets a test needs decades, and it would spread risk more than add information |
+| Positions of option dealers as a sign of rough days | Waits for [permission](https://squeezemetrics.com/monitor/terms) from the owner of the free history. A [careful test](https://tim.bai.uno/does-high-gex-mean-a-quiet-tomorrow-i-tested-it-once/) found little beyond the VIX |
 | Purchases by company insiders (Form 4) | Rejected. In a [study of small companies](https://arxiv.org/abs/2602.06198) from 2018 to 2024, the reaction was over after two or three sessions, and Archer cannot be that fast |
 | Which company sells to which | Rejected. The simple version [lost more than half its strength](https://arxiv.org/abs/2301.11394) after 2004 |
 | Trades of members of Congress | Rejected. [Copying them](https://ieee-dataport.org/documents/does-congress-beat-market-returns-after-46000-congressional-stock-trades-2016-2026) from the public reports trailed the index from 2016 to 2026 |
@@ -53,6 +57,7 @@ Before a plan, ask whether the data can answer the question at all. The [checker
 | --- | --- | --- |
 | Stocks | A [table](company-table.md) of every US company that trades enough, checked against published values, and a [score](stock-score.md) for more than 2,000 of them | Companies that left the market. Free sources forget them, so every look back is somewhat too kind |
 | New listings | A nightly [watch](listings.md) with first price, lock-up and first report, and a message when a named company files | Direct listings and split-off parts |
+| Risk of the whole market | A [gauge](gauge.md) of how far the US market could fall in a day, a week and a month | Whether [three more signs](studies/market-signs.md) make it better. The run follows the merge |
 | Forecasts | A [log](forecast-log.md) of six funds, unusual jumps, late reports and earnings releases, filled every night | Months of outcomes |
 | Paper portfolio | [40 stocks](paper-portfolio.md) inside [fixed limits](decisions/0018-paper-portfolio.md), from December 28, 2026 | A signal that has passed. Until then it only shows costs and mistakes |
 | Studies | A weekly [briefing and an idea checker](ideas.md), eight steps, one [common test](bench.md), one list of attempts | An independent source of prices |

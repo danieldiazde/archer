@@ -40,6 +40,8 @@ An arm is one way of answering, with a version. Change the version whenever its 
 
 `momentum` is a first challenger with no evidence behind it yet. The VIX describes the S&P 500, so its value for the other five ETFs is an open question that this log will answer.
 
+The [market gauge](gauge.md) turns the `log_har_vix` forecasts of SPY into the chance of a large fall.
+
 An analyst that reads filings or news is another arm, as described below. It can abstain. Its `evidence` field lists the documents it used, and `cost_usd` records what the answer cost.
 
 ## When the newest close is missing
