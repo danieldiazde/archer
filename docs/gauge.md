@@ -1,0 +1,32 @@
+# The market gauge
+
+The gauge says how large a fall of the US stock market could get, and how likely that is compared with a normal day. **It never says whether the market will rise or fall.** A rough market has large rises too.
+
+It handles known information better. It cannot earn money by itself. Its use is to know how much could be lost, and to expect rough days.
+
+## How to read it
+
+The [status page](decisions/0014-forecast-host.md) shows three lines, for one day, one week and one month:
+
+| It says | Meaning |
+| --- | --- |
+| Falls by at least | A fixed size: 2% in one session, 4% within 5 and 8% within 21, from today's close to any close in that time |
+| Chance now | How often that happens when the market is as rough as today |
+| Usually | How often it happened on all days since about 2010 |
+| One time in 20, the fall reaches | How bad it gets in the worst twentieth of such cases |
+
+The word at the top compares the chance for the next week with the usual one: **calmer** below two thirds, **rougher** above one and a half, otherwise **as usual**.
+
+## How it works
+
+1. Every night the [forecast log](forecast-log.md) forecasts the size of the next moves of SPY, from recent moves and the VIX.
+2. A [run over the past](studies/market-signs.md) measured how deep SPY fell after each such forecast, in units of the forecast.
+3. The gauge scales those past falls to tonight's forecast and counts how many reach the fixed size.
+
+So it needs no model of what a crash looks like. It only assumes that falls after a rough forecast resemble earlier ones, scaled.
+
+## What it cannot do
+
+- **See sudden news.** On November 4, 2026, one evening before a fall of 4.4%, [insurance had become cheaper](https://www.home.saxo/en-mena/content/articles/options/vote-premium-drains-from-the-front---options-brief---5-november-2026-05112026). A gauge built on such prices must have looked calm. The run over the past lists what it said before the twenty worst days.
+- **See how option dealers stand.** Their hedging [made November 5 worse](https://spotgamma.com/negative-gamma-selloff-november-opex/). The free history that others use may not be collected by a script without permission, and a [careful test](https://tim.bai.uno/does-high-gex-mean-a-quiet-tomorrow-i-tested-it-once/) found that it hardly adds to what the VIX already says.
+- **Change a position.** The [paper portfolio](paper-portfolio.md) does not read it. That would need a decision of the owner.
