@@ -60,7 +60,7 @@ report = bench.judge(signals, fair, index, plan)  # columns: ticker, at, score
 
 ## How small an edge it can see
 
-The edge that shows in 80% of studies, for a spread of 11% per event and events that do not depend on each other. Real events often move together, so the true figure is larger.
+The edge that shows in 80% of studies, for a spread of 11% per event and events that do not depend on each other. Real events often move together, so the true figure is larger. The [idea checker](ideas.md#how-it-knows-what-a-test-can-see) adds that part.
 
 | Events | `buy` or `avoid` | `ranking` |
 | --- | --- | --- |

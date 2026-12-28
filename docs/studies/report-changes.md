@@ -97,4 +97,29 @@ Comparing downloads about 75,000 reports and takes about five hours. It can be s
 
 ## Result
 
-Not run yet.
+**Inconclusive.** Run once on December 27, 2026, with prices through December 17, 2026. Input fingerprint `72eb7a2a15ba`. After costs, companies that changed their reports least did not do better than those that changed them most. Before costs, of about 0.35%, they were 0.16% ahead, which is well inside the range of luck.
+
+| Least changed fifth minus most changed fifth, 63 sessions, after costs | Average | 95% range | Reports |
+| --- | --- | --- | --- |
+| **Compared with similar stocks** | **−0.18%** | −1.72% to +0.94% | 58,294 |
+| Compared with the trading group alone | −0.27% | −2.26% to +1.35% | 58,294 |
+| Reports before 2021 | −1.44% | −4.62% to +0.41% | 21,905 |
+| Reports from 2021 on | +0.57% | −0.68% to +1.49% | 36,389 |
+
+Shuffled scores, traded for free, did as well in 80% of the draws, where at most 2.5% are allowed.
+
+| Side result | Average | 95% range |
+| --- | --- | --- |
+| Large stocks | −0.41% | −1.90% to +0.75% |
+| Middle | +0.06% | −1.59% to +1.49% |
+| Annual reports | −0.02% | −1.21% to +1.02% |
+| Quarterly reports | −0.28% | −2.12% to +1.01% |
+| 21 sessions | −0.35% | −0.75% to +0.03% |
+| How often each word occurs, as the measure | −0.14% | −1.42% to +0.76% |
+
+**What to make of it.**
+
+- By the [plan](#plan), nothing is built on it and no AI is paid for it. New reports can be scored every night, on paper.
+- The range is wide, although it holds 58,294 reports. Reports of the same weeks move together, so more of them add little. That became a rule of the [idea checker](../ideas.md#how-it-knows-what-a-test-can-see).
+- An effect of up to 0.9% in 63 sessions after costs is still inside the range. The test only says that none showed.
+- Of 60,359 reports that should have a score, 6 could not be read.

@@ -71,7 +71,7 @@ With the figures of December 22, 2026, the first way empties 58 companies. The s
 
 It returns the problems and every company that failed. Building the table does not run this check by itself.
 
-## The month's surprises
+## The biggest surprises
 
 ```sh
 uv run --frozen python -m archer.companies.surprises <table.csv> <out.json>

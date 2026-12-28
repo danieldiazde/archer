@@ -35,7 +35,7 @@ Surviving earns a prospective paper record. It does not authorize real money, wh
 | [AI reader on unseen releases, season 2](../studies/unseen-releases.md) | Not run |
 | [AI reader, bought at the first open, season 2](../studies/unseen-first-open.md) | Not run |
 | [Small buyback offers](../studies/small-offers.md) | Inconclusive, December 25, 2026. 17 offers in twelve years, about $17 each |
-| [Rewritten reports](../studies/report-changes.md) | Not run |
+| [Rewritten reports](../studies/report-changes.md) | Inconclusive, December 27, 2026. −0.18% after costs in 63 sessions, range −1.72% to +0.94% |
 
 ## Consequences and review
 

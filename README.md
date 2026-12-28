@@ -18,7 +18,7 @@ Every idea counts as an attempt, also the failed ones. The [full list](docs/deci
 | [Sell under 100 shares into small buyback offers](docs/studies/small-offers.md) | Too rare to matter: 17 offers in twelve years |
 | [Let the AI pick stocks from releases it has never seen](docs/studies/unseen-releases.md) | The first of two seasons gave no clear answer |
 | [The same picks, bought at the first open after the release](docs/studies/unseen-first-open.md) | Decided in January 2027 by the second season |
-| [Avoid companies that rewrite their reports](docs/studies/report-changes.md) | Being tested |
+| [Avoid companies that rewrite their reports](docs/studies/report-changes.md) | No sign of it in 58,294 reports: those that changed least did 0.18% worse after costs |
 
 If no idea survives its costs by December 31, 2027, Archer [gives up the goal of making money](docs/decisions/0015-stopping-rule.md) and stays a research project.
 
@@ -31,6 +31,7 @@ A private repository starts these on GitHub's servers and keeps the results.
 | [Forecasts](docs/forecast-log.md) for six funds, warnings after unusual jumps, late reports and earnings releases read by the AI | Every night the market was open |
 | A search for [small buyback offers](docs/studies/small-offers.md) | Every night |
 | A [score](docs/stock-score.md) for every US company that trades enough, more than 2,000, and a [paper portfolio](docs/paper-portfolio.md) of the best 40 | Every four weeks |
+| A [briefing](docs/ideas.md) of facts that could raise a new question | Every week |
 | [Studies](docs/building.md) that wait for their turn | Until they are done |
 
 ## Find your way
@@ -39,7 +40,7 @@ A private repository starts these on GitHub's servers and keeps the results.
 | --- | --- |
 | See what is next and why | [Roadmap](docs/roadmap.md) · [Vision](docs/vision.md) |
 | Understand how the parts fit together | [Architecture](docs/architecture.md) · [Decisions](docs/decisions/README.md) |
-| See how an idea becomes a result, and how it is judged | [How Archer builds](docs/building.md) · [Common test](docs/bench.md) · [Research principles](docs/research-principles.md) |
+| See how an idea becomes a result, and how it is judged | [Ideas](docs/ideas.md) · [How Archer builds](docs/building.md) · [Common test](docs/bench.md) · [Research principles](docs/research-principles.md) |
 | See what is known about each company | [Company table](docs/company-table.md) |
 | See how Archer finds its own mistakes | [Verification](docs/verification.md) |
 | Look up the work from before December 2026 | [Earlier work](docs/earlier-work.md) |

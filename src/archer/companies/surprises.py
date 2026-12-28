@@ -17,7 +17,7 @@ import requests
 from ..data.daily import completed_sessions, download
 from ..events import bench, crowd
 from ..events.earnings import MARKET
-from ..events.edgar import ARCHIVES, NEW_YORK, Edgar, available
+from ..events.edgar import NEW_YORK, Edgar, available, document_url
 from ..sessions import market_hours
 from .score import sector
 from .table import is_fund
@@ -175,7 +175,6 @@ def _filings(edgar: Edgar, cik: int, since: date, day: date) -> dict:
         insiders += form == "4"
         if form not in FORMS:
             continue
-        folder = f"{cik}/{recent['accessionNumber'][i].replace('-', '')}"
         items = recent["items"][i] if form == "8-K" else ""
         found.append(
             (
@@ -184,7 +183,11 @@ def _filings(edgar: Edgar, cik: int, since: date, day: date) -> dict:
                     "form": form,
                     "accepted": recent["acceptanceDateTime"][i],
                     "items": [item for item in items.split(",") if item],
-                    "url": f"{ARCHIVES}/data/{folder}/{recent['primaryDocument'][i]}",
+                    "url": document_url(
+                        cik,
+                        recent["accessionNumber"][i],
+                        recent["primaryDocument"][i],
+                    ),
                 },
             )
         )
