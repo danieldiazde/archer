@@ -50,12 +50,14 @@ max-complexity = 21
 [tool.archer]
 # Where Archer starts. tests/test_health.py follows the code from here, and whatever it
 # does not reach has to go.
-# Commands for a person: python -m archer.companies, .events, .forecasts, .ideas.
+# Commands for a person: python -m archer.companies, .events, .forecasts, .ideas and
+# .ideas.exam.
 by_hand = [
     "archer.companies.__main__",
     "archer.events.__main__",
     "archer.forecasts.__main__",
     "archer.ideas.__main__",
+    "archer.ideas.exam",
 ]
 
 # What the private runner's scripts use. Its tests compare this list with them.

@@ -131,3 +131,5 @@ The line about the AI reader matters for what comes next. If its best picks real
 ## Is the scout worth keeping?
 
 The owner's private idea list says for every week how many ideas were written and how many were left, and what became of each. After ten tested ideas from the scout, or on July 1, 2027, whichever comes first, compare its share of passes with the share of all other ideas. If it is not better than ideas from papers and from the owner, it stops.
+
+That takes long. An [exam with 30 tasks](exam.md) says sooner whether an agent can do the parts of the work that have a right answer.

@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The [earnings study](docs/studies/earnings-drift.md#result) failed. Buying after a strong price reaction earned nothing before costs.
 
 - A [market gauge](docs/gauge.md): how likely a large fall of the US market is in the next day, week and month, compared with usual. It never says which way the market goes. A [registered study](docs/studies/market-signs.md) asks whether three more option prices make it better. No result yet.
+- An [exam for research agents](docs/exam.md): 30 tasks with a right answer, graded by code, to compare agents before one of them looks for ideas. The rules were fixed before any agent sat it.
 - A nightly [watch for new listings](docs/listings.md): first price, money raised, lock-up and first report of every company that goes public, and what 45 years of listings show.
 - The [study of three more signs](docs/studies/market-signs.md#result) for the size of market moves passed: the forecast for a week became 4.4% better. It is no signal to trade, and the nightly log does not use it yet.
 - An [idea checker](docs/ideas.md#the-checker). It asks each idea whether enough unseen cases exist, what is left of the effect after costs, and whether a test could see that. It is fitted to our finished studies and never looks at a result.
