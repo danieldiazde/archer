@@ -39,6 +39,7 @@ flowchart TD
 | Market gauge | Turns the nightly risk forecast of SPY into the chance of a large fall | [gauge.py](../src/archer/forecasts/gauge.py) | [Market gauge](gauge.md) |
 | New listings | Follows every company that goes public for two years | [listings.py](../src/archer/events/listings.py) | [New listings](listings.md) |
 | Ideas | Writes the weekly briefing for the scout, and turns away ideas that no test could answer | [ideas/](../src/archer/ideas/), [surprises.py](../src/archer/companies/surprises.py) | [Ideas](ideas.md) |
+| Exam | Compares agents that look for ideas, on tasks with a right answer | [exam.py](../src/archer/ideas/exam.py) | [Exam](exam.md) |
 | Common test | Judges every new idea about stocks in the same way | [bench.py](../src/archer/events/bench.py) | [Common test](bench.md) |
 
 ## Follow a forecast

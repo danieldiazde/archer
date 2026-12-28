@@ -25,6 +25,7 @@ The owner delegates implementation and wants to learn engineering judgment. Expl
 | See how rough the market is, or test another sign of it | [Market gauge](docs/gauge.md), its [code](src/archer/forecasts/gauge.py) and the [plan of three more signs](docs/studies/market-signs.md) |
 | Follow companies that go public | [New listings](docs/listings.md) and the [watch](src/archer/events/listings.py) |
 | Find ideas, or ask whether one is worth a test | [Ideas](docs/ideas.md), the [checker](src/archer/ideas/check.py) and the [surprises](src/archer/companies/surprises.py) |
+| Compare agents that look for ideas | [Exam](docs/exam.md) and its [code](src/archer/ideas/exam.py) |
 | Judge a new idea about stocks | [Plan template](docs/studies/template.md), [common test](docs/bench.md) and its [code](src/archer/events/bench.py). Add a row to [decision 0015](docs/decisions/0015-stopping-rule.md) before it runs |
 | Change what the AI reads, asks or may spend | [Reader design](docs/decisions/0016-release-reader.md), [checklist](src/archer/reader/earnings.py), [paid calls](src/archer/reader/calls.py) and [batches](src/archer/reader/errand.py) |
 | Change the paper stock portfolio | [Its rules](docs/paper-portfolio.md), [limits](docs/decisions/0018-paper-portfolio.md) and [code](src/archer/forecasts/holdings.py) |
