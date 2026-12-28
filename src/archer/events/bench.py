@@ -53,6 +53,8 @@ class Plan:
     least: int = 100  # fewer usable events than this decide nothing
     # Blocks in one resampled stretch. None spans two holding periods.
     stretch: int | None = None
+    # How often luck may do as well. Several signs that are judged together share it.
+    luck: float = LUCK
 
 
 def judge(
@@ -83,7 +85,7 @@ def judge(
         table = _rank(table, index, plan, dropped)
     sides = _sides(table, plan.kind)
     rng = np.random.default_rng([seed, 0])
-    main, low, high = _estimate(table, sides, draws, rng)
+    main, low, high = _estimate(table, sides, draws, rng, plan.luck)
     luck = None
     if len(table):
         rng = np.random.default_rng([seed, 1])
@@ -101,7 +103,7 @@ def judge(
     # A small edge is not worth having even when it is sure, so failing comes first.
     elif 1e4 * high < plan.small_bp:
         verdict = "fail"
-    elif low > 0 and luck <= LUCK:
+    elif low > 0 and luck <= plan.luck:
         verdict = "pass"
     else:
         verdict = "inconclusive"
@@ -224,6 +226,8 @@ def _check(
         isinstance(plan.stretch, int) and plan.stretch >= 1
     ):
         raise ValueError(f"stretch must be a whole number of blocks: {plan.stretch}.")
+    if not 0 < plan.luck <= LUCK:
+        raise ValueError(f"luck must be above 0 and at most {LUCK}, not {plan.luck}.")
     if draws < 1:
         raise ValueError("Need at least one draw.")
     if not (index.is_monotonic_increasing and index.is_unique):
@@ -414,8 +418,10 @@ def _estimate(
     sides: list[tuple[pd.Series, pd.Series]],
     draws: int,
     rng: np.random.Generator,
+    luck: float,
 ) -> tuple[float, float, float]:
-    """The main number and its 95% range, resampling whole stretches of blocks."""
+    """The main number and its range, resampling whole stretches of blocks. The range
+    leaves out the share `luck` at each end, so it usually holds 95%."""
     main = sum(_mean(*side) for side in sides) if len(table) else np.nan
     place, found = pd.factorize(table["stretch"])
     if len(found) < 2:
@@ -429,7 +435,7 @@ def _estimate(
             bottom = np.bincount(place, weights, len(found))
             means += (picked @ top) / (picked @ bottom)
     # A draw with nothing on one side says nothing about the difference.
-    low, high = np.nanquantile(means, [LUCK, 1 - LUCK])
+    low, high = np.nanquantile(means, [luck, 1 - luck])
     return main, float(low), float(high)
 
 
@@ -495,7 +501,9 @@ def _by_group(table: pd.DataFrame, plan: Plan, draws: int, seed: int) -> dict:
     for number, (name, _, _) in enumerate(TIERS):
         part = table[table["tier"] == number]
         rng = np.random.default_rng([seed, 2 + number])
-        main, low, high = _estimate(part, _sides(part, plan.kind), draws, rng)
+        main, low, high = _estimate(
+            part, _sides(part, plan.kind), draws, rng, plan.luck
+        )
         line = {"events": len(part), "main_bp": _bp(main)}
         if len(part) >= plan.least:
             line |= {"low_bp": _bp(low), "high_bp": _bp(high)}

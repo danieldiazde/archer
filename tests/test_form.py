@@ -22,7 +22,7 @@ from test_fair import (
     serve,
 )
 
-from archer.events import bench, earnings, fair, form
+from archer.events import bench, crowd, earnings, fair, form
 from archer.events.edgar import Edgar
 
 BASIC = {
@@ -31,7 +31,7 @@ BASIC = {
     "question": "Do stocks fall after picnics?",
     "why": "Nobody reads about picnics.",
     "signs": {"auditor": ["8-K 4.01"], "shelf": ["S-3", "S-3ASR"]},
-    "quiet_days": 91,
+    "quiet_days": 120,
     "hold": 21,
     "direction": None,
 }
@@ -52,7 +52,12 @@ def the_form(**changes) -> form.Form:
         {"registered": "28.12.2026"},
         {"signs": {}},
         {"signs": {"empty": []}},
-        {"quiet_days": 0},
+        # 21 sessions take a month, so cases of one company would overlap.
+        {"quiet_days": 31},
+        {"quiet_days": 92, "hold": 63},
+        {"signs": {"typo": ["8-K 4.2"]}},
+        {"signs": {"letters": ["CORRESP"]}},
+        {"signs": {"insiders": ["4"]}},
         {"quiet_days": 366},
         {"hold": 20},
         {"hold": [5, 21]},
@@ -75,7 +80,7 @@ def test_the_fingerprint_is_about_the_test_and_not_about_its_words():
     others = [
         {"signs": {"auditor": ["8-K 4.01"]}},
         {"signs": {"auditor": ["8-K 4.01", "S-3"], "shelf": ["S-3ASR"]}},
-        {"quiet_days": 90},
+        {"quiet_days": 119},
         {"hold": 63},
         {"direction": "avoid"},
     ]
@@ -114,6 +119,7 @@ def test_a_form_has_to_bear_the_name_of_its_file(tmp_path):
         # Letters carry a date weeks before they become public.
         ("CORRESP", "", []),
         ("UPLOAD", "", []),
+        ("DRSLTR", "", []),
         ("4", "", []),
         ("4/A", "", []),
         ("424B2", "", []),
@@ -121,6 +127,9 @@ def test_a_form_has_to_bear_the_name_of_its_file(tmp_path):
 )
 def test_what_a_filing_counts_as(kind, items, found):
     assert form.kinds_of(kind, items) == found
+
+
+OLD_DAYS = ("2004-01-05", "2002-05-06")
 
 
 class Pages:
@@ -132,21 +141,25 @@ class Pages:
     def get(self, url):
         self.asked.append(url)
         if url.endswith("CIK0000000001-submissions-001.json"):
-            return Page(
-                self.table([("S-3", "2004-01-05", ""), ("S-3", "2002-05-06", "")])
-            )
+            old = [("S-3", day, "", f"{day}T15:00:00.000Z") for day in OLD_DAYS]
+            return Page(self.table(old))
         recent = [
-            ("8-K", "2020-03-02", "4.01,9.01"),
-            ("8-K", "2020-03-02", "4.01"),
-            ("S-3", "2019-07-01", ""),
-            ("CORRESP", "2019-06-01", ""),
+            ("8-K", "2020-03-02", "4.01,9.01", "2020-03-02T21:05:00.000Z"),
+            ("8-K", "2020-03-02", "4.01", "2020-03-02T14:00:00.000Z"),
+            # Dated on a Friday, though it came in on Monday morning.
+            ("S-3", "2019-06-28", "", "2019-07-01T13:30:00.000Z"),
+            # Three in the morning in London is still the day before in New York.
+            ("S-4", "2019-01-10", "", "2019-01-11T03:00:00.000Z"),
+            # Some old filings have no time.
+            ("S-8", "2018-05-04", "", ""),
+            ("CORRESP", "2019-06-01", "", "2019-06-01T12:00:00.000Z"),
         ]
         files = [{"name": "CIK0000000001-submissions-001.json"}]
         filings = {"recent": self.table(recent), "files": files}
         return Page({"sic": "2834", "filings": filings})
 
     def table(self, rows):
-        columns = ("form", "filingDate", "items")
+        columns = ("form", "filingDate", "items", "acceptanceDateTime")
         return {name: [row[i] for row in rows] for i, name in enumerate(columns)}
 
 
@@ -170,6 +183,8 @@ def test_a_page_keeps_the_days_of_all_filings(tmp_path, monkeypatch):
             "8-K 4.01": ["2020-03-02"],
             "8-K 9.01": ["2020-03-02"],
             "S-3": ["2004-01-05", "2019-07-01"],
+            "S-4": ["2019-01-10"],
+            "S-8": ["2018-05-04"],
         },
     }
 
@@ -195,6 +210,38 @@ def test_only_a_filing_after_quiet_days_counts():
     ]
 
 
+def test_the_first_months_of_the_item_numbers_do_not_count():
+    """Nobody knows whether a company filed the same before the numbers existed."""
+    days = ["2004-08-23", "2004-12-21", "2005-06-01"]
+    pages = [
+        {"ticker": t, "filings": {"8-K 4.01": [day]}} for t, day in enumerate(days)
+    ]
+    assert form.cases(pages, ["8-K 4.01"], 120)["filed"].tolist() == [days[2]]
+    pages = [{"ticker": "A", "filings": {"S-3": ["2004-08-24"]}}]
+    assert len(form.cases(pages, ["S-3"], 120)) == 1
+
+
+@pytest.mark.parametrize(
+    ("other", "day", "counts"),
+    [
+        # A drift after a late notice is known, and it lasts three months.
+        ("NT 10-Q", "2010-03-01", False),
+        ("NT 10-K", "2009-11-30", False),
+        ("NT 10-K", "2009-11-29", True),
+        ("NT 10-K", "2010-03-02", True),
+        ("8-K 2.02", "2010-03-01", False),
+        ("8-K 2.02", "2010-02-28", True),
+        ("S-8", "2010-03-01", True),
+    ],
+)
+def test_a_case_that_a_known_sign_explains_does_not_count(other, day, counts):
+    page = {"ticker": "A", "filings": {"8-K 7.01": ["2010-03-01"], other: [day]}}
+    assert len(form.cases([page], ["8-K 7.01"], 120)) == counts
+    # The known sign itself can be looked at, and the proof has to see all of it.
+    assert len(form.cases([page], [other], 120)) == 1
+    assert len(form.cases([page], ["8-K 7.01"], 120, known={})) == 1
+
+
 def test_a_case_starts_after_its_filing_date():
     friday = date(2019, 3, 1)
     days = [str(friday + timedelta(days=d)) for d in range(4)]
@@ -214,6 +261,8 @@ def test_a_case_starts_after_its_filing_date():
 STOCKS = [f"S{i:03d}" for i in range(90)]
 # One of them trades too little for a test, and one too little to be counted.
 THIN, DUST = "THIN", "DUST"
+# A fund files and moves, but it is no company.
+FUND = "FUND"
 LOSS = 0.09
 
 
@@ -242,7 +291,7 @@ def root(tmp_path_factory):
     in the list of an older study."""
     root = tmp_path_factory.mktemp("market")
     steps = {name: np.zeros(len(DAYS)) for name in STOCKS}
-    filings = {name: {} for name in [*STOCKS, THIN, DUST]}
+    filings = {name: {} for name in [*STOCKS, THIN, DUST, FUND]}
 
     def plant(kind, shift, effect, every=300):
         for _, name, day in moments(shift, every):
@@ -255,12 +304,13 @@ def root(tmp_path_factory):
     plant("8-K 8.01", 160, lambda day: -LOSS if day.year < 2015 else 0.0)
     plant("S-4", 230, lambda day: LOSS)
     plant("NT 10-K", 60, lambda day: 0.0, every=400)
-    for name in (THIN, DUST):
+    for name in (THIN, DUST, FUND):
         filings[name]["S-3"] = ["2010-03-01"]
     frames = {"SPY": prices(1, spread=0.0005)}
     for i, name in enumerate(STOCKS):
         frames[name] = drifted(prices(100 + i, MIDDLE if i % 2 else LARGE), steps[name])
     frames[THIN], frames[DUST] = prices(5, 1e6), prices(6, 1e5)
+    frames[FUND] = prices(7)
     (root / "prices").mkdir()
     for name, frame in frames.items():
         frame.to_csv(root / "prices" / f"{name}.csv")
@@ -272,7 +322,7 @@ def root(tmp_path_factory):
         root / "industries.jsonl",
         [
             fair.described(c, ("2834", "6021")[c["cik"] % 4 // 2], None)
-            | {"filings": filings[c["ticker"]]}
+            | {"filings": filings[c["ticker"]], "fund": c["ticker"] == FUND}
             for c in companies
         ],
     )
@@ -284,13 +334,20 @@ def counted(root):
     return form.catalogue(root)
 
 
-def test_the_catalogue_counts_by_year_and_group(counted):
+def test_the_catalogue_counts_by_year_and_group(root, counted):
     assert counted["through"] == str(DAYS[-1]) and counted["companies"] == 92
     assert counted["years"] == [str(year) for year in range(2004, 2022)]
     shelf = counted["kinds"]["S-3"]
     assert list(shelf) == ["tiny", "small", "middle", "large"]
-    # Every stock files once in 300 days. The two thin ones add a single case.
-    everything = [day.year for _, _, day in moments(100)]
+    # Every stock files once in 300 days. A late notice shortly before explains some of
+    # these cases. The thin stocks add a single one, and the fund none.
+    late = {p["ticker"]: p["filings"].get("NT 10-K", []) for p in form_pages(root)}
+    everything = [
+        day.year
+        for _, name, day in moments(100)
+        if not any(0 <= (day - date.fromisoformat(x)).days <= 91 for x in late[name])
+    ]
+    assert 500 < len(everything) < len(list(moments(100)))
     total = [everything.count(int(year)) for year in counted["years"]]
     assert [sum(x) for x in zip(shelf["middle"], shelf["large"], strict=True)] == total
     assert sum(shelf["small"]) == 0
@@ -299,7 +356,7 @@ def test_the_catalogue_counts_by_year_and_group(counted):
 
 def test_the_catalogue_remembers_which_stocks_can_be_tested(root, counted):
     liquid = json.loads((root / "liquid.json").read_text())
-    assert liquid == sorted([*STOCKS, earnings.MARKET])
+    assert liquid == sorted([*STOCKS, FUND, earnings.MARKET])
 
 
 def test_the_catalogue_uses_no_return(root, counted, tmp_path, monkeypatch):
@@ -341,7 +398,8 @@ def test_planted_effects_are_found_and_the_way_is_chosen(judged):
         "loss": "pass",
         "nothing": "nothing found",
         "past": "not repeated",
-        "gain": "pass",
+        # Survivors make a reason to buy look good, so it is never more than a lead.
+        "gain": "lead",
     }
     assert signs["loss"]["direction"] == "avoid" and signs["gain"]["direction"] == "buy"
     # 9% in log terms. The first open already has a part of it, and in so small a market
@@ -354,6 +412,45 @@ def test_the_recent_years_open_only_for_what_passed_before(judged):
     assert sorted(judged["opened"]) == ["gain", "loss", "past"]
     assert judged["signs"]["nothing"]["recent"] is None
     assert judged["limit"] == pytest.approx(0.025 / 3)
+    assert judged["opened_kinds"] == ["8-K 4.01", "8-K 8.01", "S-4"]
+
+
+def test_opened_signs_share_the_limit(root, counted, monkeypatch):
+    asked = []
+    real = bench.judge
+
+    def watch(signals, data, index, plan, **more):
+        asked.append((index[0].year, plan.kind, plan.luck))
+        return real(signals, data, index, plan, **more)
+
+    monkeypatch.setattr(bench, "judge", watch)
+    two = {"loss": ["8-K 4.01"], "past": ["8-K 8.01"]}
+    form.run(root, the_form(signs=two), {})
+    assert [x[1:] for x in asked] == [("avoid", 0.025)] * 2 + [("avoid", 0.0125)] * 2
+    assert asked[0][0] < 2005 and asked[2][0] > 2010
+
+
+def test_signs_of_the_same_report_are_named(root):
+    signs = {"loss": ["8-K 4.01"], "same": ["8-K 4.01", "S-9"], "nothing": ["S-3"]}
+    pages = form_pages(root)
+    pages[0]["filings"]["S-9"] = ["2010-01-01"]
+    found = {name: form.cases(pages, kinds, 120) for name, kinds in signs.items()}
+    shared = form._same_days("loss", found)
+    assert list(shared) == ["same"] and shared["same"] > 0.98
+
+
+def test_a_kind_that_nobody_filed_is_a_mistake(root, counted):
+    with pytest.raises(ValueError, match="Nobody ever filed S-33."):
+        form.run(root, the_form(signs={"typo": ["S-3", "S-33"]}), {})
+
+
+def test_a_fund_is_neither_a_case_nor_a_peer(root, counted):
+    market = form._Market(root, form_pages(root), form.OLDER, 21)
+    column = list(market.data["names"]).index(FUND)
+    assert np.isnan(market.data["dollars"][:, column]).all()
+    assert market.values(
+        pd.DataFrame({"ticker": [FUND], "filed": ["2010-03-01"]})
+    ).empty
 
 
 def test_no_recent_price_is_read_if_nothing_passed(root, counted, monkeypatch):
@@ -396,38 +493,26 @@ def test_the_same_test_is_refused_under_any_name(tmp_path):
     form.refuse_repeat(the_form(hold=5), earlier)
 
 
-def test_a_list_from_elsewhere_is_judged_by_the_same_rules(root, counted):
-    """An AI that reads can hand in stocks and days instead of kinds of filings."""
-    pages = form_pages(root)
-    listed = form.cases(pages, ["8-K 4.01"], 91)
-    report = form.decide(root, the_form(signs={"read": ["AI"]}), {"read": listed})
-    assert report["verdict"] == "pass"
-    # Its lists may hold only days after its training, so the older years are empty.
-    recent = listed[listed["filed"] >= "2015"]
-    report = form.decide(root, the_form(signs={"read": ["AI"]}), {"read": recent})
-    assert report["verdict"] == "too few events" and report["opened"] == []
-
-
-QUIET, WEAK = {"verdict": "inconclusive"}, {"verdict": "pass", "luck": 0.02}
+WEAK, STRONG = {"verdict": "inconclusive"}, {"verdict": "pass"}
 
 
 @pytest.mark.parametrize(
-    ("older", "recent", "limit", "seen", "verdict"),
+    ("older", "recent", "way", "seen", "verdict"),
     [
-        (QUIET, None, 0.025, False, "nothing found"),
-        ({"verdict": "fail"}, None, 0.025, False, "nothing found"),
-        ({"verdict": "too few events"}, None, 0.025, False, "too few events"),
-        (WEAK, WEAK, 0.025, False, "pass"),
-        (WEAK, WEAK, 0.02, False, "pass"),
-        # Two opened signs share the limit, so 2% is not enough for either.
-        (WEAK, WEAK, 0.0125, False, "not repeated"),
-        (WEAK, QUIET | {"luck": 0.0}, 0.025, False, "not repeated"),
-        (WEAK, WEAK, 0.025, True, "lead"),
-        (WEAK, WEAK, 0.0125, True, "not repeated"),
+        (WEAK, None, "avoid", False, "nothing found"),
+        ({"verdict": "fail"}, None, "avoid", False, "nothing found"),
+        ({"verdict": "too few events"}, None, "avoid", False, "too few events"),
+        (STRONG, STRONG, "avoid", False, "pass"),
+        (STRONG, WEAK, "avoid", False, "not repeated"),
+        (STRONG, {"verdict": "too few events"}, "avoid", False, "not repeated"),
+        (STRONG, STRONG, "avoid", True, "lead"),
+        (STRONG, STRONG, "buy", False, "lead"),
+        (STRONG, WEAK, "buy", True, "not repeated"),
     ],
 )
-def test_the_verdict_of_a_sign(older, recent, limit, seen, verdict):
-    assert form._verdict({"older": older, "recent": recent}, limit, seen) == verdict
+def test_the_verdict_of_a_sign(older, recent, way, seen, verdict):
+    line = {"older": older, "recent": recent, "direction": way}
+    assert form._verdict(line, seen) == verdict
 
 
 @pytest.mark.parametrize(
@@ -476,6 +561,17 @@ def test_the_engine_finds_an_old_result_again(root, kept):
         assert line["old_bp"] == pytest.approx(line["new_bp"], abs=0.2)
 
 
+def test_companies_that_left_or_changed_their_ticker_do_no_harm(root, kept, tmp_path):
+    table = pd.read_csv(kept)
+    moved = table["cik"] % 9 == 0
+    table.loc[moved, "ticker"] = "OLD" + table.loc[moved, "ticker"].astype(str)
+    gone = table[table["cik"] % 10 == 1].assign(cik=lambda t: t["cik"] + 5000)
+    path = tmp_path / "events.csv"
+    pd.concat([table, gone]).to_csv(path, index=False)
+    line = form.prove(root, path)["recent"]
+    assert line["old"] > line["new"] == line["shared"] and line["near"] == 1.0
+
+
 @pytest.mark.parametrize(
     "spoil",
     [
@@ -484,8 +580,8 @@ def test_the_engine_finds_an_old_result_again(root, kept):
             beyond_similar=t["beyond_similar"]
             + np.tile([0.02, -0.02], len(t))[: len(t)]
         ),
-        lambda t: t[t.index % 10 > 0],
-        lambda t: t.assign(session=t["session"].where(t.index % 10 > 0, "2016-01-04")),
+        lambda t: t[t.index % 4 > 0],
+        lambda t: t.assign(session=t["session"].where(t.index % 4 > 0, "2016-01-04")),
     ],
     ids=["other average", "other returns", "cases missing", "cases elsewhere"],
 )
@@ -495,6 +591,43 @@ def test_a_difference_from_the_old_result_stops_everything(root, kept, spoil, tm
     spoil(table).to_csv(path, index=False)
     with pytest.raises(ValueError, match="does not find the old result again"):
         form.prove(root, path)
+
+
+def test_the_proof_looks_at_the_days_of_the_old_study_only(root, kept, tmp_path):
+    """The old study ended earlier. What came later is no difference."""
+    table = pd.read_csv(kept)
+    path = tmp_path / "events.csv"
+    table[table["session"] < "2018"].to_csv(path, index=False)
+    line = form.prove(root, path)["recent"]
+    assert line["old"] == line["new"] == line["shared"] < 400
+
+
+def test_too_many_pages_without_an_answer_stop_everything(root, tmp_path):
+    for name in ("companies.jsonl", "priced.json"):
+        shutil.copy(root / name, tmp_path / name)
+    shutil.copytree(root / "prices", tmp_path / "prices")
+    rows = form_pages(root)
+    for row in rows[:30]:
+        row["note"] = "does not load"
+    lines(tmp_path / "industries.jsonl", rows)
+    with pytest.raises(ValueError, match="30 of 93 companies have no usable page"):
+        form.run(tmp_path, the_form(), {})
+
+
+def test_the_traded_dollars_are_those_of_the_common_test(root):
+    """The catalogue groups a case as the test would, by what was known before."""
+    frame = pd.read_csv(root / "prices" / "S001.csv", index_col=0, parse_dates=True)
+    frame.loc[frame.index[500], "Volume"] = 0
+    usual = form._usual_dollars(frame.reindex(INDEX))
+    panels = crowd.panels({"S001": frame.copy(), "SPY": prices(1)}, INDEX)
+    data = panels["dollars"][:, list(panels["names"]).index("S001")]
+    same = np.isfinite(data)
+    assert (np.isfinite(usual) == same).all() and 0 < same.sum() < len(same)
+    assert usual[same] == pytest.approx(data[same])
+
+
+def test_the_years_of_earlier_studies_are_marked_as_used():
+    assert form.USED == {"NT 10-K", "NT 10-Q", "8-K 2.02", "SC TO-I", "10-K", "10-Q"}
 
 
 def test_pages_have_to_be_complete(root, tmp_path, monkeypatch):

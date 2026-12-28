@@ -8,18 +8,18 @@ import json
 import re
 from collections import Counter
 from collections.abc import Callable, Collection, Iterable
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
 import numpy as np
 import pandas as pd
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from ..companies.score import sector
 from ..records import Contract, Identifier, load_object
 from . import bench, earnings, fair, late
-from .edgar import Edgar
+from .edgar import NEW_YORK, Edgar, available
 from .files import read_rows, write_whole
 from .prices import broken
 
@@ -29,21 +29,25 @@ RECENT, OLDER = fair.PARTS
 SINCE = "2003-01-01"
 # Kinds whose recent years earlier studies looked at.
 USED = frozenset({"NT 10-K", "NT 10-Q", "8-K 2.02", "SC TO-I", "10-K", "10-Q"})
+# Known signs, and for how many days after one of them another sign says nothing new.
+KNOWN = {"NT 10-K": 91, "NT 10-Q": 91, "8-K 2.02": 0}
+# Event reports have today's item numbers since this day. Nobody knows what came before.
+ITEMS_SINCE = date(2004, 8, 23)
 # Trades by insiders and notes sold daily by banks would fill the disk. Letters of the
 # SEC and answers to them carry a date weeks before they become public.
 LEFT_OUT = re.compile(
     r"(3|4|5|144|424B2|424B3|FWP|13F-\w+|N-\w+|497\w*|CORRESP|UPLOAD|LETTER|DRS\w*)(/A)?"
 )
 ITEM = re.compile(r"\d\.\d\d")
+# Calendar days that cover a holding time, so that cases of one company never overlap.
+COVERS = {5: 9, 21: 32, 63: 93}
 # Stocks below the common test's smallest group. They are counted and never judged.
 TINY, TINY_FLOOR = "tiny", 2e5
 # The catalogue counts a filing if the company filed none of its kind so shortly before.
-QUIET = 91
+QUIET = 120
 FEWEST = 300
-# Counted besides the single kinds: the sign of the late reports, as it was studied.
-MERGED = {"late notice, first in a year": (late.FORMS, late.QUIET.days)}
 # How well old cases have to be found again. See docs/test-forms.md.
-FOUND, NEAR, CLOSE, APART = 0.95, 0.95, 0.01, 0.005
+FOUND, NEAR, CLOSE, APART = 0.8, 0.95, 0.01, 0.005
 DRAWS = 5000
 
 
@@ -58,9 +62,21 @@ class Form(Contract):
         dict[Identifier, Annotated[list[Identifier], Field(min_length=1)]],
         Field(min_length=1),
     ]
-    quiet_days: Annotated[int, Field(ge=5, le=365)]
+    quiet_days: Annotated[int, Field(le=365)]
     hold: Literal[5, 21, 63]
     direction: Literal["buy", "avoid"] | None  # None lets the older years choose
+
+    @model_validator(mode="after")
+    def _makes_sense(self) -> Self:
+        if self.quiet_days < COVERS[self.hold]:
+            raise ValueError(
+                f"{self.hold} sessions need {COVERS[self.hold]} quiet days."
+            )
+        for kind in (kind for kinds in self.signs.values() for kind in kinds):
+            item = kind.removeprefix("8-K ")
+            if (item != kind and not ITEM.fullmatch(item)) or LEFT_OUT.fullmatch(kind):
+                raise ValueError(f"{kind} is not a kind of filing that is collected.")
+        return self
 
     def fingerprint(self) -> str:
         """The same for every form that asks for the same test, whatever it is called."""
@@ -96,13 +112,20 @@ def _page(edgar: Edgar, company: dict) -> dict:
     page = edgar.about(company["cik"])
     days: dict[str, set[str]] = {}
     for table in edgar.lists(page):
-        rows = zip(table["form"], table["filingDate"], table["items"], strict=True)
-        for form, filed, items in rows:
-            if filed >= SINCE:
-                for kind in kinds_of(form, items):
-                    days.setdefault(kind, set()).add(filed)
+        names = ("form", "filingDate", "items", "acceptanceDateTime")
+        for form, filed, items, accepted in zip(*map(table.get, names), strict=True):
+            for kind in kinds_of(form, items) if filed >= SINCE else []:
+                days.setdefault(kind, set()).add(_public(filed, accepted))
     filings = {kind: sorted(found) for kind, found in sorted(days.items())}
     return fair.described(company, page["sic"], None) | {"filings": filings}
+
+
+def _public(filed: str, accepted: str) -> str:
+    """The day on which anyone could read it. The SEC grants some filings an earlier
+    date than the day on which they came in."""
+    if not accepted:
+        return filed
+    return max(filed, str(available(accepted).astimezone(NEW_YORK).date()))
 
 
 def read_pages(
@@ -123,19 +146,38 @@ def _pages(root: Path) -> list[dict]:
     return rows
 
 
-def cases(pages: Iterable[dict], kinds: Collection[str], quiet: int) -> pd.DataFrame:
+def cases(
+    pages: Iterable[dict],
+    kinds: Collection[str],
+    quiet: int,
+    known: dict[str, int] = KNOWN,
+) -> pd.DataFrame:
     """Each day on which a company filed one of these kinds, and none of them in the
-    `quiet` days before. A filing that does not count still ends the quiet."""
+    `quiet` days before. A filing that does not count still ends the quiet.
+
+    A case soon after another sign that is already known does not count either.
+    """
     found = []
+    first = ITEMS_SINCE if any(kind.startswith("8-K ") for kind in kinds) else None
+    known = {kind: days for kind, days in known.items() if kind not in kinds}
     for page in pages:
         filings = page.get("filings", {})
-        before = None
+        before = first
         for day in sorted({day for kind in kinds for day in filings.get(kind, [])}):
             filed = date.fromisoformat(day)
             if before is None or (filed - before).days > quiet:
-                found.append((page["ticker"], day))
+                if not _explained(filings, filed, known):
+                    found.append((page["ticker"], day))
             before = filed
     return pd.DataFrame(found, columns=["ticker", "filed"])
+
+
+def _explained(filings: dict[str, list[str]], filed: date, known: dict) -> bool:
+    return any(
+        str(filed - timedelta(days=days)) <= day <= str(filed)
+        for kind, days in known.items()
+        for day in filings.get(kind, [])
+    )
 
 
 # One table of the whole market.
@@ -165,9 +207,8 @@ def catalogue(root: Path) -> dict:
         if page is None or page["fund"]:
             continue
         usual = _usual_dollars(frame.reindex(index))
-        wanted = {kind: ([kind], QUIET) for kind in page.get("filings", {})} | MERGED
-        for kind, (kinds, quiet) in wanted.items():
-            found = _placed(cases([page], kinds, quiet), index, OLDER[1], date.max)
+        for kind in page.get("filings", {}):
+            found = _placed(cases([page], [kind], QUIET), index, OLDER[1], date.max)
             for filed, at in zip(found["filed"], found["at"], strict=True):
                 group = next((n for n, floor in floors if usual[at] >= floor), None)
                 if group:
@@ -179,7 +220,7 @@ def catalogue(root: Path) -> dict:
     return {
         "through": str(index[-1].date()),
         "inputs": digest.hexdigest(),
-        "companies": len(pages),
+        "companies": sum(not page["fund"] for page in pages),
         "quiet_days": QUIET,
         "years": years,
         "kinds": {
@@ -240,8 +281,8 @@ class _Market:
         table = bench.values(chosen, self.data, self.index, plan)
         return table.assign(session=self.index[table["at"]].strftime("%Y-%m-%d"))
 
-    def judge(self, found: pd.DataFrame, direction: Literal["buy", "avoid"]) -> dict:
-        plan = bench.Plan(direction, horizon=self.hold)
+    def judge(self, found: pd.DataFrame, direction: str, luck: float) -> dict:
+        plan = bench.Plan(direction, horizon=self.hold, luck=luck)
         chosen = self.place(found)[["ticker", "at"]]
         return bench.judge(chosen, self.data, self.index, plan, draws=DRAWS)
 
@@ -253,26 +294,30 @@ def prove(root: Path, kept: Path) -> dict:
     """Measure the late notices of a finished study again, and compare case by case.
 
     `kept` is the list that the study saved. A difference that is too large raises.
+    Companies leave the SEC's list all the time, so only shared cases are compared.
     """
     pages = _pages(root)
-    found = cases(pages, late.FORMS, late.QUIET.days)
+    names = {page["ticker"]: page["cik"] for page in pages}
+    found = cases(pages, late.FORMS, late.QUIET.days, known={})
     old = pd.read_csv(kept)
     old = old[old["beyond_similar"].notna()]
     report = {}
     for part in (OLDER, RECENT):
-        theirs = old[old["part"] == part[0]].set_index(["ticker", "session"])
+        theirs = old[old["part"] == part[0]].set_index(["cik", "session"])
         ours = _Market(root, pages, part, fair.HOLD).values(found)
         ours = ours[ours["session"] <= theirs.index.get_level_values("session").max()]
-        ours = ours.set_index(["ticker", "session"])["value"]
+        # A company keeps its number at the SEC when its ticker changes.
+        ours = ours.assign(cik=ours["ticker"].map(names))
+        ours = ours.set_index(["cik", "session"])["value"]
         both = theirs.index.intersection(ours.index)
-        gap = (ours[both] - theirs.loc[both, "beyond_similar"]).abs()
+        before, now = theirs.loc[both, "beyond_similar"], ours[both]
         line = {
             "old": len(theirs),
             "new": len(ours),
             "shared": len(both),
-            "near": round(float((gap <= CLOSE).mean()), 4),
-            "old_bp": round(1e4 * float(theirs["beyond_similar"].mean()), 1),
-            "new_bp": round(1e4 * float(ours.mean()), 1),
+            "near": round(float(((now - before).abs() <= CLOSE).mean()), 4),
+            "old_bp": round(1e4 * float(before.mean()), 1),
+            "new_bp": round(1e4 * float(now.mean()), 1),
         }
         report["older" if part is OLDER else "recent"] = line
         if (
@@ -296,37 +341,24 @@ def refuse_repeat(form: Form, earlier: dict[str, dict]) -> None:
 
 
 def run(root: Path, form: Form, earlier: dict[str, dict]) -> dict:
-    """Judge the signs of a form, with the results of all earlier forms at hand."""
+    """Judge the signs of a form, with the results of all earlier forms at hand.
+
+    The recent years are read only for signs that passed the older ones.
+    """
     refuse_repeat(form, earlier)
     pages = _pages(root)
+    filed = {kind for page in pages for kind in page.get("filings", {})}
+    asked = {kind for kinds in form.signs.values() for kind in kinds}
+    if unknown := sorted(asked - filed):
+        raise ValueError(f"Nobody ever filed {', '.join(unknown)}.")
     found = {
         sign: cases(pages, kinds, form.quiet_days) for sign, kinds in form.signs.items()
     }
-    used = USED.union(*(report["opened_kinds"] for report in earlier.values()))
-    seen = {sign for sign, kinds in form.signs.items() if used & set(kinds)}
-    judged = decide(root, form, found, seen)
-    opened = {kind for sign in judged["opened"] for kind in form.signs[sign]}
-    return {
-        "form": form.model_dump(),
-        "fingerprint": form.fingerprint(),
-        "opened_kinds": sorted(opened),
-    } | judged
-
-
-def decide(
-    root: Path, form: Form, found: dict[str, pd.DataFrame], seen: Collection[str] = ()
-) -> dict:
-    """Judge lists of `ticker` and `filed`, wherever they come from.
-
-    The recent years are read only for signs that passed the older ones. `seen` names
-    the signs whose recent years were used before.
-    """
-    pages = _pages(root)
     market = _Market(root, pages, OLDER, form.hold)
     signs = {}
     for sign, listed in found.items():
         way = form.direction or _way(market.values(listed)["value"])
-        older = market.judge(listed, way)
+        older = market.judge(listed, way, bench.LUCK)
         signs[sign] = {"direction": way, "older": older, "recent": None}
     del market
     chosen = [s for s, line in signs.items() if line["older"]["verdict"] == "pass"]
@@ -335,15 +367,19 @@ def decide(
         market = _Market(root, pages, RECENT, form.hold)
         for sign in chosen:
             line = signs[sign]
-            line["recent"] = market.judge(found[sign], line["direction"])
+            line["recent"] = market.judge(found[sign], line["direction"], limit)
+            line["same_days"] = _same_days(sign, found)
+    used = USED.union(*(report["opened_kinds"] for report in earlier.values()))
     for sign, line in signs.items():
-        line["verdict"] = _verdict(line, limit, sign in seen)
+        line["verdict"] = _verdict(line, bool(used & set(form.signs[sign])))
     return {
+        "form": form.model_dump(),
+        "fingerprint": form.fingerprint(),
+        "opened_kinds": sorted({kind for sign in chosen for kind in form.signs[sign]}),
         "verdict": _together([line["verdict"] for line in signs.values()]),
         "signs": signs,
         "opened": chosen,
         "limit": limit,
-        "tries": bench.ATTEMPTS,
     }
 
 
@@ -351,14 +387,29 @@ def _way(values: pd.Series) -> Literal["buy", "avoid"]:
     return "buy" if values.mean() > 0 else "avoid"
 
 
-def _verdict(line: dict, limit: float, seen: bool) -> str:
+def _same_days(sign: str, found: dict[str, pd.DataFrame]) -> dict[str, float]:
+    """The share of a sign's cases that other signs also have. One report can hold
+    several items, and then nobody knows which of them mattered."""
+    own = set(found[sign].itertuples(index=False, name=None))
+    shares = {
+        other: round(
+            len(own & set(rows.itertuples(index=False, name=None))) / len(own), 2
+        )
+        for other, rows in found.items()
+        if other != sign
+    }
+    return {other: share for other, share in shares.items() if share >= 0.1}
+
+
+def _verdict(line: dict, seen: bool) -> str:
     older, recent = line["older"], line["recent"]
     if recent is None:
         few = older["verdict"] == "too few events"
         return "too few events" if few else "nothing found"
-    if recent["verdict"] != "pass" or recent["luck"] > limit:
+    if recent["verdict"] != "pass":
         return "not repeated"
-    return "lead" if seen else "pass"
+    # Companies that are gone are missing, which makes risky signs look good.
+    return "lead" if seen or line["direction"] == "buy" else "pass"
 
 
 def _together(verdicts: list[str]) -> str:
