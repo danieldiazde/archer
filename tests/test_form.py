@@ -350,7 +350,7 @@ def counted(root):
 def test_the_catalogue_counts_by_year_and_group(root, counted):
     assert counted["through"] == str(DAYS[-1]) and counted["companies"] == 92
     assert counted["years"] == [str(year) for year in range(2004, 2022)]
-    shelf = counted["kinds"]["S-3"]
+    shelf = counted["kinds"]["S-3"]["candidates"]
     assert list(shelf) == ["tiny", "small", "middle", "large"]
     # Every stock files once in 300 days. A late notice shortly before explains some of
     # these cases. The thin stocks add a single one, and the fund none.
@@ -367,25 +367,109 @@ def test_the_catalogue_counts_by_year_and_group(root, counted):
     assert shelf["tiny"] == [int(year == "2010") for year in counted["years"]]
 
 
+def by_part(table, years):
+    """The number of cases until 2014 and since 2015."""
+    recent = [int(year) >= 2015 for year in years]
+    rows = [
+        (n, new) for row in table.values() for n, new in zip(row, recent, strict=True)
+    ]
+    return tuple(sum(n for n, new in rows if new is part) for part in (False, True))
+
+
+def test_the_usable_cases_are_exactly_those_that_a_test_counts(counted, judged):
+    for sign, line in judged["signs"].items():
+        (kind,) = FOUR[sign]
+        usable = by_part(counted["kinds"][kind]["usable"]["21"], counted["years"])
+        assert usable[0] == line["older"]["events"]
+        if line["recent"]:
+            assert usable[1] == line["recent"]["events"]
+
+
+def test_a_candidate_is_not_always_a_usable_case(counted):
+    line = counted["kinds"]["S-3"]
+    assert list(line["usable"]) == ["5", "21", "63"]
+    seen = {hold: by_part(t, counted["years"]) for hold, t in line["usable"].items()}
+    tested = {g: row for g, row in line["candidates"].items() if g != "tiny"}
+    seen["all"] = by_part(tested, counted["years"])
+    for part in (0, 1):
+        # The longer the time, the more cases do not end before the part does.
+        in_order = [seen[name][part] for name in ("63", "21", "5", "all")]
+        assert in_order == sorted(in_order) and in_order[0] < in_order[-1]
+    last = counted["years"].index("2014")
+    assert sum(row[last] for row in line["usable"]["63"].values()) < sum(
+        row[last] for row in tested.values()
+    )
+    # A stock that trades too little for a test has candidates and no usable case.
+    assert "tiny" not in line["usable"]["5"] and sum(line["candidates"]["tiny"]) == 1
+
+
+def test_filings_that_come_together_are_found():
+    days = ["2010-01-01", "2010-07-01", "2011-01-01", "2011-07-01"]
+    pages = {
+        "A": {
+            "filings": {
+                "DEFC14A": days,
+                # On the same day, 120 days before, 121 days before, and a day after.
+                "PREC14A": ["2010-01-01", "2010-03-03", "2010-09-02", "2011-07-02"],
+                "S-8": ["2009-01-01"],
+            }
+        }
+    }
+    rows = pd.DataFrame({"ticker": "A", "filed": days, "kind": "DEFC14A"})
+    assert form._interrupted(rows, pages) == {"PREC14A": 0.5}
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_the_count_for_several_kinds_is_never_too_high(seed):
+    """Whatever companies file, the sign has at least as many cases as counted."""
+    rng = np.random.default_rng(seed)
+    kinds = ["S-3", "S-3ASR", "424B5"]
+    pages = {}
+    for number in range(30):
+        filings = {}
+        for kind in kinds:
+            gaps = rng.integers(1, rng.choice([60, 200, 900]), size=12).cumsum()
+            first = date(2005, 1, 1)
+            filings[kind] = [str(first + timedelta(days=int(gap))) for gap in gaps]
+        pages[f"T{number}"] = {"ticker": f"T{number}", "filings": filings}
+    least = naive = 0
+    for kind in kinds:
+        rows = form.cases(pages.values(), [kind], form.QUIET).assign(kind=kind)
+        shares = form._interrupted(rows, pages)
+        least += len(rows) * max(0.0, 1 - sum(shares.values()))
+        naive += len(rows)
+    exact = len(form.cases(pages.values(), kinds, form.QUIET))
+    assert 0 < least <= exact < naive
+
+
 def test_the_catalogue_remembers_which_stocks_can_be_tested(root, counted):
     liquid = json.loads((root / "liquid.json").read_text())
     assert liquid == sorted([*STOCKS, FUND, earnings.MARKET])
 
 
-def test_the_catalogue_uses_no_return(root, counted, tmp_path, monkeypatch):
-    """Prices that end differently give the same table, apart from the digest."""
-    frame = pd.read_csv(root / "prices" / "S000.csv", index_col=0, parse_dates=True)
-    monkeypatch.setattr(fair, "price_files", lambda _: [tmp_path / "S000.csv"])
-    monkeypatch.setattr(form, "write_whole", lambda *_: None)
-    tables = []
-    for factor in (1.0, 3.0):
-        changed = frame.copy()
-        changed["Adj Close"] *= np.linspace(1, factor, len(frame))
-        changed.to_csv(tmp_path / "S000.csv")
-        monkeypatch.setattr(form, "_pages", lambda _: form_pages(root)[:1])
-        tables.append(form.catalogue(root))
-    assert tables[0]["kinds"] == tables[1]["kinds"]
-    assert tables[0]["inputs"] != tables[1]["inputs"]
+def test_the_catalogue_does_not_know_how_large_a_return_is(root, counted, tmp_path):
+    """Prices that go elsewhere give the same table, apart from the digest."""
+    changed = other_prices(root, tmp_path / "market", since="2002")
+    table = form.catalogue(changed)
+    assert table["kinds"] == counted["kinds"]
+    assert table["inputs"] != counted["inputs"]
+
+
+def other_prices(root, folder, since):
+    """The same market, in which every stock takes another way from a day on."""
+    shutil.copytree(root, folder)
+    rng = np.random.default_rng(3)
+    for path in (folder / "prices").glob("*.csv"):
+        frame = pd.read_csv(
+            path, index_col=0, parse_dates=True, float_precision="round_trip"
+        )
+        way = np.exp(rng.normal(0, 0.01, len(frame)).cumsum())
+        way = np.where(frame.index >= since, way, 1.0)
+        for name in earnings.PRICES:
+            frame[name] *= way
+        frame["Volume"] /= way
+        frame.to_csv(path)
+    return folder
 
 
 def form_pages(root):
@@ -443,6 +527,44 @@ def test_opened_signs_share_the_limit(root, counted, monkeypatch):
     assert asked[0][0] < 2005 and asked[2][0] > 2010
 
 
+# The two parts of a test. The turn of the year 2014 is the only border.
+
+NEW_YEAR = date(2014, 12, 31)
+
+
+@pytest.mark.parametrize("hold", form.COVERS)
+def test_no_session_belongs_to_the_search_and_to_the_confirmation(root, counted, hold):
+    """One stock files on every day around the border, holidays included."""
+    border = row_of(NEW_YEAR)
+    assert DAYS[border] == NEW_YEAR and DAYS[border + 1] == date(2015, 1, 2)
+    days = pd.date_range("2014-08-01", "2015-02-28").strftime("%Y-%m-%d")
+    found = pd.DataFrame({"ticker": STOCKS[0], "filed": days})
+    pages = form_pages(root)
+    held = {}
+    for part in (form.SEARCH, form.RECENT):
+        table = form._Market(root, pages, part, hold).values(found, hold)
+        at = [row_of(date.fromisoformat(day)) for day in table["session"]]
+        # Bought at the open after `at`, and sold at the close `hold` sessions after it.
+        held[part] = (min(at) + 1, max(at) + hold)
+    # The last case of the search ends with the last close of 2014. One session later
+    # would already be too late. The first of the confirmation is a filing of New Year.
+    assert held[form.SEARCH][1] == border
+    assert held[form.RECENT][0] == border + 1
+
+
+def test_prices_since_2015_change_nothing_in_the_search(root, counted, tmp_path):
+    changed = other_prices(root, tmp_path / "market", since="2015")
+    pages = form_pages(root)
+    before = form._Market(root, pages, form.SEARCH, *form.COVERS)
+    after = form._Market(changed, pages, form.SEARCH, *form.COVERS)
+    assert before.index[-1].date() == NEW_YEAR
+    for name, table in before.data.items():
+        np.testing.assert_array_equal(table, after.data[name])
+    one = the_form(signs={"nothing": ["S-3"]})
+    results = [form.run(folder, one, {})["signs"] for folder in (root, changed)]
+    assert results[0] == results[1]
+
+
 def test_what_came_with_the_cases_is_named():
     """The other filing does not have to be a case, or a sign of the form."""
     months = [
@@ -476,12 +598,11 @@ def test_a_sign_without_older_cases_is_refused(root, counted, monkeypatch, wrong
 
 
 def test_a_fund_is_neither_a_case_nor_a_peer(root, counted):
-    market = form._Market(root, form_pages(root), form.OLDER, 21)
+    market = form._Market(root, form_pages(root), form.SEARCH, 21)
     column = list(market.data["names"]).index(FUND)
     assert np.isnan(market.data["dollars"][:, column]).all()
-    assert market.values(
-        pd.DataFrame({"ticker": [FUND], "filed": ["2010-03-01"]})
-    ).empty
+    filed = pd.DataFrame({"ticker": [FUND], "filed": ["2010-03-01"]})
+    assert market.values(filed, 21).empty
 
 
 def test_no_recent_price_is_read_if_nothing_passed(root, counted, monkeypatch):
@@ -494,7 +615,7 @@ def test_no_recent_price_is_read_if_nothing_passed(root, counted, monkeypatch):
 
     monkeypatch.setattr(form, "_Market", watch)
     report = form.run(root, the_form(signs={"nothing": ["S-3"]}), {})
-    assert opened == [form.OLDER]
+    assert opened == [form.SEARCH]
     assert report["verdict"] == "fail" and report["opened"] == []
 
 
@@ -590,6 +711,26 @@ def test_the_engine_finds_an_old_result_again(root, kept):
         assert line["old"] == line["new"] == line["shared"] > 100
         assert line["near"] == 1.0
         assert line["old_bp"] == pytest.approx(line["new_bp"], abs=0.2)
+
+
+def test_the_proof_keeps_the_dates_of_the_old_study(root, kept, monkeypatch):
+    """The old study read four months of 2015 for its last cases of 2014. Without them
+    these cases would be missing, and the proof would compare something else."""
+    opened = []
+    real = form._Market
+
+    def watch(root, pages, part, *holds):
+        opened.append((part, holds))
+        return real(root, pages, part, *holds)
+
+    monkeypatch.setattr(form, "_Market", watch)
+    form.prove(root, kept)
+    assert opened == [(form.OLDER, (63,)), (form.RECENT, (63,))]
+    assert (form.OLDER, form.RECENT) == fair.PARTS[::-1]
+    assert form.OLDER[-1] == date(2015, 4, 30) and form.SEARCH[-1] == NEW_YEAR
+    old = pd.read_csv(kept)
+    old = old[(old["part"] == form.OLDER[0]) & old["beyond_similar"].notna()]
+    assert old["session"].max() > str(DAYS[row_of(NEW_YEAR) - 63])
 
 
 def test_companies_that_left_or_changed_their_ticker_do_no_harm(root, kept, tmp_path):

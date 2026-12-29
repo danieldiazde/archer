@@ -87,8 +87,10 @@ class Card(Contract):
 
 
 def counted(card: Card, catalogue: dict) -> Card:
-    """The card with the number of cases that the catalogue of filings holds.
+    """The card with the number of cases that a test could use, from the catalogue.
 
+    Filings of two kinds often come together, and then they are one case. So a case
+    counts only if no other kind of the same sign came shortly before it or with it.
     Kinds that are rarer than the catalogue lists count as none.
     """
     if card.filings is None:
@@ -102,12 +104,24 @@ def counted(card: Card, catalogue: dict) -> Card:
         for place, year in enumerate(catalogue["years"])
         if card.test_from <= int(year) <= last
     ]
-    tables = [catalogue["kinds"][k] for k in card.filings if k in catalogue["kinds"]]
-    total = sum(table[g][place] for table in tables for g in groups for place in whole)
+    candidates = usable = 0.0
+    for kind in set(card.filings) & catalogue["kinds"].keys():
+        line = catalogue["kinds"][kind]
+        others = set(card.filings) - {kind}
+        alone = max(0.0, 1 - sum(line["interrupted"].get(x, 0.0) for x in others))
+
+        def a_year(table: dict, alone: float = alone) -> float:
+            total = sum(table[group][place] for group in groups for place in whole)
+            return alone * total / max(1, len(whole))
+
+        candidates += a_year(line["candidates"])
+        usable += a_year(line["usable"][str(card.horizon)])
+    said = (
+        f"The catalogue has {usable:,.0f} usable cases a year of {candidates:,.0f} "
+        f"candidates. The card said {card.cases_a_year:,g}"
+    )
     # A number has to be above zero. This one is too small for any test.
-    found = total / len(whole) if total else 0.01
-    said = f"The catalogue of cases, instead of {card.cases_a_year:g} on the card"
-    return card.model_copy(update={"cases_a_year": found, "cases_from": said})
+    return card.model_copy(update={"cases_a_year": usable or 0.01, "cases_from": said})
 
 
 def fresh_years(card: Card, today: date) -> float:

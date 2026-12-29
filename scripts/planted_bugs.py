@@ -1339,7 +1339,7 @@ BUGS = (
     Bug(
         "form-the-search-reads-the-recent-years",
         "events/form.py",
-        "market = _Market(root, pages, OLDER, form.hold)",
+        "market = _Market(root, pages, SEARCH, form.hold)",
         "market = _Market(root, pages, RECENT, form.hold)",
         tests="test_form.py",
     ),
@@ -1386,6 +1386,41 @@ BUGS = (
         tests="test_form.py",
     ),
     Bug(
+        "form-search-reads-prices-of-2015",
+        "events/form.py",
+        "SEARCH = (*OLDER[:4], OLDER[2])",
+        "SEARCH = OLDER",
+        tests="test_form.py",
+    ),
+    Bug(
+        "form-candidates-count-as-usable",
+        "events/form.py",
+        "kept[hold] |= inside & case.isin(found)",
+        "kept[hold] |= inside",
+        tests="test_form.py",
+    ),
+    Bug(
+        "form-filings-that-come-together-count-twice",
+        "events/form.py",
+        "count[kind] += place > 0 and days[place - 1] >= since",
+        "count[kind] += place > 0 and days[place - 1] > day",
+        tests="test_form.py",
+    ),
+    Bug(
+        "ideas-filings-that-come-together-count-twice",
+        "ideas/check.py",
+        'alone = max(0.0, 1 - sum(line["interrupted"].get(x, 0.0) for x in others))',
+        "alone = 1.0",
+        tests="test_idea_check.py",
+    ),
+    Bug(
+        "ideas-candidates-count-as-usable",
+        "ideas/check.py",
+        'usable += a_year(line["usable"][str(card.horizon)])',
+        'usable += a_year(line["candidates"])',
+        tests="test_idea_check.py",
+    ),
+    Bug(
         "form-survivors-make-a-pass",
         "events/form.py",
         'return "lead" if seen or line["direction"] == "buy" else "pass"',
@@ -1395,8 +1430,8 @@ BUGS = (
     Bug(
         "form-shared-limit-is-not-used",
         "events/form.py",
-        'market.judge(found[sign], line["direction"], limit)',
-        'market.judge(found[sign], line["direction"], bench.LUCK)',
+        'found[sign], form.hold, line["direction"], limit',
+        'found[sign], form.hold, line["direction"], bench.LUCK',
         tests="test_form.py",
     ),
     Bug(
@@ -1416,8 +1451,8 @@ BUGS = (
     Bug(
         "form-first-months-of-item-numbers-count",
         "events/form.py",
-        'first = ITEMS_SINCE if any(kind.startswith("8-K ") for kind in kinds) else None',
-        "first = None",
+        'ITEMS_SINCE if any(kind.startswith("8-K ") for kind in kinds) else None',
+        "None",
         tests="test_form.py",
     ),
     Bug(

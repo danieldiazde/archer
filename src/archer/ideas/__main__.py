@@ -51,7 +51,7 @@ def main() -> None:
         cards = [counted(card, catalogue) for card in cards]
         for card in cards:
             if card.filings:
-                print(f"{card.name}: {card.cases_a_year:,.0f} cases a year counted.")
+                print(f"{card.name}: {card.cases_from}.")
     print(describe([check(card, known, today) for card in cards]))
 
 

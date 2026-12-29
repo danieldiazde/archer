@@ -2,7 +2,7 @@
 
 Until December 2026 every idea needed its own program. Now an idea about dated events is one short file, the **form**. The same code finds the cases, measures them with the [common test](bench.md) and writes the result.
 
-This makes tests cheap. **Saying that a signal exists stays hard**, and the rules below are there for that. They are fixed for every form. An independent review changed some of them on December 28, 2026, the day they were written and before any data was collected.
+This makes tests cheap. **Saying that a signal exists stays hard**, and the rules below are there for that. They are fixed for every form. Independent reviews changed some of them on December 28 and 29, 2026, before any result existed.
 
 It handles known information better. A form finds nothing new by itself. It lets Archer ask more questions in the time it has.
 
@@ -22,8 +22,8 @@ The forms and their results are in the [private runner](decisions/0014-forecast-
 ## How a sign is judged
 
 1. **A case.** A filing is public on its filing date, or on the day it came in if that is later. The trade is at the next open and ends at the close of the last of `hold` sessions. The value is the return beyond [similar stocks](bench.md#comparing-with-similar-stocks) on the same days.
-2. **Search in the older years.** Filings from 2004 to 2014 are judged by the common test. Without a direction in the form, the average decides it here.
-3. **Confirm in the recent years.** Filings from 2015 on stay closed. They are opened only for signs that passed the older years, in the same direction. The common test usually leaves 2.5% to luck. Here the opened signs share these 2.5%, in the range of the result and in the comparison with random stocks.
+2. **Search in the older years.** Filings from 2004 to 2014 are judged by the common test, if their holding time ends by December 31, 2014. No later price is read. Without a direction in the form, the average decides it here.
+3. **Confirm in the recent years.** Filings from 2015 on stay closed. The first of them is bought at the open of January 2, 2015, so the two parts share no day. They are opened only for signs that passed the older years, in the same direction. The common test usually leaves 2.5% to luck. Here the opened signs share these 2.5%, in the range of the result and in the comparison with random stocks.
 
 | Result of a sign | Meaning |
 | --- | --- |
@@ -55,11 +55,23 @@ The [fair test of late reports](studies/late-filings-fair.md) kept every case wi
 
 The SEC's list loses some companies and gains others every month, so the lists cannot be equal. A company that leaves also changes the average of the stocks it was compared with, and Yahoo corrects old prices now and then. So the returns cannot be equal either.
 
+**This check keeps the dates of the old study.** That study read prices until April 2015 for its last cases of 2014. A test never does.
+
 This shows that the engine reads filings, picks cases and measures returns as an older program did. It covers one sign and one holding time. The other rules are tested on invented markets.
 
 ## The catalogue of cases
 
-The same data gives a table of how often each kind of filing happened, by year and trading group. It uses dates and traded dollars, never a return, with 120 quiet days and the rule for known signs. The group `tiny` holds stocks that trade from $0.2 to $2 million a day, too little for the tests. The [idea checker](ideas.md#the-checker) takes its number of cases from there if a card names its filings.
+The same data gives a table of how often each kind of filing happened, by year and trading group, with 120 quiet days and the rule for known signs. It holds three things for every kind:
+
+| Entry | Meaning |
+| --- | --- |
+| `candidates` | Every case, also those that no test could use. The group `tiny` holds stocks that trade from $0.2 to $2 million a day, too little for the tests |
+| `usable` | The cases that a test would really count, for 5, 21 and 63 sessions. The whole return is known, it ends within its part, and there are enough similar stocks |
+| `interrupted` | For each other kind, the share of the candidates with such a filing on the same day or in the 120 days before |
+
+Counting the usable cases asks whether a return exists. Its size is never looked at.
+
+The [idea checker](ideas.md#counting-the-cases) takes its number of cases from there. How the scout may use the table and the memory of earlier tests is in [Finding ideas](ideas.md#what-the-scout-may-read).
 
 ## What it cannot do
 
