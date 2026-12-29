@@ -30,4 +30,4 @@ GitHub keeps the code, the checks of pull requests and a copy of every result, w
 
 ## Consequences and review
 
-There is a second account to look after, and a key that ends after 90 days. A mistake can cost money, so messages come at $5 and before $10 in a month. The owner decides after the comparison. A move needs a new record, which then replaces 0014.
+There is a second account to look after, and a key that ends after 90 days. A mistake can cost money, so messages come at $5 and $10. The Free plan of a new account ends after six months at the latest. The owner decides after the comparison. A move needs a new record, which then replaces 0014.
