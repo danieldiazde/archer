@@ -24,5 +24,6 @@ These records say why Archer is the way it is. Those up to 0010 were written dow
 | [0018 · Limits of the first paper stock portfolio](0018-paper-portfolio.md) | Accepted |
 | [0019 · A merge starts the waiting jobs](0019-waiting-jobs.md) | Accepted |
 | [0020 · Keep only what runs](0020-only-what-runs.md) | Accepted |
+| [0021 · Try the nights at AWS](0021-aws-trial.md) | Accepted for a trial |
 
 Create a numbered record for a consequential choice that a future contributor might reasonably reverse. Include status, context, alternatives, decision, trade-offs, supporting evidence and the condition for reconsideration. Mark a proposal as proposed until accepted. If a decision changes, link the replacement from the original and mark it superseded. Preserve the reasoning. The page of each study keeps its result, and the change log says what was delivered.
