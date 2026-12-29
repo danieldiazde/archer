@@ -284,8 +284,10 @@ def tables_of(
                 str(hold): table(rows[usable.loc[rows.index, hold]], tested)
                 for hold in COVERS
             },
+            # Groups without such a case are left out, to keep the file small.
             "interrupted": {
-                other: table(rows.iloc[lost], tested) for other, lost in first.items()
+                other: table(rows.iloc[lost], sorted(set(rows["group"].iloc[lost])))
+                for other, lost in first.items()
             },
         }
     return result

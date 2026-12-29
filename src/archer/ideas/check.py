@@ -98,7 +98,7 @@ def counted(card: Card, catalogue: dict, today: date) -> Card:
         return card
     kinds, listed = set(card.filings), catalogue["kinds"]
     if rare := sorted(kinds - listed.keys()):
-        said = f"The catalogue does not list {', '.join(rare)}: misspelled or too rare"
+        said = f"The catalogue does not list {', '.join(rare)}: misspelled, too rare or not collected"
         # A number has to be above zero. This one is too small for any test.
         return card.model_copy(update={"cases_a_year": 0.01, "cases_from": said})
     names = [name for name, _, _ in TIERS]
@@ -118,7 +118,7 @@ def counted(card: Card, catalogue: dict, today: date) -> Card:
                 continue
             at = catalogue["years"].index(year)
             for group in groups:
-                lost = sum(table[group][at] for table in others)
+                lost = sum(table[group][at] for table in others if group in table)
                 candidates += max(0, line["candidates"][group][at] - lost)
                 usable += max(0, line["usable"][str(card.horizon)][group][at] - lost)
     said = (
@@ -126,8 +126,13 @@ def counted(card: Card, catalogue: dict, today: date) -> Card:
         f"{candidates / len(unseen):,.0f} candidates, {unseen[0]} to {unseen[-1]}. "
         f"The card said {card.cases_a_year:,g}"
     )
-    found = usable / len(unseen) or 0.01
-    return card.model_copy(update={"cases_a_year": found, "cases_from": said})
+    update = {
+        "cases_a_year": usable / len(unseen) or 0.01,
+        "cases_from": said,
+        # A test cannot start before the catalogue does.
+        "test_from": max(card.test_from, int(catalogue["years"][0])),
+    }
+    return card.model_copy(update=update)
 
 
 def unseen_years(card: Card, today: date) -> set[int]:

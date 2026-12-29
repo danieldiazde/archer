@@ -1409,7 +1409,7 @@ BUGS = (
     Bug(
         "ideas-filings-that-come-together-count-twice",
         "ideas/check.py",
-        "lost = sum(table[group][at] for table in others)",
+        "lost = sum(table[group][at] for table in others if group in table)",
         "lost = 0",
         tests="test_idea_check.py",
     ),

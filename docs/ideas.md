@@ -48,9 +48,9 @@ The private runner keeps two files for whoever looks for the next idea. Code mak
 
 Search and confirmation stay apart only if whoever looks for ideas does not learn from the years that confirm. The rules for the scout:
 
-1. **In the private runner, read only the [briefing](#the-briefing) and the folder `memory/`.** The numbers of the recent years are in other places: `study/`, `jobs/done/` and the status page. `tested.json` says whether a sign was repeated, not by how much.
+1. **In the private runner, read only the [briefing](#the-briefing), `memory/cases.json` and `memory/tested.json`.** Numbers of the recent years are in `study/`, `jobs/done/`, `memory/proof.json`, on the status page and under "Result" on the page of a form. `tested.json` says whether a sign was repeated, not by how much.
 2. **Look for the kinds of a new card in `tests` first.** If a form had one of them, the card says in `difference` what is new, and names the page of that form in `docs/studies/` as the closest study.
-3. **Tested years are seen years.** `seen` gives them for each kind, such as `[2004, 2014]` after a search and `[2004, 2026]` after a confirmation. The card copies the widest of its kinds into `seen_from` and `seen_to`. Then the checker counts only what is left, which is often nothing but new cases.
+3. **Tested years are seen years.** `seen` gives them for each kind, such as `[2004, 2014]` after a search and `[2004, 2026]` after a confirmation. `seen_from` and `seen_to` of the card have to cover the years of all its kinds, and also the years behind the idea or its measured effect. Then the checker counts only what is left, which is often nothing but new cases.
 4. **The same goes for what came along.** If `same_days` of an opened sign names a kind with half of the cases or more, the recent years of that kind are seen as well.
 
 | What happens if the scout breaks a rule | |
@@ -58,7 +58,7 @@ Search and confirmation stay apart only if whoever looks for ideas does not lear
 | The same test again | The engine refuses it |
 | A sign with a kind whose recent years were opened | It gets a `lead` at most, never a `pass` |
 | A sign that did not pass the older years | Its recent years stay closed |
-| Wrong seen years on a card, or a kind that only came along (rules 3 and 4) | **No code notices it.** The second reader and the owner have to, before a form is merged |
+| A look at the recent years, wrong seen years on a card, or a kind that only came along (rules 1, 3 and 4) | **No code notices it.** The second reader and the owner have to, before a form is merged |
 
 ## The checker
 
@@ -98,8 +98,8 @@ uv run --frozen python -m archer.ideas cards.json --cases <private runner>/memor
 
 - **Only usable cases count**, for the holding time and the trading group of the card. The answer names the candidates too.
 - **Only full years that nobody has used count.** The running year would look too small. If every year is used, the last three full ones say how many new cases to expect.
-- **Filings that come together count once.** A contract (`8-K 1.01`) and the debt that pays for it (`8-K 2.03`) are often one report. If a card names several kinds, the checker leaves out every case that another of these kinds came shortly before. In no year and group is its number higher than the true one, and often it is lower. Adding up the kinds would promise a test that sees more than it does.
-- **A kind that the catalogue does not list stops the count.** It is misspelled, or it has fewer than 300 candidates in all years.
+- **Filings that come together count once.** A contract (`8-K 1.01`) and the debt that pays for it (`8-K 2.03`) are often one report. If a card names several kinds, the checker leaves out every case that another of these kinds came shortly before. With 120 quiet days its number is in no year and group higher than the true one, and often it is lower. A form with more quiet days has fewer cases. Adding up the kinds would promise a test that sees more than it does.
+- **A kind that the catalogue does not list stops the count.** It is misspelled, it is [not collected](test-forms.md#what-it-cannot-do), or it has fewer than 300 candidates in all years.
 - **A form is harder than the checker says.** The checker asks about one test on all unseen years. A [form](test-forms.md) has to pass twice, in fewer years each time. The [first plan](studies/filing-sweep.md#what-it-can-detect) shows how much that costs.
 
 ### Ideas that nobody has measured

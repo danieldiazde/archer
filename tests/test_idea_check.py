@@ -405,8 +405,7 @@ def line(small, middle, large, **interrupted):
         "candidates": {"tiny": [900] * 5} | rows,
         "usable": {"5": rows, "21": fewer, "63": none},
         "interrupted": {
-            kind: {"small": [0] * 5, "middle": middle, "large": [0] * 5}
-            for kind, middle in interrupted.items()
+            kind: {"middle": middle} for kind, middle in interrupted.items()
         },
     }
 
@@ -490,6 +489,14 @@ def test_a_sign_with_an_event_report_starts_late_in_2004():
     both = counted(card(**asked, filings=["S-3", "8-K 5.05"]), cases, JULY)
     assert both.cases_a_year == (100 + 200) / 2
     assert counted(card(**asked, filings=["S-3"]), cases, JULY).cases_a_year == 100
+
+
+def test_years_before_the_catalogue_hold_no_cases():
+    """Otherwise a card could add unseen years for which nobody counted anything."""
+    asked = card(**UNSEEN | {"test_from": 2005, "filings": ["S-3"]})
+    found = counted(asked, CASES, JULY)
+    assert found.test_from == 2020 and found.cases_a_year == pytest.approx(56)
+    assert fresh_years(found, JULY) == pytest.approx(4.5, abs=0.01)
 
 
 def test_a_card_without_filings_keeps_its_number():
