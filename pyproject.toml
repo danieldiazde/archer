@@ -78,7 +78,7 @@ by_hand = [
 ]
 "archer.events.files" = ["append_row", "read_rows", "write_whole"]
 "archer.events.form" = [
-    "TINY_FLOOR", "USED", "catalogue", "prove", "read_form", "read_pages",
+    "SEARCH", "TINY_FLOOR", "USED", "catalogue", "prove", "read_form", "read_pages",
     "refuse_repeat", "run",
 ]
 "archer.events.late" = ["notices", "save_prices", "too_late"]
