@@ -440,14 +440,15 @@ def test_a_big_move_is_big_for_that_place_and_matters_to_the_company():
     usual = moved["EWW"].iloc[at - 21 - 251 : at - 20].std()
     who = [filer(a="2016-02-20T21:00:00.000Z")]
     for times, share, big in (
-        (2.6, 0.05, True),
-        (1.4, 0.05, False),
-        (2.6, 0.04, False),
+        (2.1, 0.05, True),
+        (1.9, 0.05, False),
+        (2.1, 0.04, False),
     ):
         frame = noisy.copy()
-        # Undo what it did in these 21 sessions, then move as far as wanted.
+        # It moves in the first of the 21 sessions, so that many values already hold the
+        # move at the month's end. They must not count for what is usual.
         size = (1 + times * usual) / (1 + moved["EWW"].iloc[at]) - 1
-        later = np.arange(len(DAYS)) >= at
+        later = np.arange(len(DAYS)) >= at - 20
         frame.loc[later, ["Open", "High", "Low", "Close", "Adj Close"]] *= 1 + size
         frame["Low"] = frame[["Open", "Low", "Close"]].min(axis=1)
         frame["High"] = frame[["Open", "High", "Close"]].max(axis=1)
