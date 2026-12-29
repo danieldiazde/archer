@@ -20,6 +20,7 @@ from ..events.bench import (
     lucky_chance,
 )
 from ..events.earnings import SMALL_EDGE_BP, TIERS
+from ..events.form import ITEMS_SINCE
 from ..records import Contract, Identifier
 
 # Published effects are about half as large in later years and after publication.
@@ -86,51 +87,62 @@ class Card(Contract):
     dollars: Annotated[float, Field(ge=0)]  # what the data and the AI would cost
 
 
-def counted(card: Card, catalogue: dict) -> Card:
+def counted(card: Card, catalogue: dict, today: date) -> Card:
     """The card with the number of cases that a test could use, from the catalogue.
 
-    Filings of two kinds often come together, and then they are one case. So a case
-    counts only if no other kind of the same sign came shortly before it or with it.
-    Kinds that are rarer than the catalogue lists count as none.
+    Filings of two kinds often come together, and then they are one case. So a case is
+    left out if another kind of the same sign came shortly before it. In no year and
+    group is the number higher than the true one, and often it is lower.
     """
     if card.filings is None:
         return card
+    kinds, listed = set(card.filings), catalogue["kinds"]
+    if rare := sorted(kinds - listed.keys()):
+        said = f"The catalogue does not list {', '.join(rare)}: misspelled or too rare"
+        # A number has to be above zero. This one is too small for any test.
+        return card.model_copy(update={"cases_a_year": 0.01, "cases_from": said})
     names = [name for name, _, _ in TIERS]
     groups = names[: names.index(card.group) + 1]
     # The current year is not over, so its number would be too small.
-    last = min(card.test_to, int(catalogue["through"][:4]) - 1)
-    whole = [
-        place
-        for place, year in enumerate(catalogue["years"])
-        if card.test_from <= int(year) <= last
-    ]
-    candidates = usable = 0.0
-    for kind in set(card.filings) & catalogue["kinds"].keys():
-        line = catalogue["kinds"][kind]
-        others = set(card.filings) - {kind}
-        alone = max(0.0, 1 - sum(line["interrupted"].get(x, 0.0) for x in others))
-
-        def a_year(table: dict, alone: float = alone) -> float:
-            total = sum(table[group][place] for group in groups for place in whole)
-            return alone * total / max(1, len(whole))
-
-        candidates += a_year(line["candidates"])
-        usable += a_year(line["usable"][str(card.horizon)])
+    full = [y for y in catalogue["years"] if y < catalogue["through"][:4]]
+    # Only years that a test may use. If none is left, the latest ones say what to expect.
+    unseen = [y for y in full if int(y) in unseen_years(card, today)] or full[-3:]
+    items = any(kind.startswith("8-K ") for kind in kinds)
+    candidates = usable = 0
+    for kind in kinds:
+        line = listed[kind]
+        others = [table for x, table in line["interrupted"].items() if x in kinds]
+        for year in unseen:
+            # Together with an item of event reports, a sign starts late in 2004.
+            if items and not kind.startswith("8-K ") and int(year) <= ITEMS_SINCE.year:
+                continue
+            at = catalogue["years"].index(year)
+            for group in groups:
+                lost = sum(table[group][at] for table in others)
+                candidates += max(0, line["candidates"][group][at] - lost)
+                usable += max(0, line["usable"][str(card.horizon)][group][at] - lost)
     said = (
-        f"The catalogue has {usable:,.0f} usable cases a year of {candidates:,.0f} "
-        f"candidates. The card said {card.cases_a_year:,g}"
+        f"The catalogue has {usable / len(unseen):,.0f} usable cases a year of "
+        f"{candidates / len(unseen):,.0f} candidates, {unseen[0]} to {unseen[-1]}. "
+        f"The card said {card.cases_a_year:,g}"
     )
-    # A number has to be above zero. This one is too small for any test.
-    return card.model_copy(update={"cases_a_year": usable or 0.01, "cases_from": said})
+    found = usable / len(unseen) or 0.01
+    return card.model_copy(update={"cases_a_year": found, "cases_from": said})
 
 
-def fresh_years(card: Card, today: date) -> float:
+def unseen_years(card: Card, today: date) -> set[int]:
     """The years of the test that nobody has used to find or measure the effect."""
     years = set(range(card.test_from, min(card.test_to, today.year) + 1))
     if card.seen_from is not None and card.seen_to is not None:
         if card.other_stocks is None:
             years -= set(range(card.seen_from, card.seen_to + 1))
+    return years
+
+
+def fresh_years(card: Card, today: date) -> float:
+    """How many unseen years there are. The running one counts as far as it has come."""
     running = today.timetuple().tm_yday / 366
+    years = unseen_years(card, today)
     return sum(running if year == today.year else 1.0 for year in years)
 
 

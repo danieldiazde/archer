@@ -6,11 +6,10 @@ The rules are fixed in docs/test-forms.md, before the first form was judged.
 import hashlib
 import json
 import re
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Iterator
 from datetime import date, timedelta
-from math import ceil
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
@@ -253,31 +252,43 @@ def catalogue(root: Path) -> dict:
     size = placed.groupby("kind")["at"].transform("size")
     placed = placed[size >= FEWEST].reset_index(drop=True)
     years = [str(year) for year in range(OLDER[1].year, index[-1].year + 1)]
-
-    def table(rows: pd.DataFrame, groups: list[str]) -> dict[str, list[int]]:
-        count = Counter(zip(rows["filed"].str[:4], rows["group"], strict=True))
-        return {name: [count[year, name] for year in years] for name in groups}
-
     usable = _usable(root, pages, placed, index)
-    tested = [name for name, _ in floors[-2::-1]]
     return {
         "through": str(index[-1].date()),
         "inputs": digest.hexdigest(),
         "companies": sum(not page["fund"] for page in pages),
         "quiet_days": QUIET,
         "years": years,
-        "kinds": {
-            kind: {
-                "candidates": table(rows, [TINY, *tested]),
-                "usable": {
-                    str(hold): table(rows[usable.loc[rows.index, hold]], tested)
-                    for hold in COVERS
-                },
-                "interrupted": _interrupted(rows, by_ticker),
-            }
-            for kind, rows in placed.groupby("kind")
-        },
+        "kinds": tables_of(placed, usable, by_ticker, years),
     }
+
+
+def tables_of(
+    placed: pd.DataFrame, usable: pd.DataFrame, pages: dict[str, dict], years: list[str]
+) -> dict[str, dict]:
+    """The numbers of each kind by trading group and year. `placed` has one row per
+    candidate, and `usable` says for each of them and each holding time if it counts."""
+    tested = [name for name, _, _ in earnings.TIERS[::-1]]
+    kinds = sorted(placed["kind"].unique())
+
+    def table(rows: pd.DataFrame, groups: list[str]) -> dict[str, list[int]]:
+        count = Counter(zip(rows["filed"].str[:4], rows["group"], strict=True))
+        return {name: [count[year, name] for year in years] for name in groups}
+
+    result = {}
+    for kind, rows in placed.groupby("kind"):
+        first = _interrupted(rows, kind, kinds, pages)
+        result[kind] = {
+            "candidates": table(rows, [TINY, *tested]),
+            "usable": {
+                str(hold): table(rows[usable.loc[rows.index, hold]], tested)
+                for hold in COVERS
+            },
+            "interrupted": {
+                other: table(rows.iloc[lost], tested) for other, lost in first.items()
+            },
+        }
+    return result
 
 
 def _usable(
@@ -300,20 +311,24 @@ def _usable(
     return kept
 
 
-def _interrupted(rows: pd.DataFrame, pages: dict[str, dict]) -> dict[str, float]:
-    """For each other kind, the share of these cases with such a filing on the same day
-    or in the quiet days before. If one sign holds both kinds, these are no new cases."""
-    count: Counter = Counter()
-    for ticker, day in zip(rows["ticker"], rows["filed"], strict=True):
+def _interrupted(
+    rows: pd.DataFrame, own: str, kinds: list[str], pages: dict[str, dict]
+) -> dict[str, list[int]]:
+    """For each other kind, the cases that are none if one sign holds both kinds,
+    because the other one came in the quiet days before. If both came on the same day,
+    the kind that is first in the alphabet keeps the case."""
+    found: dict[str, list[int]] = {}
+    for place, (ticker, day) in enumerate(
+        zip(rows["ticker"], rows["filed"], strict=True)
+    ):
+        filings = pages[ticker]["filings"]
         since = str(date.fromisoformat(day) - timedelta(days=QUIET))
-        for kind, days in pages[ticker]["filings"].items():
-            place = bisect_right(days, day)
-            count[kind] += place > 0 and days[place - 1] >= since
-    del count[rows["kind"].iat[0]]
-    # Rounded up, because too few cases are the smaller mistake.
-    return {
-        kind: ceil(100 * n / len(rows)) / 100 for kind, n in sorted(count.items()) if n
-    }
+        for kind in kinds:
+            if kind != own and (days := filings.get(kind)):
+                last = (bisect_right if kind < own else bisect_left)(days, day) - 1
+                if last >= 0 and days[last] >= since:
+                    found.setdefault(kind, []).append(place)
+    return found
 
 
 def _usual_dollars(frame: pd.DataFrame) -> np.ndarray:

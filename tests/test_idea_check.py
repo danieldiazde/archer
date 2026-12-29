@@ -396,7 +396,7 @@ def test_the_command_needs_the_studies(tmp_path, monkeypatch):
         run(monkeypatch, tmp_path / "none.json")
 
 
-def line(small, middle, large, interrupted=None):
+def line(small, middle, large, **interrupted):
     """A kind of the catalogue. After 21 sessions four of five candidates are usable."""
     rows = {"small": small, "middle": middle, "large": large}
     fewer = {name: [x * 4 // 5 for x in row] for name, row in rows.items()}
@@ -404,7 +404,10 @@ def line(small, middle, large, interrupted=None):
     return {
         "candidates": {"tiny": [900] * 5} | rows,
         "usable": {"5": rows, "21": fewer, "63": none},
-        "interrupted": interrupted or {},
+        "interrupted": {
+            kind: {"small": [0] * 5, "middle": middle, "large": [0] * 5}
+            for kind, middle in interrupted.items()
+        },
     }
 
 
@@ -416,13 +419,14 @@ CASES = {
             [100, 100, 100, 100, 50],
             [40, 50, 60, 70, 35],
             [10, 10, 20, 20, 10],
-            {"S-1": 0.1, "8-K 1.01": 0.95, "8-K 7.01": 0.5},
+            **{"S-1": [0, 0, 8, 12, 9], "S-4": [40, 50, 60, 70, 35]},
         ),
-        "S-1": line([0] * 5, [10] * 5, [5] * 5, {"S-3": 0.4}),
-        "8-K 1.01": line([0] * 5, [100] * 5, [0] * 5, {"S-3": 0.2, "8-K 7.01": 0.9}),
-        "8-K 7.01": line([0] * 5, [100] * 5, [0] * 5, {"S-3": 0.3, "8-K 1.01": 0.8}),
+        "S-1": line([0] * 5, [10] * 5, [5] * 5, **{"S-3": [9, 9, 2, 2, 2]}),
+        "S-4": line([0] * 5, [90] * 5, [0] * 5),
     },
 }
+JULY = date(2024, 7, 1)
+UNSEEN = {"test_from": 2020, "test_to": 2024, "seen_from": 1990, "seen_to": 1999}
 
 
 @pytest.mark.parametrize(
@@ -431,41 +435,76 @@ CASES = {
         # 40, 50, 60 and 70, and 10, 10, 20 and 20. The running year does not count.
         ({"filings": ["S-3"]}, 56, 70),
         ({"filings": ["S-3"], "horizon": 5}, 70, 70),
-        ({"filings": ["S-3"], "horizon": 63}, 0.01, 70),
+        ({"filings": ["S-3"], "horizon": 63}, 0, 70),
         ({"filings": ["S-3"], "test_from": 2022}, 68, 85),
         ({"filings": ["S-3"], "group": "large"}, 12, 15),
         # Stocks that trade too little for a test never count.
         ({"filings": ["S-3"], "group": "small"}, 136, 170),
-        # A tenth of the first kind and four tenths of the second are no new cases.
-        ({"filings": ["S-3", "S-1"]}, 0.9 * 56 + 0.6 * 12, 0.9 * 70 + 0.6 * 15),
         # Naming a kind twice changes nothing.
         ({"filings": ["S-3", "S-3"]}, 56, 70),
-        # Three kinds that nearly always come together. None of them counts in full.
-        ({"filings": ["S-3", "8-K 1.01", "8-K 7.01"]}, 0.01, 0),
-        ({"filings": ["S-9"]}, 0.01, 0),
-        ({"filings": ["S-9", "S-3"]}, 56, 70),
+        # What came together is taken away year by year and never below zero: of S-3
+        # 32, 40, 48 - 8 and 56 - 12, of S-1 8 - 9 (none), none, 8 - 2 and 8 - 2.
+        ({"filings": ["S-3", "S-1"]}, (156 + 48 + 12 + 16) / 4, (260 + 1 + 1 + 36) / 4),
+        # All of S-3 in the middle group comes with an S-4.
+        ({"filings": ["S-3", "S-4"]}, 12 + 72, 15 + 90),
+        # Only years that nobody has used say how many cases a test gets.
+        ({"filings": ["S-3"], "seen_from": 2005, "seen_to": 2021}, 68, 85),
+        ({"filings": ["S-3"], "seen_from": 2021, "seen_to": 2030}, 40, 50),
+        # Other stocks make no year seen. With none left, the last three speak.
+        (
+            {
+                "filings": ["S-3"],
+                "seen_from": 2005,
+                "seen_to": 2021,
+                "other_stocks": "Those of Canada.",
+            },
+            56,
+            70,
+        ),
+        ({"filings": ["S-3"], "seen_from": 2005, "seen_to": 2030}, 184 / 3, 230 / 3),
     ],
 )
 def test_the_catalogue_counts_instead_of_the_card(changes, usable, candidates):
-    found = counted(card(**{"test_from": 2020} | changes), CASES)
-    assert found.cases_a_year == pytest.approx(usable)
-    said = (
-        f"{usable if usable > 1 else 0:,.0f} usable cases a year of {candidates:,.0f}"
-    )
+    found = counted(card(**UNSEEN | changes), CASES, JULY)
+    assert found.cases_a_year == pytest.approx(usable or 0.01)
+    said = f"{usable:,.0f} usable cases a year of {candidates:,.0f} candidates"
     assert said in found.cases_from
 
 
+def test_a_kind_that_the_catalogue_does_not_list_stops_the_count():
+    """It may be misspelled, or too rare to know how often it interrupts another."""
+    found = counted(card(**UNSEEN, filings=["S-3", "S-9"]), CASES, JULY)
+    assert found.cases_a_year == 0.01 and "does not list S-9" in found.cases_from
+
+
+def test_a_sign_with_an_event_report_starts_late_in_2004():
+    """The item numbers are from August 2004, and the first quiet days do not count."""
+    rows = {"middle": [100, 100], "large": [0, 0], "small": [0, 0]}
+    kind = {"candidates": rows, "usable": {"21": rows}, "interrupted": {}}
+    cases = {
+        "through": "2006-06-30",
+        "years": ["2004", "2005"],
+        "kinds": {"S-3": kind, "8-K 5.05": kind},
+    }
+    asked = UNSEEN | {"test_from": 2004, "test_to": 2005}
+    both = counted(card(**asked, filings=["S-3", "8-K 5.05"]), cases, JULY)
+    assert both.cases_a_year == (100 + 200) / 2
+    assert counted(card(**asked, filings=["S-3"]), cases, JULY).cases_a_year == 100
+
+
 def test_a_card_without_filings_keeps_its_number():
-    assert counted(card(), CASES) == card()
+    assert counted(card(), CASES, JULY) == card()
 
 
 def test_a_card_that_counts_too_many_cases_is_stopped(tmp_path, capsys, monkeypatch):
     cards, cases = tmp_path / "cards.json", tmp_path / "cases.json"
-    raw = RAW | {"filings": ["S-1"], "test_from": 2020, "test_to": 2024}
+    raw = RAW | UNSEEN | {"filings": ["S-1"]}
     cards.write_text(json.dumps({"cards": [raw]}))
     cases.write_text(json.dumps(CASES))
     monkeypatch.setattr(sys, "argv", ["ideas", str(cards), "--cases", str(cases)])
     command.main()
     said = capsys.readouterr().out
-    assert "Silence: The catalogue has 12 usable cases a year of 15 candidates." in said
+    assert (
+        "Silence: The catalogue has 12 usable cases a year of 15 candidates, " in said
+    )
     assert "stop" in said.lower()

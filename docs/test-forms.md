@@ -65,9 +65,9 @@ The same data gives a table of how often each kind of filing happened, by year a
 
 | Entry | Meaning |
 | --- | --- |
-| `candidates` | Every case, also those that no test could use. The group `tiny` holds stocks that trade from $0.2 to $2 million a day, too little for the tests |
+| `candidates` | The cases of all stocks that trade at least $0.2 million on a usual day and had a full quarter of prices before. The group `tiny` holds those below $2 million, too little for the tests |
 | `usable` | The cases that a test would really count, for 5, 21 and 63 sessions. The whole return is known, it ends within its part, and there are enough similar stocks |
-| `interrupted` | For each other kind, the share of the candidates with such a filing on the same day or in the 120 days before |
+| `interrupted` | For each other kind, how many of the candidates are no case of their own if one sign holds both kinds, because the other filing came in the 120 days before. If both came on one day, one of the two keeps the case |
 
 Counting the usable cases asks whether a return exists. Its size is never looked at.
 

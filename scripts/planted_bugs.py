@@ -1402,22 +1402,22 @@ BUGS = (
     Bug(
         "form-filings-that-come-together-count-twice",
         "events/form.py",
-        "count[kind] += place > 0 and days[place - 1] >= since",
-        "count[kind] += place > 0 and days[place - 1] > day",
+        "if last >= 0 and days[last] >= since:",
+        "if last >= 0 and days[last] > day:",
         tests="test_form.py",
     ),
     Bug(
         "ideas-filings-that-come-together-count-twice",
         "ideas/check.py",
-        'alone = max(0.0, 1 - sum(line["interrupted"].get(x, 0.0) for x in others))',
-        "alone = 1.0",
+        "lost = sum(table[group][at] for table in others)",
+        "lost = 0",
         tests="test_idea_check.py",
     ),
     Bug(
         "ideas-candidates-count-as-usable",
         "ideas/check.py",
-        'usable += a_year(line["usable"][str(card.horizon)])',
-        'usable += a_year(line["candidates"])',
+        'line["usable"][str(card.horizon)][group][at] - lost',
+        'line["candidates"][group][at] - lost',
         tests="test_idea_check.py",
     ),
     Bug(
@@ -1493,8 +1493,22 @@ BUGS = (
     Bug(
         "ideas-running-year-counts-in-full",
         "ideas/check.py",
-        'last = min(card.test_to, int(catalogue["through"][:4]) - 1)',
-        'last = min(card.test_to, int(catalogue["through"][:4]))',
+        'if y < catalogue["through"][:4]]',
+        'if y <= catalogue["through"][:4]]',
+        tests="test_idea_check.py",
+    ),
+    Bug(
+        "ideas-seen-years-count",
+        "ideas/check.py",
+        "unseen = [y for y in full if int(y) in unseen_years(card, today)] or full[-3:]",
+        "unseen = full",
+        tests="test_idea_check.py",
+    ),
+    Bug(
+        "ideas-event-reports-start-in-early-2004",
+        "ideas/check.py",
+        "int(year) <= ITEMS_SINCE.year",
+        "int(year) < ITEMS_SINCE.year",
         tests="test_idea_check.py",
     ),
     # The idea checker

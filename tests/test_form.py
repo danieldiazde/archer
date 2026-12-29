@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import zlib
 from datetime import date, timedelta
 
 import numpy as np
@@ -21,10 +22,12 @@ from test_fair import (
     row_of,
     serve,
 )
+from test_idea_check import card
 
 from archer import sessions
 from archer.events import bench, crowd, earnings, fair, form
 from archer.events.edgar import Edgar
+from archer.ideas.check import counted as counted_by_card
 
 BASIC = {
     "name": "two-signs",
@@ -405,41 +408,72 @@ def test_a_candidate_is_not_always_a_usable_case(counted):
 
 def test_filings_that_come_together_are_found():
     days = ["2010-01-01", "2010-07-01", "2011-01-01", "2011-07-01"]
-    pages = {
-        "A": {
-            "filings": {
-                "DEFC14A": days,
-                # On the same day, 120 days before, 121 days before, and a day after.
-                "PREC14A": ["2010-01-01", "2010-03-03", "2010-09-02", "2011-07-02"],
-                "S-8": ["2009-01-01"],
-            }
-        }
-    }
-    rows = pd.DataFrame({"ticker": "A", "filed": days, "kind": "DEFC14A"})
-    assert form._interrupted(rows, pages) == {"PREC14A": 0.5}
+    # On the same day, 120 days before, 121 days before, and a day after.
+    other = ["2010-01-01", "2010-03-03", "2010-09-02", "2011-07-02"]
+    pages = {"A": {"filings": {"M": days, "B": other, "Z": other, "RARE": other}}}
+    rows = pd.DataFrame({"ticker": "A", "filed": days, "kind": "M"})
+    found = form._interrupted(rows, "M", ["B", "M", "Z"], pages)
+    # Of two on one day, the first in the alphabet keeps the case.
+    assert found == {"B": [0, 1], "Z": [1]}
 
 
-@pytest.mark.parametrize("seed", range(20))
-def test_the_count_for_several_kinds_is_never_too_high(seed):
-    """Whatever companies file, the sign has at least as many cases as counted."""
-    rng = np.random.default_rng(seed)
-    kinds = ["S-3", "S-3ASR", "424B5"]
-    pages = {}
-    for number in range(30):
-        filings = {}
-        for kind in kinds:
+def histories(rng, kinds):
+    """Companies that change their habits, and that differ from group to group."""
+    pages, group = {}, {}
+    for number in range(40):
+        name = f"T{number}"
+        group[name] = ["large", "middle", "small"][number % 3]
+        filings = {kind: set() for kind in kinds}
+        for first in (date(2003, 6, 1), date(2009, 1, 1), date(2016, 1, 1)):
+            together = rng.random() < 0.5
             gaps = rng.integers(1, rng.choice([60, 200, 900]), size=12).cumsum()
-            first = date(2005, 1, 1)
-            filings[kind] = [str(first + timedelta(days=int(gap))) for gap in gaps]
-        pages[f"T{number}"] = {"ticker": f"T{number}", "filings": filings}
-    least = naive = 0
-    for kind in kinds:
-        rows = form.cases(pages.values(), [kind], form.QUIET).assign(kind=kind)
-        shares = form._interrupted(rows, pages)
-        least += len(rows) * max(0.0, 1 - sum(shares.values()))
-        naive += len(rows)
-    exact = len(form.cases(pages.values(), kinds, form.QUIET))
-    assert 0 < least <= exact < naive
+            for kind in kinds:
+                if not together:
+                    gaps = rng.integers(1, rng.choice([60, 200, 900]), size=12).cumsum()
+                filings[kind] |= {str(first + timedelta(days=int(g))) for g in gaps}
+        pages[name] = {
+            "ticker": name,
+            "filings": {kind: sorted(days) for kind, days in filings.items()},
+        }
+    return pages, group
+
+
+@pytest.mark.parametrize("seed", range(12))
+@pytest.mark.parametrize("kinds", [["S-3", "S-3ASR", "424B5"], ["S-3", "8-K 5.05"]])
+def test_the_count_for_several_kinds_is_never_too_high(seed, kinds):
+    """In every group and in any years, whatever the companies do."""
+    rng = np.random.default_rng(seed)
+    pages, group = histories(rng, kinds)
+
+    def found(sign):
+        table = form.cases(pages.values(), sign, form.QUIET)
+        table = table[table["filed"] >= "2004"].assign(kind=sign[0])
+        # Whether a return is known depends on the stock and the day alone.
+        day = table["ticker"] + table["filed"]
+        good = [zlib.crc32(x.encode()) % 4 > 0 for x in day]
+        return table.assign(group=table["ticker"].map(group), good=good)
+
+    placed = pd.concat([found([kind]) for kind in kinds], ignore_index=True)
+    usable = pd.DataFrame({hold: placed["good"] for hold in form.COVERS})
+    years = [str(year) for year in range(2004, 2026)]
+    tables = form.tables_of(placed, usable, pages, years)
+    catalogue = {"through": "2025-06-30", "years": years, "kinds": tables}
+    exact = found(kinds)
+    exact = exact[exact["good"]]
+    above = 0
+    for first, last in ((2004, 2004), (2004, 2024), (2005, 2012), (2015, 2024)):
+        for deep, name in enumerate(("large", "middle", "small"), start=1):
+            asked = card(
+                filings=kinds, group=name, test_from=first, test_to=last, seen_from=None,
+                seen_to=None, effect_bp=None, effect_sessions=None, effect_from=None,
+            )  # fmt: skip
+            got = counted_by_card(asked, catalogue, date(2025, 7, 1)).cases_a_year
+            inside = exact["filed"].str[:4].astype(int).between(first, last)
+            groups = ("large", "middle", "small")[:deep]
+            true = (inside & exact["group"].isin(groups)).sum() / (last - first + 1)
+            assert got <= max(true, 0.01) + 1e-9
+            above += got > 0.01
+    assert above > 6
 
 
 def test_the_catalogue_remembers_which_stocks_can_be_tested(root, counted):
