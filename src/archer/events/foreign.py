@@ -54,6 +54,8 @@ FUNDS = frozenset(COUNTRIES.values()) | {EUROPE, "VPL", ASIA, LATIN, EMERGING, A
 # The ten places with the most foreign sales. The study needs all of them.
 LARGEST = (ABROAD, EUROPE, ASIA, "MCHI", "EWC", "EWU", "VPL", LATIN, "EWG", "EWJ")
 HOME, UNKNOWN = "home", "unknown"
+# Together with the prices, everything that a result depends on.
+INPUTS = ("sales.csv.gz", "companies.jsonl", "industries.jsonl", "through.txt")
 
 PRICES_FROM = date(2011, 1, 3)
 FIRST = date(2012, 1, 1)
@@ -68,104 +70,139 @@ LEAST_ABROAD, MOST_UNKNOWN = 0.10, 0.10
 BIG, NOTABLE = 2.0, 0.05
 FEWEST_COMPANIES, FEWEST_MONTHS, FEWEST_A_MONTH = 1000, 100, 300
 MOST_WITHOUT_PRICES = 0.15
+# The study can do without a few of the small places.
+MOST_PLACES_LOST = 5
+# Rows that add up to more than this many times the sales count something twice.
+MOST_COUNTED = 1.05
 DRAWS = 5000
 
 
 # Where a row of the table lies.
 
+# The areas that a name can hold, and the funds that stand for them.
+NAMES = {
+    "europe": r"europe|emea| eu |nordic|scandinavia",
+    "emerging": r"middle east|africa|emerging market",
+    "pacific": r"pacific|apac| apj |oceania|far east|australasia",
+    "asia": r"asia| greater china ",
+    "latin": r"latin|south america|central america|caribbean",
+    "canada": r" canada ",
+    "mexico": r" mexico ",
+    "north": r"north ?america",
+    "americas": r"americas|(?<!latin)(?<!south)(?<!central)(?<!north) america |"
+    r"western hemisphere",
+    "us": r"united states| us | usa |domestic",
+}
+AREAS = {
+    "europe": {EUROPE: 1.0},
+    "emerging": {EMERGING: 1.0},
+    "pacific": PACIFIC,
+    "asia": {ASIA: 1.0},
+    "latin": {LATIN: 1.0},
+    "canada": {"EWC": 1.0},
+    "mexico": {"EWW": 1.0},
+    "north": {"EWC": 1.0},
+    "americas": AMERICAS,
+    "us": {HOME: 1.0},
+}
+HOLD_THE_US = {"north", "americas", "us"}
+BOTH_AMERICAS = re.compile(r" north (and )?(central (and )?)?south america")
+EXCEPT = re.compile(
+    r" (?:except(?:ing)?(?: for)?|exclud(?:ing|es|ed)|other than|outside(?: of)?|"
+    r"minus|non|not including|apart from|ex) "
+)
+GLUED = re.compile(r"(?<=[a-z])(and|of|than|excluding|except) ")
+FOREIGN = re.compile(r"foreign|international|overseas|rest of (the )?world")
+OTHERS = re.compile(
+    r" (all )?others? ?(countr(y|ies|ys)|nations?|geographic(al)?|areas?|regions?"
+    r"|locations?|segments?|markets?|places?| )* "
+)
 
-def place(words: str, beside_home: bool) -> dict[str, float] | str:
+
+def place(words: str, beside_home: bool) -> dict[str, float]:
     """The funds that stand for a region, by the names that companies use.
 
     `beside_home` says that the same report has a row for the US, so "Americas" means
     the rest of them. The rules were written from the names, without any price.
     """
     text = f" {re.sub(r'[^a-z]+', ' ', words.lower()).strip()} "
-
-    def has(*names: str) -> bool:
-        return any(name in text for name in names)
-
-    found: list[dict[str, float]] = []
-    if has("europe", "emea", " eu ", "nordic", "scandinavia"):
-        found.append({EUROPE: 1.0})
-    elif has("middle east", "africa", "emerging market"):
-        found.append({EMERGING: 1.0})
-    if has("pacific", "apac", " apj ", "oceania", "far east", "australasia"):
-        found.append(PACIFIC)
-    elif has("asia", " greater china "):
-        found.append({ASIA: 1.0})
-    if has("latin", "south america", "central america", "caribbean"):
-        found.append({LATIN: 1.0})
-    if found:
+    # Some names lost the space before a small word, as in "Outsideof United States".
+    text = GLUED.sub(r" \1 ", text).replace(" nonus ", " non us ")
+    # What follows "except" is not in the place.
+    named, *excepted = EXCEPT.split(text, maxsplit=1)
+    without_us = bool(excepted and _areas(f" {excepted[0]}") & HOLD_THE_US)
+    if areas := _areas(f"{named} "):
         mixed: Counter = Counter()
-        for funds in found:
-            for fund, part in funds.items():
-                mixed[fund] += part / len(found)
+        for area in areas:
+            whole = area in HOLD_THE_US and not (beside_home or without_us)
+            for name, part in ({HOME: 1.0} if whole else AREAS[area]).items():
+                mixed[name] += part / len(areas)
         return dict(mixed)
+    if without_us or FOREIGN.search(text):
+        return {ABROAD: 1.0}
+    # Without a row for the US beside them, "other countries" can hold the US.
+    if beside_home and (excepted or OTHERS.fullmatch(text)):
+        return {ABROAD: 1.0}
+    return {UNKNOWN: 1.0}
 
-    outside = has(
-        " non us", " nonus", " non united", " outside", "other than u", "excluding u",
-        " non north", "foreign", "international", "rest of world", "rest of the world",
-        "restof world", "rest of countries",
-    )  # fmt: skip
-    north = has("north america", "northamerica")
-    if north or has("americas", " america "):
-        if has("excluding u", "other than u") or (beside_home and not outside):
-            return {"EWC": 1.0} if north else AMERICAS
-        return {ABROAD: 1.0} if outside else HOME
-    if outside:
-        return {ABROAD: 1.0}
-    if has("united states", " us ", " usa ", "domestic"):
-        return HOME
-    others = (
-        r" (all )?others? ?(countr(y|ies|ys)|nations?|geographic(al)?|areas?|regions?"
-        r"|locations?|segments?|markets?|places?| )* "
-    )
-    if beside_home and re.fullmatch(others, text):
-        return {ABROAD: 1.0}
-    return UNKNOWN
+
+def _areas(text: str) -> set[str]:
+    found = {area for area, names in NAMES.items() if re.search(names, text)}
+    if BOTH_AMERICAS.search(text):
+        found = found - {"north", "latin"} | {"americas"}
+    # An area that is part of another one in the same name does not count twice.
+    if "europe" in found:
+        found.discard("emerging")
+    if "pacific" in found:
+        found.discard("asia")
+    if found & HOLD_THE_US:
+        found -= {"canada", "mexico"}
+    return found
 
 
 def shares(table: pd.DataFrame) -> dict[str, dict]:
     """For every report, the share of its sales in each fund's place and at home.
 
-    What cannot be placed, and what the rows leave out, counts as unknown.
+    What cannot be placed, and what the rows leave out, counts as unknown. So does a
+    whole report whose rows add up to far more than its sales, or lose the US.
     """
     rows = table[table["nested"].isna() & (table["revenue_musd"] > 0)]
     words = rows["member_words"].fillna("")
     rows = rows[~words.str.contains("eliminat", case=False)]
+    names_the_us = set(table.loc[table["kind"] == "domestic", "adsh"])
     result = {}
     for accession, report in rows.groupby("adsh", sort=True):
         sales = report["revenue_musd"].to_numpy()
         # A few reports give no total of their own, or a smaller one than their rows.
-        total = np.nanmax([report["filing_revenue_musd"].iloc[0], sales.sum()])
+        given = report["filing_revenue_musd"].iloc[0]
+        total = np.nanmax([given, sales.sum()])
         beside_home = bool(report["kind"].isin(["domestic", "state"]).any())
         parts: Counter = Counter({UNKNOWN: max(0.0, 1 - sales.sum() / total)})
         for row, sold in zip(report.itertuples(), sales, strict=True):
-            where = _where(row, beside_home)
-            if isinstance(where, str):
-                where = {where: 1.0}
-            for name, part in where.items():
+            for name, part in _where(row, beside_home).items():
                 parts[name] += part * sold / total
+        if sales.sum() > MOST_COUNTED * given or (
+            accession in names_the_us and not parts[HOME]
+        ):
+            parts = Counter({UNKNOWN: 1.0})
         result[str(accession)] = {
             "cik": int(report["cik"].iloc[0]),
-            HOME: parts.pop(HOME, 0.0),
-            UNKNOWN: parts.pop(UNKNOWN),
+            HOME: float(parts.pop(HOME, 0.0)),
+            UNKNOWN: float(parts.pop(UNKNOWN)),
             "places": {name: float(x) for name, x in sorted(parts.items())},
         }
     return result
 
 
-def _where(row, beside_home: bool) -> dict[str, float] | str:
+def _where(row, beside_home: bool) -> dict[str, float]:
     if row.kind in ("domestic", "state"):
-        return HOME
+        return {HOME: 1.0}
     if row.kind == "foreign_total":
         return {ABROAD: 1.0}
     if row.kind == "country":
         if row.iso3 in ("USA", "PRI"):
-            return HOME
-        fund = COUNTRIES.get(row.iso3)
-        return UNKNOWN if fund is None else {fund: 1.0}
+            return {HOME: 1.0}
+        return {COUNTRIES.get(row.iso3, UNKNOWN): 1.0}
     if row.kind == "region":
         return place(str(row.member_words), beside_home)
     raise ValueError(f"Unknown kind of row in the table of sales: {row.kind!r}.")
@@ -295,7 +332,7 @@ def moves(
     funds = sorted(FUNDS & frames.keys())
     moved = pd.DataFrame({name: gains(name) - market for name in funds}, index=index)
     # The sessions before this move, so that it does not define what is usual.
-    usual = moved.rolling(YEAR, min_periods=YEAR // 2).std().shift(MONTH)
+    usual = moved.rolling(YEAR).std().shift(MONTH)
     return moved, moved.abs() > BIG * usual
 
 
@@ -354,14 +391,20 @@ def verdict(knows: dict, pays: dict, before: dict, since: dict) -> str:
     return "pass" if both and halves else "inconclusive"
 
 
-def _refuse_gaps(root: Path, frames: dict[str, pd.DataFrame]) -> int:
+def refuse_lost_places(have: Collection[str]) -> list[str]:
+    """The places without prices. Too many, or a large one, stop the study."""
+    lost = sorted(FUNDS - set(have))
+    if set(lost) & set(LARGEST) or len(lost) > MOST_PLACES_LOST:
+        raise ValueError(f"No prices for the places {lost}.")
+    return lost
+
+
+def _refuse_lost_companies(root: Path) -> int:
     """How many companies have no prices. Too many of them stop the study."""
     companies = read_rows(root / "companies.jsonl")
     lost = len(json.loads((root / "priced.json").read_text())["missing"])
     if lost > MOST_WITHOUT_PRICES * len(companies):
         raise ValueError(f"{lost:,} of {len(companies):,} companies have no prices.")
-    if gone := sorted(set(LARGEST) - frames.keys()):
-        raise ValueError(f"No prices for the places {gone}.")
     return lost
 
 
@@ -377,7 +420,7 @@ def measure(root: Path) -> dict:
         raise ValueError("Run foreign-companies to its end first.")
     fair.refuse_unusable(companies, len(companies), ValueError)
     digest = hashlib.sha256()
-    for name in ("sales.csv.gz", "companies.jsonl", "industries.jsonl"):
+    for name in INPUTS:
         digest.update((root / name).read_bytes())
     frames = fair.load(paths, PRICES_FROM, date.max, digest)
     inputs = digest.hexdigest()
@@ -388,7 +431,8 @@ def measure(root: Path) -> dict:
             raise ValueError("The inputs changed after the study was measured.")
         return report
 
-    lost = _refuse_gaps(root, frames)
+    lost = _refuse_lost_companies(root)
+    places_lost = refuse_lost_places(frames)
     index = pd.DatetimeIndex(earnings.frozen_sessions(root, PRICES_FROM))
     reports = shares(_sales(root))
     chosen = [row for row in companies if not row["fund"]]
@@ -441,7 +485,7 @@ def measure(root: Path) -> dict:
         "without_prices": lost,
         "reports": len(reports),
         "undated_reports": _undated(reports, chosen),
-        "places_without_prices": sorted(FUNDS - set(places)),
+        "places_without_prices": places_lost,
         "median_abroad": round(float(over.loc[unseen, "abroad"].median()), 4),
         "tries": bench.ATTEMPTS,
         "lucky_chance": round(bench.lucky_chance(bench.ATTEMPTS), 4),

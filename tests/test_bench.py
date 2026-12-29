@@ -85,6 +85,7 @@ def test_what_a_signal_knows_is_asked_before_costs():
     assert free["favorites_bp"] - paid["favorites_bp"] == 60.0
     assert free["least_liked_bp"] == paid["least_liked_bp"]
     assert free["luck"] < paid["luck"]
+    assert free["before_costs"] and "before_costs" not in paid
     returns = np.zeros(11)
     returns[0] = 0.05
     assert one_day(returns, events=[0], charged=False)["main_bp"] == 500.0

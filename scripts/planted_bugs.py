@@ -1824,6 +1824,34 @@ BUGS = (
         "if not content:",
         tests="test_foreign.py",
     ),
+    Bug(
+        "foreign-splits-in-another-year",
+        "events/foreign.py",
+        "early = day < pd.Timestamp(earnings.SPLIT)",
+        "early = day < pd.Timestamp(UNSEEN_FROM)",
+        tests="test_foreign.py",
+    ),
+    Bug(
+        "foreign-except-is-included",
+        "events/foreign.py",
+        "named, *excepted = EXCEPT.split(text, maxsplit=1)",
+        "named, *excepted = text, *EXCEPT.split(text, maxsplit=1)[1:]",
+        tests="test_foreign.py",
+    ),
+    Bug(
+        "foreign-counts-sales-twice",
+        "events/foreign.py",
+        "if sales.sum() > MOST_COUNTED * given or (",
+        "if (",
+        tests="test_foreign.py",
+    ),
+    Bug(
+        "foreign-misses-lost-places",
+        "events/foreign.py",
+        "if set(lost) & set(LARGEST) or len(lost) > MOST_PLACES_LOST:",
+        "if set(lost) & set(LARGEST):",
+        tests="test_foreign.py",
+    ),
 )
 
 

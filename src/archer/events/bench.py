@@ -125,6 +125,8 @@ def judge(
         "verdict": verdict,
         "by_group": _by_group(table, plan, draws, seed),
     }
+    if not plan.charged:
+        report["before_costs"] = True
     if ranking:
         least = table["least"]
         report["favorites_bp"] = _bp(_mean(*sides[0]))

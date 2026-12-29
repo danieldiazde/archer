@@ -28,18 +28,19 @@ What would Archer know here that the price does not show yet? The link between a
 | Companies | Every company in the [table of foreign sales](https://github.com/nap0-leon/XBRL-Geography-Data) that is on the SEC's list with a stock exchange today |
 | Table | Sales by country and region from annual reports, as first reported. Version `2a95471`, fingerprint `ec54b8e8…`, by Ahmed Ayman Ahmed, license CC BY 4.0. It holds no prices |
 | Known from | The minute the SEC accepted the report. The newest report counts, for at most 460 days |
-| Places | Each country or region has a [fund](#places) that trades in New York. Rows without a readable place count as unknown |
+| Places | Each country or region has a [fund](#places) that trades in New York. Rows without a readable place count as unknown. Rows that the table marks as counted elsewhere, eliminations between segments and negative rows are left out |
+| Unusable reports | A report counts as unknown as a whole if its rows add up to more than 105% of its sales, or if it names the US and nothing is left at home. Both mean that something was counted twice |
 | Who counts | At least 10% of sales abroad in known places, and at most 10% of sales unknown |
 | When | The close of the last session of each month |
 | Signal | For each place, its share of the company's sales times what its fund earned beyond SPY in the last 21 sessions. Then the sum |
 | Bought | At the next open |
 | Return | What the stock earned beyond [similar stocks](../bench.md#comparing-with-similar-stocks) of the same table: trading group, industry, trend, last month, volatility and usual trading |
-| Stocks | At least $2 million traded a day at the time, in the three usual [trading groups](../bench.md) |
-| Test | The [common test](../bench.md), kind `ranking`: the best fifth against the worst fifth within one trading group and month |
+| Stocks | At least $2 million traded a day at the time, in the three usual [trading groups](../bench.md). Investment funds are left out |
+| Test | The [common test](../bench.md), kind `ranking`: the best fifth against the worst fifth within one trading group and month. Every stock counts the same, so a month with more companies weighs more |
 | Period | Months from April 2015 on, whose 63 sessions are over. No source above has seen them |
 | Costs | By trading group, for both sides |
 | Prices | From January 3, 2011, frozen once. The [rule for broken prices](crowd-jumps-revision.md#the-rule) applies |
-| Stops | Nothing is judged if the table has another fingerprint, if more than 15% of the companies or one of the ten largest places have no prices, if more than 2% of the companies have no usable page at the SEC, or if there are fewer than 100 months or on average fewer than 300 companies in a month |
+| Stops | Nothing is judged if the table has another fingerprint, if more than 15% of the companies, more than five places or one of the ten largest places have no prices, if more than 2% of the companies have no usable page at the SEC, or if there are fewer than 100 months or on average fewer than 300 companies in a month |
 
 Two questions are asked, in this order.
 
@@ -48,27 +49,31 @@ Two questions are asked, in this order.
 
 **It passes** if the answer to both is yes: the whole 95% range is above zero, and shuffled signals do as well in at most 2.5% of the draws. The gap of the second question also has to be above zero both before and from January 1, 2021. **It fails** if the whole range of the first question is below 0.25%. Anything else is inconclusive. An inconclusive result says whether the sign knows something.
 
-Reported as well, without a vote: the first question over 5 and 63 sessions, the second over 21, both without the comparison with similar stocks, the months from January 2012 to March 2015, which the sources partly saw, the weights by foreign sales alone, and **big moves**. Those are the companies with at least 5% of their sales in a place that moved more than twice as far from SPY as usual. "Usual" is the spread of its 21-session moves in the 252 sessions before.
+Reported as well, without a vote: the first question over 5 and 63 sessions, the second over 21, both without the comparison with similar stocks, the months from January 2012 to March 2015, which the sources partly saw, the weights by foreign sales alone, and **big moves**. Those are the companies with at least 5% of their sales in the place of one fund that moved more than twice as far from SPY as usual. "Usual" is the spread of its 21-session moves in the 252 sessions before.
 
 ### Places
 
-The rules were written on December 29, 2026 from the names in the table, without any price.
+The rules were written on December 29, 2026 from the names in the table, without any price. What follows a word like "except" or "non" is not in the place.
 
 | Row in the table | Fund |
 | --- | --- |
 | A country with its own fund | Argentina `ARGT`, Australia `EWA`, Austria `EWO`, Belgium `EWK`, Brazil `EWZ`, Canada `EWC`, Chile `ECH`, China `MCHI`, Denmark `EDEN`, Finland `EFNL`, France `EWQ`, Germany `EWG`, Greece `GREK`, Hong Kong `EWH`, India `INDA`, Indonesia `EIDO`, Ireland `EIRL`, Israel `EIS`, Italy `EWI`, Japan `EWJ`, Malaysia `EWM`, Mexico `EWW`, Netherlands `EWN`, New Zealand `ENZL`, Norway `NORW`, Peru `EPU`, Philippines `EPHE`, Poland `EPOL`, Qatar `QAT`, Saudi Arabia `KSA`, Singapore `EWS`, South Africa `EZA`, South Korea `EWY`, Spain `EWP`, Sweden `EWD`, Switzerland `EWL`, Taiwan `EWT`, Thailand `THD`, Turkey `TUR`, United Arab Emirates `UAE`, United Kingdom `EWU`, Vietnam `VNM` |
 | Europe, also together with the Middle East and Africa | `VGK` |
 | Asia and the Pacific | Half `VPL`, half `AAXJ` |
-| Asia | `AAXJ` |
+| Asia, Greater China | `AAXJ` |
 | Latin, South and Central America, Caribbean | `ILF` |
 | Middle East, Africa, emerging markets | `VWO` |
-| The rest of the Americas, beside a row for the US | Half `EWC`, half `ILF` |
-| The rest of North America, beside a row for the US | `EWC` |
-| Everything foreign, the rest of the world, other countries | `VEU` |
+| The Americas without the US, because a row for it stands beside them or the name says so | Half `EWC`, half `ILF` |
+| North America without the US, in the same way | `EWC` |
+| Canada or Mexico in a name with another area | `EWC` or `EWW` |
+| Everything foreign, the rest of the world | `VEU` |
+| Other countries, beside a row for the US. Without one they could hold the US | `VEU` |
 | The US with Puerto Rico, and North America or the Americas without a row for the US | Home, which moves the signal by nothing |
 | Anything else | Unknown |
 
-A place that names two regions gets half of each.
+A place that names several areas gets an equal part of each.
+
+**Changed later on December 29, 2026, after an independent review and before any price was collected.** The review read the names and rows of the real table. The first rules misread names with "except" and names that join the Americas with another area, in about 180 of 16,400 usable reports. In about 330 usable reports the rows added up to more than the sales, or the US was missing. The rule for unusable reports is new, and so is the limit of five lost places. "Usual" now needs all 252 sessions. The question, the test, the horizons and the rule for pass and fail did not change.
 
 ## What each result means
 
@@ -88,7 +93,7 @@ A place that names two regions gets half of each.
 
 ## What it can detect
 
-From 200 invented worlds per number, with a fast stand-in for the common test. The shares are the real ones, for a random 62% of the companies, about 770 a month. Returns are invented, with a spread per stock of 9%, 12% and 15% a month, funds that move 3% to 5% a month from SPY, and stocks that react to them in the same month. The assumed costs take about 0.55% from the gap.
+From 200 invented worlds per number, with a fast stand-in for the common test. The shares are the real ones as first read, for a random 62% of the companies, about 770 a month. Returns are invented, with a spread per stock of 9%, 12% and 15% a month, funds that move 3% to 5% a month from SPY, and stocks that react to them in the same month. The assumed costs take about 0.55% from the gap.
 
 A hidden taste means that the market also likes or dislikes the whole best fifth by a random amount of that size each month. Nobody knows how large it is, so three sizes are shown: none, 1% and 2% a month.
 
@@ -107,12 +112,14 @@ The published gap is the last line, and half of it the third one. The [idea chec
 - **Companies that left the market are missing** on both sides. Free price sources drop them.
 - **Whole countries are coarse.** The strongest studies used the company's own industry abroad.
 - A report whose minute the SEC's lists do not show is left out and counted.
-- **Many reports are coarse too.** Only 45% name a country. Much of the rest says Europe, Asia or other countries. A place such as Cuba almost never appears.
+- **Many reports are coarse too.** Only 47% name a foreign country. Much of the rest says Europe, Asia or other countries. A place such as Cuba almost never appears.
 - Sales are not profits, and they say nothing about factories or suppliers.
 - A fund that closed, such as those for Russia, is unknown.
 - The funds are priced in dollars at the New York close, so they mix the market of a country with its currency. That is wanted, because the company's sales are worth less too.
 - Costs are assumed by trading group.
-- The table was made in 2026. Its author corrected 93 rows by hand after reading the reports.
+- The table was made in 2026. Its author corrected 93 rows after an outside check, most of them wrong by a factor of 1,000.
+- About 150 companies on the list sell nothing in the US. They are listed there, but their home is elsewhere.
+- If foreign markets trail the US for years, companies with many foreign sales trail as well. The review found that such a steady trend adds about 0.04% to the first question and 0.13% to the same question over 63 sessions, without any slow reaction.
 
 ## Run it
 

@@ -54,6 +54,8 @@ def read(rows):
 
 # Where a row of the table lies.
 
+HOME, UNKNOWN, ABROAD = {"home": 1.0}, {"unknown": 1.0}, {"VEU": 1.0}
+
 
 @pytest.mark.parametrize(
     ("words", "beside_home", "where"),
@@ -64,41 +66,62 @@ def read(rows):
         ("Middle East And Africa", True, {"VWO": 1.0}),
         ("Asia Pacific", True, {"VPL": 0.5, "AAXJ": 0.5}),
         ("Rest Of Asia", True, {"AAXJ": 1.0}),
-        ("Latin America And Asia Pacific", True, {"ILF": 0.5, "VPL": 0.25}),
+        (
+            "Latin America And Asia Pacific",
+            True,
+            {"ILF": 0.5, "VPL": 0.25, "AAXJ": 0.25},
+        ),
+        ("Middle East And Asia", True, {"VWO": 0.5, "AAXJ": 0.5}),
         ("Central And South America", True, {"ILF": 1.0}),
-        ("North America", False, "home"),
-        ("Americas", False, "home"),
+        ("North America", False, HOME),
+        ("Americas", False, HOME),
         ("Americas", True, {"EWC": 0.5, "ILF": 0.5}),
         ("North America", True, {"EWC": 1.0}),
+        # Without a row for the US, half of such a name is at home.
+        ("Americas And Europe", False, {"home": 0.5, "VGK": 0.5}),
+        ("Americas And Europe", True, {"EWC": 0.25, "ILF": 0.25, "VGK": 0.5}),
+        ("North And South America", False, HOME),
+        ("Rest Of Northand South America", True, {"EWC": 0.5, "ILF": 0.5}),
+        ("Other America", True, {"EWC": 0.5, "ILF": 0.5}),
+        ("Western Hemisphere Excluding US", True, {"EWC": 0.5, "ILF": 0.5}),
+        ("Canada And Latin America", True, {"EWC": 0.5, "ILF": 0.5}),
+        ("Canada And Mexico", True, {"EWC": 0.5, "EWW": 0.5}),
+        ("United States Canada And Mexico", False, HOME),
+        # What follows "except" is not in the place.
         ("Americas Excluding United States", False, {"EWC": 0.5, "ILF": 0.5}),
-        ("North America Excluding United States", False, {"EWC": 1.0}),
-        ("Non North America", False, {"VEU": 1.0}),
-        ("Outside Of North America", True, {"VEU": 1.0}),
+        ("Americas Other Than US", False, {"EWC": 0.5, "ILF": 0.5}),
+        ("North Americaexcluding USA", False, {"EWC": 1.0}),
         ("Europe Excluding United Kingdom", True, {"VGK": 1.0}),
-        ("Rest Of World", False, {"VEU": 1.0}),
-        ("Other International", False, {"VEU": 1.0}),
-        ("Other Non US", False, {"VEU": 1.0}),
-        ("Other Countries", True, {"VEU": 1.0}),
-        ("All Other Geographic Areas", True, {"VEU": 1.0}),
-        ("Others", True, {"VEU": 1.0}),
+        ("Asia Ex Japan", True, {"AAXJ": 1.0}),
+        ("All Regions Of The World Except North America And Europe", False, ABROAD),
+        ("All Countries Except The United States Of America", False, ABROAD),
+        ("Other Than North America", False, ABROAD),
+        ("Non North America", False, ABROAD),
+        ("Non Domestic", False, ABROAD),
+        ("Nonus", False, ABROAD),
+        ("Outsideof United States", True, ABROAD),
+        ("Others Excluding Europe", True, ABROAD),
+        ("Others Excluding Europe", False, UNKNOWN),
+        ("Rest Of World", False, ABROAD),
+        ("Restof World", False, ABROAD),
+        ("Other International", False, ABROAD),
+        ("Other Countries", True, ABROAD),
+        ("All Other Geographic Areas", True, ABROAD),
+        ("Others", True, ABROAD),
         # Without a row for the US, "other" may hold the US.
-        ("Other Countries", False, "unknown"),
-        ("United States And Canada", False, "home"),
-        ("Domestic Country", False, "home"),
-        ("Segment Geographical Groups Of Countries Group One", True, "unknown"),
-        ("Other Credit Derivatives", True, "unknown"),
-        ("Northeast", True, "unknown"),
-        ("nan", True, "unknown"),
+        ("Other Countries", False, UNKNOWN),
+        ("United States And Canada", False, HOME),
+        ("Domestic Country", False, HOME),
+        ("Segment Geographical Groups Of Countries Group One", True, UNKNOWN),
+        ("Other Credit Derivatives", True, UNKNOWN),
+        ("Northeast", True, UNKNOWN),
+        ("nan", True, UNKNOWN),
     ],
 )
 def test_a_region_is_placed_by_its_name(words, beside_home, where):
-    found = foreign.place(words, beside_home)
-    if words == "Latin America And Asia Pacific":
-        where = where | {"AAXJ": 0.25}
-    assert found == where
-    if isinstance(found, dict):
-        assert sum(found.values()) == pytest.approx(1)
-        assert found.keys() <= foreign.FUNDS
+    assert foreign.place(words, beside_home) == where
+    assert sum(where.values()) == 1
+    assert where.keys() <= foreign.FUNDS | {"home", "unknown"}
 
 
 def test_the_places_in_the_plan_are_the_ones_in_the_code():
@@ -128,8 +151,19 @@ def test_shares_add_up_and_nothing_counts_twice():
             # Without a total, and with one that is smaller than the rows.
             row("b", "domestic", 30, iso3="USA", total=""),
             row("b", "foreign_total", 10, words="Non Us", total=""),
-            row("c", "domestic", 60, iso3="USA", total=50, cik=7),
-            row("c", "region", 60, words="Americas", total=50, cik=7),
+            row("c", "domestic", 52.4, iso3="USA", total=100, cik=7),
+            row("c", "region", 52.4, words="Americas", total=100, cik=7),
+            # Rows that add up to over 105% of the sales count something twice.
+            row("d", "domestic", 52.6, iso3="USA"),
+            row("d", "region", 52.6, words="Americas"),
+            # The row for the US was set aside, and nothing else is at home.
+            row("e", "domestic", 40, iso3="USA", nested="subtotal"),
+            row("e", "foreign_total", 60, words="Non Us"),
+            row("e", "country", 40, iso3="CAN"),
+            # Here it was set aside, because a larger row at home holds it.
+            row("f", "domestic", 40, iso3="USA", nested="part_of_listed_parent"),
+            row("f", "region", 50, words="North America"),
+            row("f", "region", 50, words="Europe"),
         ]
     )
     found = foreign.shares(rows)
@@ -144,6 +178,9 @@ def test_shares_add_up_and_nothing_counts_twice():
         "unknown": 0.0,
         "places": {"EWC": 0.25, "ILF": 0.25},
     }
+    for lost in ("d", "e"):
+        assert found[lost] == {"cik": 1, "home": 0.0, "unknown": 1.0, "places": {}}
+    assert (found["f"]["home"], found["f"]["places"]) == (0.5, {"VGK": 0.5})
 
 
 def test_a_new_kind_of_row_stops_the_study():
@@ -595,6 +632,8 @@ def cheap(monkeypatch):
     monkeypatch.setattr(foreign, "DRAWS", 300)
     monkeypatch.setattr(foreign, "FEWEST_MONTHS", 30)
     monkeypatch.setattr(foreign, "FEWEST_A_MONTH", 50)
+    # The invented world has prices for the ten large places only.
+    monkeypatch.setattr(foreign, "MOST_PLACES_LOST", len(foreign.FUNDS) - 10)
     monkeypatch.setattr(bench, "STOCKS_LEAST", 40)
     monkeypatch.setattr(bench, "PER_NUMBER", 5)
 
@@ -694,8 +733,13 @@ def test_every_question_is_asked_as_registered(worlds, tmp_path, monkeypatch):
     similar = asked[0][2]["return_21"]
     same = [a[2]["return_21"] is similar for a in asked]
     assert same == [True] * 7 + [False, False] + [True] * 3
+    # The weights by foreign sales alone are other scores for the same stocks.
+    main, other = asked[0][1], asked[10][1]
+    assert main["ticker"].equals(other["ticker"])
+    ratio = (main["score"] / other["score"]).round(4)
+    assert ratio.between(0.2, 0.9).all() and ratio.nunique() > 80
     big = asked[11][1]
-    assert 0 < len(big) < len(asked[0][1]) / 2
+    assert 0 < len(big) < len(main) / 2
 
 
 def copied(root, target):
@@ -742,7 +786,7 @@ def test_gaps_in_the_data_stop_the_study(worlds, tmp_path, monkeypatch):
         patch.setattr(foreign, "FEWEST_A_MONTH", 91)
         refused("in 36 months")
     (root / "prices/EWJ.csv").rename(root / "EWJ.csv")
-    refused("No prices for the places \\['EWJ'\\]")
+    refused("No prices for the places .*'EWJ'")
     path = root / "industries.jsonl"
     lines = path.read_text().splitlines(keepends=True)
     path.write_text("".join(lines[1:]))
@@ -752,12 +796,64 @@ def test_gaps_in_the_data_stop_the_study(worlds, tmp_path, monkeypatch):
     refused("2 of 90 companies have no usable page")
 
 
+def test_a_few_small_places_can_be_missing_but_no_large_one(monkeypatch):
+    monkeypatch.undo()
+    small = sorted(foreign.FUNDS - set(foreign.LARGEST))
+    assert foreign.refuse_lost_places(foreign.FUNDS) == []
+    assert foreign.refuse_lost_places(foreign.FUNDS - set(small[:5])) == small[:5]
+    with pytest.raises(ValueError, match="No prices for the places"):
+        foreign.refuse_lost_places(foreign.FUNDS - set(small[:6]))
+    for name in foreign.LARGEST:
+        with pytest.raises(ValueError, match=name):
+            foreign.refuse_lost_places(foreign.FUNDS - {name})
+
+
+def test_the_halves_meet_at_the_registered_day(worlds, tmp_path, monkeypatch):
+    seen = []
+
+    def judge(signals, data, index, plan, *, draws):
+        seen.append(index[signals["at"].to_numpy()])
+        return judged("pass", 5.0)
+
+    monkeypatch.setattr(bench, "judge", judge)
+    monkeypatch.setattr(earnings, "SPLIT", date(2017, 1, 1))
+    foreign.measure(copied(worlds["slow"], tmp_path))
+    _, _, before, since, *_ = seen
+    assert (str(before.min().date()), str(before.max().date())) == (
+        "2015-04-30",
+        "2016-12-30",
+    )
+    assert (str(since.min().date()), str(since.max().date())) == (
+        "2017-01-31",
+        "2018-03-29",
+    )
+
+
+def test_a_stock_that_trades_too_little_is_left_out(worlds, tmp_path, monkeypatch):
+    monkeypatch.setattr(foreign, "DRAWS", 50)
+    root = copied(worlds["quick"], tmp_path)
+    path = root / "prices/N007.csv"
+    frame = pd.read_csv(path, index_col=0)
+    frame["Volume"] /= 100
+    frame.to_csv(path)
+    report = foreign.measure(root)
+    rows = pd.read_csv(root / "signals.csv.gz")
+    assert "N007" not in set(rows["ticker"]) and rows["ticker"].nunique() == 89
+    assert report["companies"] == 89
+
+
 def test_a_result_belongs_to_its_inputs(worlds, tmp_path):
     foreign.measure(worlds["slow"])
     root = tmp_path / "study"
     shutil.copytree(worlds["slow"], root)
     path = root / "industries.jsonl"
-    path.write_text(path.read_text().replace("T21:00", "T22:00", 1))
+    before = path.read_text()
+    path.write_text(before.replace("T21:00", "T22:00", 1))
+    with pytest.raises(ValueError, match="inputs changed"):
+        foreign.measure(root)
+    path.write_text(before)
+    foreign.measure(root)
+    (root / "through.txt").write_text(str(DAYS[-2]))
     with pytest.raises(ValueError, match="inputs changed"):
         foreign.measure(root)
 
@@ -772,7 +868,8 @@ def test_the_registered_sizes(monkeypatch):
         date(2015, 4, 1),
         date(2011, 1, 3),
     )
-    assert foreign.MOST_WITHOUT_PRICES == 0.15
+    assert (foreign.MOST_WITHOUT_PRICES, foreign.MOST_PLACES_LOST) == (0.15, 5)
+    assert (foreign.MOST_COUNTED, earnings.SPLIT) == (1.05, date(2021, 1, 1))
 
 
 def test_the_commands_lead_to_the_functions(tmp_path, monkeypatch, capsys):
