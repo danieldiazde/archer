@@ -63,7 +63,13 @@ Each answer also says how often the test would show the effect if it is real. Be
 
 It never looks at a result, so checking an idea is not an attempt. The answer is advice. The owner can test a stopped idea and writes down why.
 
-**It believes the card.** It cannot know whether a source says what the card claims. A second reader has to check that, above all when a card says that nobody has measured the effect.
+**It counts by itself if it can.** If the sign of an idea is a kind of SEC filing, the card names it in `filings`, such as `["8-K 4.02"]`. With the [catalogue of cases](test-forms.md#the-catalogue-of-cases) the checker then counts the cases of the last full years, whatever the card says. A company that files two of the kinds counts twice:
+
+```bash
+uv run --frozen python -m archer.ideas cards.json --cases <private runner>/memory/cases.json
+```
+
+**It believes the rest of the card.** It cannot know whether a source says what the card claims. A second reader has to check that, above all when a card says that nobody has measured the effect.
 
 ### Ideas that nobody has measured
 

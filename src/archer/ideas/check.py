@@ -62,6 +62,9 @@ class Card(Contract):
     group: Literal["large", "middle", "small"]  # the costliest one it trades
     cases_a_year: Basis
     cases_from: Identifier  # who counted them
+    # The kinds of SEC filings that are the sign, such as "8-K 4.02". The catalogue of
+    # cases then replaces the number above.
+    filings: Annotated[list[Identifier], Field(min_length=1)] | None = None
     test_from: TestYear
     test_to: TestYear
     # Where someone looked for a measured effect, and what they found.
@@ -81,6 +84,30 @@ class Card(Contract):
     difference: Identifier  # what it adds to that one, or why none is close
     data: Identifier  # where the data is
     dollars: Annotated[float, Field(ge=0)]  # what the data and the AI would cost
+
+
+def counted(card: Card, catalogue: dict) -> Card:
+    """The card with the number of cases that the catalogue of filings holds.
+
+    Kinds that are rarer than the catalogue lists count as none.
+    """
+    if card.filings is None:
+        return card
+    names = [name for name, _, _ in TIERS]
+    groups = names[: names.index(card.group) + 1]
+    # The current year is not over, so its number would be too small.
+    last = min(card.test_to, int(catalogue["through"][:4]) - 1)
+    whole = [
+        place
+        for place, year in enumerate(catalogue["years"])
+        if card.test_from <= int(year) <= last
+    ]
+    tables = [catalogue["kinds"][k] for k in card.filings if k in catalogue["kinds"]]
+    total = sum(table[g][place] for table in tables for g in groups for place in whole)
+    # A number has to be above zero. This one is too small for any test.
+    found = total / len(whole) if total else 0.01
+    said = f"The catalogue of cases, instead of {card.cases_a_year:g} on the card"
+    return card.model_copy(update={"cases_a_year": found, "cases_from": said})
 
 
 def fresh_years(card: Card, today: date) -> float:

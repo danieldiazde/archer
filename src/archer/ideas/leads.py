@@ -28,7 +28,9 @@ def find(results: dict[str, dict]) -> dict:
             verdict = result["verdict"]
             if not isinstance(verdict, str):
                 raise ValueError("No verdict.")
-            parts = list(_parts(result, ""))
+            # A test from a form says itself what became of each sign. Its older years
+            # only search, so what stands out there is no lead.
+            parts = [] if "signs" in result else list(_parts(result, ""))
         except KeyError, TypeError, ValueError:
             verdict, parts = None, []
         # A study that passed gives no leads, so its parts are no chances for luck.

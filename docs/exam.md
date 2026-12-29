@@ -12,7 +12,7 @@ Every kind of task comes from a mistake that Archer or its scout has made or nea
 
 | Part | Tasks | Question | Where it comes from |
 | --- | --- | --- | --- |
-| Find | 8 | Find the study that measured this, and say what it found | An idea counted as unmeasured until someone found a study with 395,711 cases |
+| Find | 8 | Find the study that measured this, and say what it found | Archer once dropped an idea because of a study that had measured something else |
 | Repeat | 8 | Is this idea one of our old ones under a new name? | [Most ideas of an AI repeat something](ideas.md#what-research-says-about-ai-that-finds-ideas) |
 | Support | 8 | Does this text say what the claim says: yes, partly or no? | A figure for buying the best and avoiding the worst was used as if it belonged to one side |
 | Noise | 6 | Many rules were tried. Is one of them real? | [Our first pass](studies/crowd-jumps.md) did not repeat |

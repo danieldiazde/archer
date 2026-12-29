@@ -209,6 +209,8 @@ def test_no_signals_at_all():
         ({"part": 0.0}, "part"),
         ({"part": 0.51}, "part"),
         ({"stretch": 0}, "stretch"),
+        ({"luck": 0.0}, "luck"),
+        ({"luck": 0.05}, "luck"),
         ({"kind": "short"}, "kind"),
     ],
 )
@@ -348,6 +350,27 @@ def test_verdict(monkeypatch, low, high, luck, expected):
     table = signals([(at, c) for at in range(40) for c in range(3)])
     report = judge(table, data, index, Plan("buy", stretch=1), draws=10)
     assert report["verdict"] == expected
+
+
+@pytest.mark.parametrize(("luck", "expected"), [(0.01, "pass"), (0.02, "inconclusive")])
+def test_several_signs_can_share_the_limit(monkeypatch, luck, expected):
+    monkeypatch.setattr(bench, "_estimate", lambda *a: (0.0, 0.0001, 0.01))
+    monkeypatch.setattr(bench, "_replaced", lambda *a: luck)
+    data, index = make(np.zeros((40, 12)))
+    table = signals([(at, c) for at in range(40) for c in range(3)])
+    plan = Plan("buy", stretch=1, luck=0.0125)
+    assert judge(table, data, index, plan, draws=10)["verdict"] == expected
+
+
+def test_a_stricter_limit_widens_the_range():
+    data, index, events, _ = world(3)
+    ranges = [
+        judge(signals(events), data, index, Plan("buy", stretch=1, luck=x), draws=2000)
+        for x in (0.025, 0.0025)
+    ]
+    usual, strict = ranges
+    assert strict["low_bp"] < usual["low_bp"] < usual["high_bp"] < strict["high_bp"]
+    assert strict["main_bp"] == usual["main_bp"]
 
 
 def test_enough_events_and_enough_stretches():

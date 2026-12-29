@@ -16,6 +16,7 @@ from archer.ideas.check import (
     Card,
     chance,
     check,
+    counted,
     describe,
     fresh_years,
     in_order,
@@ -393,3 +394,49 @@ def test_the_command_needs_the_studies(tmp_path, monkeypatch):
     monkeypatch.setattr(command, "STUDIES", tmp_path)
     with pytest.raises(SystemExit, match="copy of the repository"):
         run(monkeypatch, tmp_path / "none.json")
+
+
+CASES = {
+    "through": "2024-06-28",
+    "years": ["2020", "2021", "2022", "2023", "2024"],
+    "kinds": {
+        "S-3": {
+            "tiny": [900] * 5,
+            "small": [100, 100, 100, 100, 50],
+            "middle": [40, 50, 60, 70, 35],
+            "large": [10, 10, 20, 20, 10],
+        },
+        "S-1": {"small": [0] * 5, "middle": [4] * 5, "large": [2] * 5, "tiny": [9] * 5},
+    },
+}
+
+
+@pytest.mark.parametrize(
+    ("changes", "cases"),
+    [
+        # 40, 50, 60 and 70, and 10, 10, 20 and 20. The running year does not count.
+        ({"filings": ["S-3"], "test_from": 2020}, 70),
+        ({"filings": ["S-3"], "test_from": 2022}, 85),
+        ({"filings": ["S-3"], "test_from": 2020, "group": "large"}, 15),
+        # Stocks that trade too little for a test never count.
+        ({"filings": ["S-3"], "test_from": 2020, "group": "small"}, 170),
+        ({"filings": ["S-3", "S-1"], "test_from": 2020}, 76),
+        ({"filings": ["S-9"], "test_from": 2020}, 0.01),
+        ({"filings": None, "test_from": 2020}, 1000),
+    ],
+)
+def test_the_catalogue_counts_instead_of_the_card(changes, cases):
+    found = counted(card(**changes), CASES)
+    assert found.cases_a_year == pytest.approx(cases)
+    assert ("catalogue" in found.cases_from) == bool(changes["filings"])
+
+
+def test_a_card_that_counts_too_many_cases_is_stopped(tmp_path, capsys, monkeypatch):
+    cards, cases = tmp_path / "cards.json", tmp_path / "cases.json"
+    raw = RAW | {"filings": ["S-1"], "test_from": 2020, "test_to": 2024}
+    cards.write_text(json.dumps({"cards": [raw]}))
+    cases.write_text(json.dumps(CASES))
+    monkeypatch.setattr(sys, "argv", ["ideas", str(cards), "--cases", str(cases)])
+    command.main()
+    said = capsys.readouterr().out
+    assert "Silence: 6 cases a year counted." in said and "stop" in said.lower()

@@ -72,6 +72,14 @@ def test_a_study_that_passed_gives_no_leads_and_no_chances():
     ]
 
 
+def test_the_older_years_of_a_form_are_no_leads():
+    """They only search. A sign that did not repeat is no open question."""
+    signs = {"shelf": {"older": part(10, 30), "recent": part(-20, 30)}}
+    found = leads.find({"sweep": {"verdict": "inconclusive", "signs": signs}})
+    assert found["leads"] == [] and found["looked_at"] == 0
+    assert found["studies"][0]["verdict"] == "inconclusive"
+
+
 def test_old_and_broken_results_do_not_stop_the_rest():
     old = {"verdict": "fail", "horizons": {"5": {"events": 900, "low_bp": 1}}}
     good = {"verdict": "fail", "cut": part(10, 30)}
