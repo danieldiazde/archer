@@ -1,6 +1,6 @@
 # Does the kind of an SEC filing alone say how the stock does next?
 
-Registered December 28, 2026, before collecting any data. An independent review on the same day changed the plan, also before any data: 27 signs instead of 29, 120 quiet days instead of 91, a reason to buy is at most a lead, and cases that a known sign explains do not count.
+Registered December 28, 2026, before collecting any data. An independent review on the same day changed the plan, also before any data: 27 signs instead of 29, 120 quiet days instead of 91, a reason to buy is at most a lead, and cases that a known sign explains do not count. A second correction on December 29, before any result existed: the search ends with the last price of 2014. Until then its last cases could have been held into 2015, and so into the years that confirm.
 
 ## Question
 
@@ -27,7 +27,7 @@ Investors read earnings releases within seconds, but few read a form about a cha
 | Return | From the first open after the filing became public to the close 21 sessions later |
 | Comparison | Similar stocks from the common test |
 | Test | The [form](../test-forms.md) `filing-sweep`: search in 2004 to 2014, confirm in 2015 to 2026. The older years choose between `buy` and `avoid`. An edge below 0.25% is not worth having |
-| Period | The item numbers of event reports exist since August 23, 2004, so those signs start 120 days later. Nobody at Archer has looked at returns by these signs |
+| Period | A case of the older years counts only if its 21 sessions end by December 31, 2014. The item numbers of event reports exist since August 23, 2004, so those signs start 120 days later. Nobody at Archer has looked at returns by these signs |
 | Costs | `buy` pays 0.10%, 0.25% or 0.60% by trading group. `avoid` costs nothing |
 | Prices | Yahoo, from December 2002, frozen once |
 

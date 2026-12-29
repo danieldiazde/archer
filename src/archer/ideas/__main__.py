@@ -48,10 +48,10 @@ def main() -> None:
     cards = read(args.cards)
     if args.cases:
         catalogue = load_object(args.cases.read_bytes())
-        cards = [counted(card, catalogue) for card in cards]
+        cards = [counted(card, catalogue, today) for card in cards]
         for card in cards:
             if card.filings:
-                print(f"{card.name}: {card.cases_a_year:,.0f} cases a year counted.")
+                print(f"{card.name}: {card.cases_from}.")
     print(describe([check(card, known, today) for card in cards]))
 
 

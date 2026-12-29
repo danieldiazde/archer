@@ -1339,7 +1339,7 @@ BUGS = (
     Bug(
         "form-the-search-reads-the-recent-years",
         "events/form.py",
-        "market = _Market(root, pages, OLDER, form.hold)",
+        "market = _Market(root, pages, SEARCH, form.hold)",
         "market = _Market(root, pages, RECENT, form.hold)",
         tests="test_form.py",
     ),
@@ -1386,6 +1386,41 @@ BUGS = (
         tests="test_form.py",
     ),
     Bug(
+        "form-search-reads-prices-of-2015",
+        "events/form.py",
+        "SEARCH = (*OLDER[:4], OLDER[2])",
+        "SEARCH = OLDER",
+        tests="test_form.py",
+    ),
+    Bug(
+        "form-candidates-count-as-usable",
+        "events/form.py",
+        "kept[hold] |= inside & case.isin(found)",
+        "kept[hold] |= inside",
+        tests="test_form.py",
+    ),
+    Bug(
+        "form-filings-that-come-together-count-twice",
+        "events/form.py",
+        "if last >= 0 and days[last] >= since:",
+        "if last >= 0 and days[last] > day:",
+        tests="test_form.py",
+    ),
+    Bug(
+        "ideas-filings-that-come-together-count-twice",
+        "ideas/check.py",
+        "lost = sum(table[group][at] for table in others if group in table)",
+        "lost = 0",
+        tests="test_idea_check.py",
+    ),
+    Bug(
+        "ideas-candidates-count-as-usable",
+        "ideas/check.py",
+        'line["usable"][str(card.horizon)][group][at] - lost',
+        'line["candidates"][group][at] - lost',
+        tests="test_idea_check.py",
+    ),
+    Bug(
         "form-survivors-make-a-pass",
         "events/form.py",
         'return "lead" if seen or line["direction"] == "buy" else "pass"',
@@ -1395,8 +1430,8 @@ BUGS = (
     Bug(
         "form-shared-limit-is-not-used",
         "events/form.py",
-        'market.judge(found[sign], line["direction"], limit)',
-        'market.judge(found[sign], line["direction"], bench.LUCK)',
+        'found[sign], form.hold, line["direction"], limit',
+        'found[sign], form.hold, line["direction"], bench.LUCK',
         tests="test_form.py",
     ),
     Bug(
@@ -1416,8 +1451,8 @@ BUGS = (
     Bug(
         "form-first-months-of-item-numbers-count",
         "events/form.py",
-        'first = ITEMS_SINCE if any(kind.startswith("8-K ") for kind in kinds) else None',
-        "first = None",
+        'ITEMS_SINCE if any(kind.startswith("8-K ") for kind in kinds) else None',
+        "None",
         tests="test_form.py",
     ),
     Bug(
@@ -1458,8 +1493,22 @@ BUGS = (
     Bug(
         "ideas-running-year-counts-in-full",
         "ideas/check.py",
-        'last = min(card.test_to, int(catalogue["through"][:4]) - 1)',
-        'last = min(card.test_to, int(catalogue["through"][:4]))',
+        'if y < catalogue["through"][:4]]',
+        'if y <= catalogue["through"][:4]]',
+        tests="test_idea_check.py",
+    ),
+    Bug(
+        "ideas-seen-years-count",
+        "ideas/check.py",
+        "unseen = [y for y in full if int(y) in unseen_years(card, today)] or full[-3:]",
+        "unseen = full",
+        tests="test_idea_check.py",
+    ),
+    Bug(
+        "ideas-event-reports-start-in-early-2004",
+        "ideas/check.py",
+        "int(year) <= ITEMS_SINCE.year",
+        "int(year) < ITEMS_SINCE.year",
         tests="test_idea_check.py",
     ),
     # The idea checker

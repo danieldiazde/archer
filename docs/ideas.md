@@ -5,7 +5,7 @@ A test costs days and one more [attempt](decisions/0015-stopping-rule.md#attempt
 | Part | How often | Who | Result |
 | --- | --- | --- | --- |
 | [Briefing](#the-briefing) | Every week | Code | Facts that nobody has to invent |
-| Scout | Every week | An AI outside this repository | A few written ideas, called cards |
+| [Scout](#what-the-scout-may-read) | Every week | An AI outside this repository | A few written ideas, called cards |
 | [Checker](#the-checker) | For every card | Code | `go`, `log` or `stop` |
 | Choice | When there is time | The owner | At most one new test at a time |
 
@@ -37,6 +37,29 @@ Research papers are the fifth source. The scout reads those itself.
 
 **A lead is a question.** The data that raised it cannot answer it. A test needs other stocks, other years or new cases.
 
+## What the scout may read
+
+The private runner keeps two files for whoever looks for the next idea. Code makes both of them.
+
+| File | What it is for | What it must not be used for |
+| --- | --- | --- |
+| `memory/cases.json` | Counting. The scout passes it to the [checker](#counting-the-cases) | It holds no return, so many cases are no reason for an idea |
+| `memory/tested.json` | Not asking twice. It lists every sign that a [form](test-forms.md) tested, its verdict and its average from 2004 to 2014 | Picking a sign because it nearly passed |
+
+Search and confirmation stay apart only if whoever looks for ideas does not learn from the years that confirm. The rules for the scout:
+
+1. **In the private runner, read only the [briefing](#the-briefing), `memory/cases.json` and `memory/tested.json`.** Numbers of the recent years are in `study/`, `jobs/done/`, `memory/proof.json`, on the status page and under "Result" on the page of a form. `tested.json` says whether a sign was repeated, not by how much.
+2. **Look for the kinds of a new card in `tests` first.** If a form had one of them, the card says in `difference` what is new, and names the page of that form in `docs/studies/` as the closest study.
+3. **Tested years are seen years.** `seen` gives them for each kind, such as `[2004, 2014]` after a search and `[2004, 2026]` after a confirmation. `seen_from` and `seen_to` of the card have to cover the years of all its kinds, and also the years behind the idea or its measured effect. Then the checker counts only what is left, which is often nothing but new cases.
+4. **The same goes for what came along.** If `same_days` of an opened sign names a kind with half of the cases or more, the recent years of that kind are seen as well.
+
+| What happens if the scout breaks a rule | |
+| --- | --- |
+| The same test again | The engine refuses it |
+| A sign with a kind whose recent years were opened | It gets a `lead` at most, never a `pass` |
+| A sign that did not pass the older years | Its recent years stay closed |
+| A look at the recent years, wrong seen years on a card, or a kind that only came along (rules 1, 3 and 4) | **No code notices it.** The second reader and the owner have to, before a form is merged |
+
 ## The checker
 
 ```bash
@@ -63,13 +86,21 @@ Each answer also says how often the test would show the effect if it is real. Be
 
 It never looks at a result, so checking an idea is not an attempt. The answer is advice. The owner can test a stopped idea and writes down why.
 
-**It counts by itself if it can.** If the sign of an idea is a kind of SEC filing, the card names it in `filings`, such as `["8-K 4.02"]`. With the [catalogue of cases](test-forms.md#the-catalogue-of-cases) the checker then counts the cases of the last full years, whatever the card says. A company that files two of the kinds counts twice:
+**It believes the rest of the card.** It cannot know whether a source says what the card claims. A second reader has to check that, above all when a card says that nobody has measured the effect.
+
+### Counting the cases
+
+If the sign of an idea is a kind of SEC filing, the card names it in `filings`, such as `["8-K 4.02"]`. The checker then takes the number from the [catalogue of cases](test-forms.md#the-catalogue-of-cases), whatever the card says:
 
 ```bash
 uv run --frozen python -m archer.ideas cards.json --cases <private runner>/memory/cases.json
 ```
 
-**It believes the rest of the card.** It cannot know whether a source says what the card claims. A second reader has to check that, above all when a card says that nobody has measured the effect.
+- **Only usable cases count**, for the holding time and the trading group of the card. The answer names the candidates too.
+- **Only full years that nobody has used count.** The running year would look too small. If every year is used, the last three full ones say how many new cases to expect.
+- **Filings that come together count once.** A contract (`8-K 1.01`) and the debt that pays for it (`8-K 2.03`) are often one report. If a card names several kinds, the checker leaves out every case that another of these kinds came shortly before. With 120 quiet days its number is in no year and group higher than the true one, and often it is lower. A form with more quiet days has fewer cases. Adding up the kinds would promise a test that sees more than it does.
+- **A kind that the catalogue does not list stops the count.** It is misspelled, it is [not collected](test-forms.md#what-it-cannot-do), or it has fewer than 300 candidates in all years.
+- **A form is harder than the checker says.** The checker asks about one test on all unseen years. A [form](test-forms.md) has to pass twice, in fewer years each time. The [first plan](studies/filing-sweep.md#what-it-can-detect) shows how much that costs.
 
 ### Ideas that nobody has measured
 
