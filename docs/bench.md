@@ -14,6 +14,8 @@ The **value** of one signal is the stock's return minus the average return of th
 | `buy` | Buy every signal | Value minus cost |
 | `avoid` | Stay away from every signal | Minus the value. Avoiding costs nothing |
 
+With `charged=False` the costs stay out. Then the question is only [what a signal knows](decisions/0022-team.md), and a `pass` means a place in a team, not an edge.
+
 A positive main number is always good. Costs for buying and selling once are 0.10%, 0.25% and 0.60%, by trading group. A ranking compares scores within one trading group and calendar quarter. Tied scores share the places they cover, so nothing is cut at random. `order` says whether higher scores went with higher values within a week: 1 is perfect, 0 is none.
 
 `median_bp` shows the typical value before costs. For a ranking it covers the favorites. A basis point (bp) is 0.01%.
