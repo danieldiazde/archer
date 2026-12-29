@@ -2,7 +2,7 @@
 
 **Reviewed December 29, 2026 (Mexico City).** This is a dated snapshot. The private status page shows the latest runs.
 
-**Where Archer stands.** The machinery runs by itself, and no idea is proven. After a company announces a late report, its stock did 3.55% worse than similar ones over three months. That holds since 2015 and [did not repeat](studies/late-filings-fair.md#result) for 2004 to 2014, so nothing is built on it. Of the other ideas, one failed, one passed and did not repeat, and one is too rare to matter. The [first season of the AI](studies/unseen-releases.md#result) gave no clear answer, and neither did [rewritten reports](studies/report-changes.md#result).
+**Where Archer stands.** The machinery runs by itself, and no idea is proven. After a company announces a late report, its stock did 3.55% worse than similar ones over three months. That holds since 2015 and [did not repeat](studies/late-filings-fair.md#result) for 2004 to 2014, so nothing is built on it. Of the other ideas, one failed, one passed and did not repeat, and one is too rare to matter. The [first season of the AI](studies/unseen-releases.md#result) gave no clear answer, and neither did [rewritten reports](studies/report-changes.md#result). The [kind of a filing alone](studies/filing-sweep.md#result) says next to nothing: one of 27 signs passed the older years, and it did not repeat.
 
 ## Pick up the work
 
@@ -30,10 +30,9 @@ None of the first kind is proven. The second kind is close to complete, so new w
 
 1. Read the result of [foreign sales](studies/foreign-sales.md), the first test of world news. It asks first what the sign knows and then whether it pays alone. If it knows something, an AI may make the map larger, and the next plan is a [team of several signs](decisions/0022-team.md).
 2. Read the first weekly briefing, and the ideas that the scout and the [checker](ideas.md) leave.
-3. Read what the [first test from a form](studies/filing-sweep.md) says about 27 kinds of filings. If none of them says anything, single kinds are dropped, and Archer reads what filings say instead.
-4. Read the second season of [unseen releases](studies/unseen-releases.md) in January 2027. It also decides [whether to buy at the first open](studies/unseen-first-open.md) after a release. By the [checker's arithmetic](ideas.md#what-it-says-about-our-own-past) two seasons can only show a large edge, so another unclear answer is likely.
-5. Score new [rewritten reports](studies/report-changes.md#plan) every night, on paper, as its plan says.
-6. Choose the next idea from the list below, or from what the weekly scout brings. The checker comes first.
+3. Read the second season of [unseen releases](studies/unseen-releases.md) in January 2027. It also decides [whether to buy at the first open](studies/unseen-first-open.md) after a release. By the [checker's arithmetic](ideas.md#what-it-says-about-our-own-past) two seasons can only show a large edge, so another unclear answer is likely.
+4. Score new [rewritten reports](studies/report-changes.md#plan) every night, on paper, as its plan says.
+5. Choose the next idea from the list below, or from what the weekly scout brings. The checker comes first.
 
 ## Ideas without a plan yet
 

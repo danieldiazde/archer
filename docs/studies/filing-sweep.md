@@ -110,4 +110,24 @@ Merging the form `filing-sweep` into the private runner starts it. It runs once,
 
 ## Result
 
-Not run yet.
+**Inconclusive.** Run once on December 29, 2026, with prices through December 18, 2026. Input fingerprint `73f36b1d88db`. Of the 27 signs, one passed the older years, and it did not repeat.
+
+| Avoid companies that announce a write-down, 21 sessions | 2004 to 2014 | Since 2015 |
+| --- | --- | --- |
+| **Did worse than similar stocks by** | **1.59%** | **0.39%** |
+| 95% range of that loss | 0.43% to 2.84% | −0.76% to 1.47% |
+| Random other stocks did as badly in | 0.1% of the draws | 28% of the draws |
+| Cases | 333 | 304 |
+
+| The other 26 signs in the older years | Signs |
+| --- | --- |
+| Nothing found | 23, among them new contracts, new debt, private share sales and job cuts |
+| Fewer than 100 cases | Reports that can no longer be relied on, a new owner, a fight about votes |
+
+Their recent years were never opened. The engine first found the [old study of late reports](late-filings-fair.md#result) again: −3.56% since 2015 and −0.80% before, from the same notices.
+
+**What to make of it.**
+
+- By the [table above](#what-each-result-means), nothing is built on it. The recent years of write-downs are used up.
+- Among 27 worthless signs, one passes the older years by luck about every second time. So this one was probably luck, or it stopped working.
+- Many common signs have narrow ranges. In 7,304 cases of a new contract the loss was 0.08%, and the range ends at 0.30%. The kind of a filing alone says next to nothing about the next month. If filings hold something, it is in what they say.
