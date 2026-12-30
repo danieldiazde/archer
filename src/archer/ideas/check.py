@@ -34,6 +34,9 @@ TEAM_CHANCE = 0.45
 TEAM_SHARE = (NormalDist().inv_cdf(0.975) + NormalDist().inv_cdf(TEAM_CHANCE)) / VISIBLE
 # The largest team that a sign may count on: one sign for each reason below.
 TEAM_MOST = 5
+# Signs only share costs if they rank the same stocks at the same time. With fewer
+# stocks in each holding period than this, they would hardly ever meet.
+TEAM_COVERS = 100
 # How much one case differs from the next, by sessions held: the middle of our finished
 # studies. Single events jump more than the many stocks of a ranking.
 EVENTS_BP = {5: 950.0, 21: 1800.0, 63: 3100.0}
@@ -94,7 +97,7 @@ class Card(Contract):
     other_stocks: Identifier | None  # which stocks, if none of them was seen
     spread_bp: Basis | None = None
     spread_from: Identifier | None = None
-    # What one position pays on average, both sides of a ranking together, if someone
+    # What one trade costs on average, both sides of a ranking together, if someone
     # counted how much of it is in cheaper groups. Else the costliest group counts.
     cost_bp: Basis | None = None
     cost_from: Identifier | None = None
@@ -228,6 +231,11 @@ def chance(target: float, visible: float) -> float:
     return NormalDist().cdf(VISIBLE * target / visible - NormalDist().inv_cdf(0.975))
 
 
+def stocks_each_time(card: Card) -> float:
+    """How many cases fall into one holding period."""
+    return card.cases_a_year * card.horizon / YEAR
+
+
 def stretches(card: Card, years: float) -> float:
     """How many separate periods the common test can draw from."""
     return years * YEAR / (HOLDINGS * card.horizon)
@@ -251,7 +259,7 @@ def pays(card: Card, years: float) -> bool:
 
 def knows(card: Card, years: float) -> bool:
     """Whether a test could show that a ranking knows something, before any cost."""
-    if card.kind != "ranking":
+    if card.kind != "ranking" or stocks_each_time(card) < TEAM_COVERS:
         return False
     # An unmeasured effect is a guess at its upper end. And with few separate periods
     # more worthless ideas look good. Nothing is given away in either case.
@@ -280,18 +288,15 @@ def check(card: Card, studies: frozenset[str], today: date) -> dict:
         verdict = "go"
     elif knows(card, years):
         verdict, reasons = "team", _shortfalls(card, years, alone, "after costs")
-        reasons.append(
-            f"{size} such signs together would leave {_percent(SMALL_EDGE_BP)} or more "
-            "after costs, if they have nothing in common."
-        )
-        if (more := wait(pays)) is not None and more <= LOG_YEARS:
+        if size is not None and size > 1:
             reasons.append(
-                f"In about {_years(more)} a test could also show that it pays alone."
+                f"{size} such signs together would leave {_percent(SMALL_EDGE_BP)} or "
+                "more after costs, if they have nothing in common."
             )
     else:
-        # Whatever could pay alone would also be seen before costs, so a ranking gets
-        # the answer to the first question first.
-        ranked = card.kind == "ranking"
+        # Whatever could pay alone would also be seen before costs, so a ranking of
+        # enough stocks gets the answer to the first question first.
+        ranked = card.kind == "ranking" and stocks_each_time(card) >= TEAM_COVERS
         more = wait(knows if ranked else pays)
         verdict = "log" if more is not None and more <= LOG_YEARS else "stop"
         target, when = (before, "before costs") if ranked else (alone, "after costs")
@@ -302,6 +307,12 @@ def check(card: Card, studies: frozenset[str], today: date) -> dict:
             if more is None
             else f"In about {_years(more)} a test could show {aim}."
         )
+    # Whoever tests a ranking for the team should know if waiting would bring more.
+    if verdict in ("team", "log") and wait(knows) is not None:
+        if (more := wait(pays)) is not None and more <= LOG_YEARS:
+            reasons.append(
+                f"In about {_years(more)} a test could also show that it pays alone."
+            )
     measured = card.effect_bp is not None
     return {
         "name": card.name,
@@ -353,8 +364,14 @@ def _faults(
             reasons.append("The spread is smaller than in any of our studies.")
     if (card.cost_bp is None) != (card.cost_from is None):
         reasons.append("A cost needs its source, and a source its cost.")
-    elif card.cost_bp is not None and card.cost_bp < costs_bp(card, "large"):
-        reasons.append("The cost is below that of the largest stocks.")
+    elif card.cost_bp is not None and not (
+        costs_bp(card, "large") <= card.cost_bp <= costs_bp(card, card.group)
+    ):
+        reasons.append(
+            f"The cost has to lie between {_percent(costs_bp(card, 'large'))}, for "
+            f"large stocks, and {_percent(costs_bp(card, card.group))}, for the group "
+            "of the card."
+        )
     if card.closest is not None and card.closest not in studies:
         reasons.append(f"There is no study called {card.closest}.")
     if card.dollars > 0:
@@ -411,6 +428,11 @@ def _warnings(card: Card, years: float) -> list[str]:
             f"Nobody has measured this, so {_percent(before_costs_bp(card))} before "
             "costs was assumed. "
             "If a page gives a number for it or for something close, that one decides."
+        )
+    if card.cost_bp is not None:
+        warnings.append(
+            f"Its costs of {_percent(card.cost_bp)} are its own number: "
+            f"{card.cost_from}"
         )
     if STRETCHES_LEAST <= stretches(card, years) < FEW_STRETCHES:
         warnings.append(

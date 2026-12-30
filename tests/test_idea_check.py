@@ -133,6 +133,10 @@ def test_a_ranking_that_cannot_pay_alone_may_still_be_tested_for_the_team():
     assert late["reasons"][-1] == (
         "In about 1 year a test could show that it knows something."
     )
+    # A named cost is never taken in silence.
+    assert got["warnings"] == [
+        "Its costs of 0.55% are its own number: The plan of the study."
+    ]
     # A sign that can pay alone is asked that, also if it could join a team.
     best = answer(card(**WORLD | {"effect_bp": 240.0}))
     assert (best["verdict"], best["team_size"]) == ("go", 1)
@@ -159,6 +163,18 @@ def test_a_place_in_the_team_needs_a_test_that_shows_the_effect_in_45_of_100():
         "In about 1 year a test could also show that it pays alone."
     )
     assert "also show" not in str(answer(card(**WORLD))["reasons"])
+    # Five more years are too far away to wait for.
+    far = 2 * (visible_bp(card(**WORLD), 16.5) + 55)
+    assert "also show" not in str(answer(card(**WORLD | {"effect_bp": far}))["reasons"])
+    # A large effect whose years are all used gets both answers after the same wait.
+    used = answer(card(**WORLD | {"seen_to": 2026, "effect_bp": 900.0}))
+    assert (used["verdict"], used["reasons"][-2:]) == (
+        "log",
+        [
+            "In about 2 years a test could show that it knows something.",
+            "In about 2 years a test could also show that it pays alone.",
+        ],
+    )
 
 
 def test_no_more_lucky_signs_than_real_ones_get_a_place():
@@ -184,7 +200,7 @@ def test_signs_that_would_need_too_large_a_team_stop():
 
 @pytest.mark.parametrize("kind", ["buy", "avoid"])
 def test_signs_of_single_events_share_no_costs_and_get_no_place(kind):
-    one = {"cases_a_year": 1000, "effect_bp": 180.0, "group": "large"}
+    one = {"cases_a_year": 1200, "effect_bp": 180.0, "group": "large"}
     got = answer(card(**one, kind=kind))
     # A ranking may join with this chance. Single events have to pay alone.
     assert TEAM_CHANCE < got["chance_to_know"] < 0.8
@@ -196,14 +212,14 @@ def test_signs_of_single_events_share_no_costs_and_get_no_place(kind):
 def test_an_unmeasured_ranking_gets_no_discount_for_the_team():
     # A guess at the upper end has to be clearly visible. 1.50% before costs is, and
     # what is left of it after costs is not.
-    one = unmeasured(kind="ranking", group="small", cases_a_year=1000)
+    one = unmeasured(kind="ranking", group="small", cases_a_year=1200)
     visible = visible_bp(one, 10)
     assert left_bp(one) < TEAM_SHARE * visible < visible < before_costs_bp(one)
     assert left_bp(one) == 30.0
     got = answer(one)
     assert got["verdict"] == "team"
     assert got["warnings"][0].startswith("Nobody has measured this, so 1.50% before")
-    few = answer(unmeasured(kind="ranking", group="small", cases_a_year=450))
+    few = answer(one.model_copy(update={"test_from": 2023}))
     assert few["verdict"] == "log" and "more than 1.50% before costs" in str(few)
 
 
@@ -216,6 +232,35 @@ def test_a_short_history_gets_no_discount_for_the_team():
         same = card_.model_copy(update={"effect_bp": halfway})
         assert (same.effect_bp or 0) > 2 * TEAM_SHARE * visible_bp(card_, years)
         assert answer(same)["verdict"] == verdict
+    # Fourteen and a half are not yet enough: two full years and five months.
+    early, years = date(2027, 5, 31), 2 + 151 / 366
+    one = card(**WORLD | {"test_from": 2025, "test_to": 2027, "seen_to": 2024})
+    halfway = 2 * 0.8 * visible_bp(one, years)
+    same = one.model_copy(update={"effect_bp": halfway})
+    assert answer(same, early)["verdict"] == "log"
+
+
+def test_a_ranking_of_few_stocks_shares_no_costs():
+    """Its stocks would hardly ever meet those of another sign."""
+    # A hundred stocks in each of the twelve holding periods of a year.
+    enough = answer(card(**WORLD | {"cases_a_year": 1200, "effect_bp": 150.0}))
+    fewer = answer(card(**WORLD | {"cases_a_year": 1199, "effect_bp": 150.0}))
+    assert (enough["verdict"], fewer["verdict"]) == ("team", "stop")
+    assert fewer["reasons"][0] == "Alone it would leave 0.20% after costs."
+    # What pays alone needs nobody.
+    alone = card(**WORLD | {"cases_a_year": 1199, "effect_bp": 900.0})
+    assert answer(alone)["verdict"] == "go"
+
+
+def test_a_sign_that_leaves_enough_is_no_team_of_one():
+    got = answer(card(**WORLD | {"effect_bp": 162.0}))
+    assert (got["verdict"], got["team_size"]) == ("team", 1)
+    assert "together" not in str(got["reasons"])
+
+
+def test_a_named_cost_replaces_that_of_the_group():
+    one = card(kind="buy", group="small", cost_bp=20.0, cost_from="Counted")
+    assert left_bp(one) == 130.0
 
 
 def test_a_position_that_leaves_too_little_never_goes():
@@ -373,7 +418,8 @@ def test_an_unmeasured_effect_pays_its_costs_too():
     assert left_bp(unmeasured(kind="buy", group="small")) == 90.0
     assert left_bp(unmeasured(kind="ranking", group="large")) == 130.0
     assert before_costs_bp(unmeasured(kind="ranking", group="small")) == 150.0
-    got = answer(unmeasured(kind="ranking", group="small", horizon=5))
+    small = {"kind": "ranking", "group": "small", "cases_a_year": 6000}
+    got = answer(unmeasured(**small, horizon=5))
     assert (got["verdict"], got["chance_to_pay"]) == ("team", 0.0)
     assert got["reasons"][0] == "Alone it would leave -0.45% after costs."
     assert got["warnings"][0].startswith("Nobody has measured this, so 0.75% before")
@@ -487,8 +533,10 @@ def test_an_idea_nobody_measured_needs_a_test_that_sees_a_plausible_size(held):
         ({"spread_bp": 1079.0, "spread_from": "x"}, "smaller than in any"),
         ({"cost_bp": 5.0}, "A cost needs its source"),
         ({"cost_from": "x"}, "A cost needs its source"),
-        ({"kind": "buy", "cost_bp": 9.9, "cost_from": "x"}, "largest stocks"),
-        ({"kind": "ranking", "cost_bp": 19.9, "cost_from": "x"}, "largest stocks"),
+        ({"kind": "buy", "cost_bp": 9.9, "cost_from": "x"}, "0.10%, for large"),
+        ({"kind": "ranking", "cost_bp": 19.9, "cost_from": "x"}, "0.20%, for large"),
+        ({"kind": "ranking", "cost_bp": 50.1, "cost_from": "x"}, "and 0.50%, for the"),
+        ({"cost_bp": 1.0, "cost_from": "x"}, "The cost has to lie between"),
         ({"closest": "late-filing"}, "no study called late-filing"),
         ({"dollars": 0.01}, "The owner decides on money"),
     ],

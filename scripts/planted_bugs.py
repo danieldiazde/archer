@@ -1912,8 +1912,15 @@ BUGS = (
     Bug(
         "idea-single-events-join-the-team",
         "ideas/check.py",
-        '    if card.kind != "ranking":\n        return False\n',
-        '    if card.kind == "avoid":\n        return False\n',
+        '    if card.kind != "ranking" or stocks_each_time',
+        "    if stocks_each_time",
+        tests="test_idea_check.py",
+    ),
+    Bug(
+        "idea-ranking-of-few-joins-the-team",
+        "ideas/check.py",
+        "or stocks_each_time(card) < TEAM_COVERS:",
+        "or stocks_each_time(card) < 1:",
         tests="test_idea_check.py",
     ),
     Bug(
@@ -1933,8 +1940,15 @@ BUGS = (
     Bug(
         "idea-takes-any-named-cost",
         "ideas/check.py",
-        'card.cost_bp < costs_bp(card, "large")',
-        "card.cost_bp < 0",
+        'costs_bp(card, "large") <= card.cost_bp <= costs_bp(card, card.group)',
+        'costs_bp(card, "large") <= card.cost_bp',
+        tests="test_idea_check.py",
+    ),
+    Bug(
+        "idea-named-cost-is-silent",
+        "ideas/check.py",
+        "if card.cost_bp is not None:\n        warnings",
+        "if card.cost_bp is None:\n        warnings",
         tests="test_idea_check.py",
     ),
 )
