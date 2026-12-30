@@ -60,7 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - Everything that nothing runs: the paper books of six ETFs, the July forecast study and its reports, the first strategy and portfolio code, the peso accounts and the synthetic research benchmark. That was about half of the code. The nightly forecasts answer exactly as before. [Earlier work](docs/earlier-work.md) says where to find each part.
-- A registered [test of world news](docs/studies/foreign-sales.md) through a map of who sells where. It uses a free table of foreign sales since 2011 and funds that stand for each country. No AI and no guess about an event is needed. Not run yet.
+- A registered [test of world news](docs/studies/foreign-sales.md) through a map of who sells where. It uses a free table of foreign sales since 2011 and funds that stand for each country. No AI and no guess about an event is needed. It ran on December 30, 2026 and gave no clear answer: +0.29% in a month before costs, with a range that begins just below zero, and −0.26% after costs. Nothing is built on it.
 - The common test can leave out the costs, to ask [what a signal knows](docs/decisions/0022-team.md) before asking whether it pays alone. Only what is left after costs can pass.
 
 ### Changed

@@ -345,6 +345,20 @@ def test_the_formula_agrees_with_what_finished_studies_measured(
     assert 0.75 < visible_bp(one, years) / real < 1.3
 
 
+def test_a_later_study_saw_more_than_the_formula_expected():
+    """Foreign sales, which the formula never saw. The guide names both numbers."""
+    seen = []
+    for held, cases, spread, wide in (
+        (21, 90_054, 1117.6, 67.5),
+        (63, 90_021, 2316.1, 126.9),
+    ):
+        one = card(
+            kind="ranking", horizon=held, cases_a_year=cases / 11.4, spread_bp=spread
+        )
+        seen.append(visible_bp(one, 11.4) / (bench.VISIBLE * wide / (2 * 1.96)))
+    assert seen == pytest.approx([1.3, 2.25], abs=0.05)
+
+
 # The spreads of the main samples of all finished studies, by sessions held.
 SPREADS = {
     "buy": {

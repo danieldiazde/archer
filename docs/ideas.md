@@ -100,7 +100,7 @@ Each answer also says how often the test would show the effect if it is real, fo
 
 **What a place is worth.** Not much alone. Four signs like the [first one](studies/foreign-sales.md) would leave 0.25% after costs, and a test of that team would show it in 22% of cases. For 80% it would take about nine such signs, or fewer strong ones. So a place in the team is a reason to keep a sign and never a promise.
 
-These limits were fixed on December 30, 2026, before the result of the [first study with two questions](studies/foreign-sales.md) was known. But it was known where that study stands, and it stands right at the limit. If all of 2015 counts as unseen, the answer is `team` with 47%. A year of which a part was seen counts as seen, though. Then it is `log` with 44%, one year too early.
+These limits were fixed on December 30, 2026, before anyone had read the result of the [first study with two questions](studies/foreign-sales.md#result). But it was known where that study stands, and it stands right at the limit. If all of 2015 counts as unseen, the answer is `team` with 47%. A year of which a part was seen counts as seen, though. Then it is `log` with 44%, one year too early.
 
 **What it changes.** For a ranking over 21 sessions of large and middle stocks, with 9,000 cases a year, an old study must have found at least this much in a month:
 
@@ -177,7 +177,7 @@ The spread is how much one case differs from the next. These are the middles of 
 | Single events (`buy`, `avoid`) | 9.5% | 18% | 31% |
 | `ranking` | 7.4% | 11% | 23% |
 
-A card may name another spread with its source, but not less than 0.6 of these. The 0.04 is fitted to six results of two finished studies with eleven years of data each. There the formula is off by at most a quarter, and a [test](../tests/test_idea_check.py) checks that. Parts of the same studies are off by up to 1.6 times.
+A card may name another spread with its source, but not less than 0.6 of these. The 0.04 is fitted to six results of two finished studies with eleven years of data each. There the formula is off by at most a quarter, and a [test](../tests/test_idea_check.py) checks that. Parts of the same studies are off by up to 1.6 times. [Foreign sales](studies/foreign-sales.md#result), which came later, was seen 1.3 times as clearly as expected over 21 sessions and more than twice as clearly over 63. So for some rankings held for a quarter the checker is too strict. One study is no reason to change the formula, so the next ones are compared in the same way.
 
 In simulated markets the common test passed 77% to 85% of the time where the formula says 80%. Two things make it worse than that. If all cases fall into a few weeks of the year, 80% became about 60%. And with fewer than 15 separate periods, worthless ideas pass more often than they should, so the checker warns.
 
@@ -192,7 +192,7 @@ The same questions, with what was known before each test.
 | [AI reader, one season](studies/unseen-releases.md), large and middle stocks | 1,927 | Unmeasured | 4.20% | `stop`, now `log` | Inconclusive, season 2 follows |
 | [Rewritten reports](studies/report-changes.md) | 5,326 | 0.00% | 7.06% | `stop` | Inconclusive |
 | [Small buyback offers](studies/small-offers.md) | 18 | Unmeasured | 11.92% | `stop` | Inconclusive |
-| [World news through foreign sales](studies/foreign-sales.md) | About 110,000 | 0.40% before costs, −0.15% after | 0.59% | `stop`, now `log` or `team` | Not known yet |
+| [World news through foreign sales](studies/foreign-sales.md) | About 110,000 | 0.40% before costs, −0.15% after | 0.59% | `stop`, now `log` or `team` | Inconclusive |
 
 "Now" means with the second question, since December 30, 2026. It changes two lines. World news stands right at the limit, as said above. And in about two years enough releases could show whether the AI's ranking knows something, though not that it pays.
 

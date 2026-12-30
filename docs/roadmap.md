@@ -28,7 +28,7 @@ None of the first kind is proven. The second kind is close to complete, so new w
 
 ## Next, in this order
 
-1. Read the result of [foreign sales](studies/foreign-sales.md), the first test of world news. It asks first what the sign knows and then whether it pays alone. If it knows something, an AI may make the map larger, and the next plan is a [team of several signs](decisions/0022-team.md).
+1. Plan the next sign that joins public facts, for a [team of several signs](decisions/0022-team.md). The team has no member yet. The first one, [foreign sales](studies/foreign-sales.md#result), gave no clear answer on December 30, 2026, so nothing is built on it and no AI makes its map larger.
 2. Read the first weekly briefing, and the ideas that the scout and the [checker](ideas.md) leave.
 3. Read the second season of [unseen releases](studies/unseen-releases.md) in January 2027. It also decides [whether to buy at the first open](studies/unseen-first-open.md) after a release. By the [checker's arithmetic](ideas.md#what-it-says-about-our-own-past) two seasons can only show a large edge, so another unclear answer is likely.
 4. Score new [rewritten reports](studies/report-changes.md#plan) every night, on paper, as its plan says.
