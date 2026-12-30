@@ -26,14 +26,14 @@ from ..records import Contract, Identifier
 # Published effects are about half as large in later years and after publication.
 KEPT = 0.5
 # A sign that has to pay alone needs a test that shows it 80% of the time. For a place
-# in the team less is enough, because the team is tested again. At 40%, more real signs
-# than lucky ones get a place even if only one idea in ten is real (docs/ideas.md).
-TEAM_CHANCE = 0.40
+# in the team less is enough, because the team is tested again. At 45%, no more lucky
+# signs than real ones get a place, even if only one idea in ten is real and 5 of 100
+# worthless ones look good (docs/ideas.md).
+TEAM_CHANCE = 0.45
 # The share of the visible effect that shows that often.
 TEAM_SHARE = (NormalDist().inv_cdf(0.975) + NormalDist().inv_cdf(TEAM_CHANCE)) / VISIBLE
-# The smallest team. Three signs that have nothing in common earn √3 times as much as
-# one, and pay the costs once (docs/decisions/0022-team.md).
-TEAM_LEAST = 3
+# The largest team that a sign may count on: one sign for each reason below.
+TEAM_MOST = 5
 # How much one case differs from the next, by sessions held: the middle of our finished
 # studies. Single events jump more than the many stocks of a ranking.
 EVENTS_BP = {5: 950.0, 21: 1800.0, 63: 3100.0}
@@ -94,6 +94,10 @@ class Card(Contract):
     other_stocks: Identifier | None  # which stocks, if none of them was seen
     spread_bp: Basis | None = None
     spread_from: Identifier | None = None
+    # What one position pays on average, both sides of a ranking together, if someone
+    # counted how much of it is in cheaper groups. Else the costliest group counts.
+    cost_bp: Basis | None = None
+    cost_from: Identifier | None = None
     closest: Identifier | None  # the most similar finished or planned study
     difference: Identifier  # what it adds to that one, or why none is close
     data: Identifier  # where the data is
@@ -198,10 +202,25 @@ def left_bp(card: Card) -> float:
     return before_costs_bp(card) - costs_bp(card)
 
 
-def costs_bp(card: Card) -> float:
+def costs_bp(card: Card, group: str | None = None) -> float:
+    if card.cost_bp is not None and group is None:
+        return card.cost_bp
     # A ranking pays on both sides. Staying away from a stock costs nothing.
     trades = {"ranking": 2, "buy": 1, "avoid": 0}[card.kind]
-    return trades * COST_BP[card.group]
+    return trades * COST_BP[group or card.group]
+
+
+def team_size(card: Card) -> int | None:
+    """How many signs like this one have to be joined to earn something after costs.
+
+    Signs that have nothing in common and rank the same stocks add up: four of them
+    earn twice as much as one, and pay the costs once. Signs of rare events hardly ever
+    meet in the same stock. Each of them pays for its own trades, so there is no team.
+    """
+    if card.kind != "ranking":
+        return None
+    goal = costs_bp(card) + SMALL_EDGE_BP
+    return max(1, ceil(round((goal / before_costs_bp(card)) ** 2, 6)))
 
 
 def chance(target: float, visible: float) -> float:
@@ -231,39 +250,57 @@ def pays(card: Card, years: float) -> bool:
 
 
 def knows(card: Card, years: float) -> bool:
-    """Whether a test could show that the sign knows something, before any cost."""
-    # An unmeasured effect is a guess at its upper end, so nothing is given away there.
-    share = 1.0 if card.effect_bp is None else TEAM_SHARE
-    return enough(card, years, before_costs_bp(card), share)
+    """Whether a test could show that a ranking knows something, before any cost."""
+    if card.kind != "ranking":
+        return False
+    # An unmeasured effect is a guess at its upper end. And with few separate periods
+    # more worthless ideas look good. Nothing is given away in either case.
+    sure = card.effect_bp is None or stretches(card, years) < FEW_STRETCHES
+    return enough(card, years, before_costs_bp(card), 1.0 if sure else TEAM_SHARE)
 
 
 def check(card: Card, studies: frozenset[str], today: date) -> dict:
     """Say `go`, `team`, `log` or `stop`, and why. `studies` are those that we know.
 
-    `team` means that the sign cannot pay alone, but that a test could show whether it
-    knows something. `log` means that only unseen cases are missing, and that a free
-    nightly log on paper would collect them soon enough.
+    `team` means that a test could not show that a ranking pays alone, but could show
+    whether it knows something. `log` means that only unseen cases are missing, and that
+    a free nightly log on paper would collect them soon enough.
     """
     years = fresh_years(card, today)
-    alone, before = left_bp(card), before_costs_bp(card)
+    alone, before, size = left_bp(card), before_costs_bp(card), team_size(card)
     visible = visible_bp(card, years)
-    reasons = _faults(card, studies, today, before)
-    if reasons:
+
+    def wait(question) -> int | None:
+        later = range(1, LONGEST + 1)
+        return next((more for more in later if question(card, years + more)), None)
+
+    if reasons := _faults(card, studies, today, before, alone, size):
         verdict = "stop"
     elif pays(card, years):
         verdict = "go"
     elif knows(card, years):
         verdict, reasons = "team", _shortfalls(card, years, alone, "after costs")
+        reasons.append(
+            f"{size} such signs together would leave {_percent(SMALL_EDGE_BP)} or more "
+            "after costs, if they have nothing in common."
+        )
+        if (more := wait(pays)) is not None and more <= LOG_YEARS:
+            reasons.append(
+                f"In about {_years(more)} a test could also show that it pays alone."
+            )
     else:
-        later = (years + more for more in range(1, LONGEST + 1))
-        waits = (n for n, y in enumerate(later, 1) if pays(card, y) or knows(card, y))
-        wait = next(waits, None)
-        verdict = "log" if wait is not None and wait <= LOG_YEARS else "stop"
-        reasons = _shortfalls(card, years, before, "before costs")
+        # Whatever could pay alone would also be seen before costs, so a ranking gets
+        # the answer to the first question first.
+        ranked = card.kind == "ranking"
+        more = wait(knows if ranked else pays)
+        verdict = "log" if more is not None and more <= LOG_YEARS else "stop"
+        target, when = (before, "before costs") if ranked else (alone, "after costs")
+        reasons = _shortfalls(card, years, target, when)
+        aim = "that it knows something" if ranked else "that it pays"
         reasons.append(
             f"Even {LONGEST} more years would not bring enough unseen cases."
-            if wait is None
-            else f"Enough unseen cases in about {_years(wait)} from now."
+            if more is None
+            else f"In about {_years(more)} a test could show {aim}."
         )
     measured = card.effect_bp is not None
     return {
@@ -280,11 +317,17 @@ def check(card: Card, studies: frozenset[str], today: date) -> dict:
         "chance_to_know": round(chance(before, visible), 2) if years else 0.0,
         "after_costs_bp": round(alone, 1) if measured else None,
         "chance_to_pay": round(chance(alone, visible), 2) if years else 0.0,
+        "team_size": size,
     }
 
 
 def _faults(
-    card: Card, studies: frozenset[str], today: date, before: float
+    card: Card,
+    studies: frozenset[str],
+    today: date,
+    before: float,
+    alone: float,
+    size: int | None,
 ) -> list[str]:
     """What waiting would not repair."""
     reasons = []
@@ -308,6 +351,10 @@ def _faults(
     elif card.spread_bp is not None:
         if card.spread_bp < SPREAD_LEAST * usual_spread(card):
             reasons.append("The spread is smaller than in any of our studies.")
+    if (card.cost_bp is None) != (card.cost_from is None):
+        reasons.append("A cost needs its source, and a source its cost.")
+    elif card.cost_bp is not None and card.cost_bp < costs_bp(card, "large"):
+        reasons.append("The cost is below that of the largest stocks.")
     if card.closest is not None and card.closest not in studies:
         reasons.append(f"There is no study called {card.closest}.")
     if card.dollars > 0:
@@ -317,10 +364,16 @@ def _faults(
             f"Half of the effect is {_percent(before)} before costs. "
             f"Below {_percent(SMALL_EDGE_BP)} it is not worth having."
         )
-    if (together := sqrt(TEAM_LEAST) * before) <= (costs := costs_bp(card)):
+    elif size is None and alone < SMALL_EDGE_BP:
         reasons.append(
-            f"Three such signs together would earn {_percent(together)} at best, and "
-            f"their trades cost {_percent(costs)}."
+            f"It would leave {_percent(alone)} after costs. "
+            f"Below {_percent(SMALL_EDGE_BP)} it is not worth having."
+        )
+    elif size is not None and size > TEAM_MOST:
+        reasons.append(
+            f"It would take {size} such signs to leave {_percent(SMALL_EDGE_BP)} after "
+            f"their costs of {_percent(costs_bp(card))}. More than {TEAM_MOST} with "
+            "nothing in common are not to be expected."
         )
     return reasons
 
