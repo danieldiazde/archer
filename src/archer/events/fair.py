@@ -189,6 +189,7 @@ def save_prices(
     root: Path,
     *,
     floor: float = FLOOR,
+    start: date = PRICES_FROM,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     until: Callable[[], bool] = lambda: False,
 ) -> dict:
@@ -208,9 +209,7 @@ def save_prices(
     for number, part in enumerate(parts):
         if number and until():
             break
-        earnings.save_prices(
-            root, clock=clock, extra=part, floor=floor, start=PRICES_FROM
-        )
+        earnings.save_prices(root, clock=clock, extra=part, floor=floor, start=start)
         asked |= set(part)
     have = _had(root)
     report = {

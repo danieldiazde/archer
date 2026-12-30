@@ -29,7 +29,7 @@ CHUNK = 4_000_000
 VISIBLE = 2.8
 # Registered attempts so far: the rows of the table in
 # docs/decisions/0015-stopping-rule.md. A test keeps both equal.
-ATTEMPTS = 14
+ATTEMPTS = 15
 # Two draws that differ only by rounding count as equally good.
 EQUAL = 1e-12
 # The past year without its last month, and the last month, in sessions.
@@ -55,6 +55,8 @@ class Plan:
     stretch: int | None = None
     # How often luck may do as well. Several signs that are judged together share it.
     luck: float = LUCK
+    # Without costs, the question is what a signal knows. Such a pass earns nothing.
+    charged: bool = True
 
 
 def judge(
@@ -123,6 +125,8 @@ def judge(
         "verdict": verdict,
         "by_group": _by_group(table, plan, draws, seed),
     }
+    if not plan.charged:
+        report["before_costs"] = True
     if ranking:
         least = table["least"]
         report["favorites_bp"] = _bp(_mean(*sides[0]))
@@ -359,7 +363,7 @@ def _measure(
         kept &= ~hit
 
     at, column, tier, own, peers = (x[kept] for x in (at, column, tier, own, peers))
-    costs = np.array([bp / 1e4 for _, _, bp in TIERS])
+    costs = np.array([bp / 1e4 if plan.charged else 0.0 for _, _, bp in TIERS])
     table = pd.DataFrame(
         {
             "at": at,

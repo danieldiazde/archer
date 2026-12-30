@@ -18,6 +18,8 @@ Every idea counts as an attempt, also the failed ones. The [full list](docs/deci
 | [Sell under 100 shares into small buyback offers](docs/studies/small-offers.md) | Too rare to matter: 17 offers in twelve years |
 | [Let the AI pick stocks from releases it has never seen](docs/studies/unseen-releases.md) | The first of two seasons gave no clear answer |
 | [The same picks, bought at the first open after the release](docs/studies/unseen-first-open.md) | Decided in January 2027 by the second season |
+| [Judge a stock by the kind of report its company files](docs/studies/filing-sweep.md) | One of 27 kinds looked useful from 2004 to 2014. It did not repeat after 2015 |
+| [Follow world news to the companies that sell there](docs/studies/foreign-sales.md) | Not run yet. It covers more than ten years at once |
 | [Avoid companies that rewrite their reports](docs/studies/report-changes.md) | No sign of it in 58,294 reports: those that changed least did 0.18% worse after costs |
 
 If no idea survives its costs by December 31, 2027, Archer [gives up the goal of making money](docs/decisions/0015-stopping-rule.md) and stays a research project.

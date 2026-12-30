@@ -9,7 +9,7 @@ from ..reader.calls import Calls
 from ..reader.earnings import parse
 from ..reader.errand import Errand
 from ..reader.models import HAIKU_BATCH, study_limit
-from . import changes, crowd, earnings, fair, late, offers, prices, unseen
+from . import changes, crowd, earnings, fair, foreign, late, offers, prices, unseen
 from .edgar import Edgar, Pace
 from .files import read_rows
 from .study import clock_check, collect, measure
@@ -77,6 +77,17 @@ def _fair(args: argparse.Namespace) -> dict:
     return fair.measure(root)
 
 
+def _foreign(args: argparse.Namespace) -> dict:
+    root = args.root
+    if args.command == "foreign-collect":
+        return foreign.collect(Edgar(), root, only=args.only)
+    if args.command == "foreign-prices":
+        return foreign.save_prices(root)
+    if args.command == "foreign-companies":
+        return foreign.describe(Edgar(), root)
+    return foreign.measure(root)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
@@ -136,13 +147,19 @@ def main() -> None:
         step = commands.add_parser(name, help=text)
         if name == "fair-collect":
             step.add_argument("--only", nargs="+", help="some tickers, for a check")
+    for name, text in (
+        ("foreign-collect", "save the table of foreign sales and its companies"),
+        ("foreign-prices", "freeze prices for those companies and for the places"),
+        ("foreign-companies", "save when each report became public"),
+        ("foreign-measure", "judge the study of foreign sales"),
+    ):
+        step = commands.add_parser(name, help=text)
+        if name == "foreign-collect":
+            step.add_argument("--only", nargs="+", help="some tickers, for a check")
     args = parser.parse_args()
-    if args.command.startswith("fair-"):
-        report = _fair(args)
-    elif args.command.startswith("changes-"):
-        report = _changes(args)
-    elif args.command.startswith("unseen-"):
-        report = _unseen(args)
+    own = {"changes": _changes, "fair": _fair, "foreign": _foreign, "unseen": _unseen}
+    if run := own.get(args.command.partition("-")[0]):
+        report = run(args)
     elif args.command == "collect":
         edgar = Edgar()
         report = collect(edgar, args.root, count=args.companies)

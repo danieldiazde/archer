@@ -52,11 +52,11 @@ def one_day(returns, scores=None, dollars=LARGE, events=None, **plan):
 SCORES = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3]
 
 
-def tied(top, dollars=LARGE):
+def tied(top, dollars=LARGE, **plan):
     returns = np.zeros(30)
     returns[3:7] = 0.5
     returns[7:10] = [0.0, top, 2 * top]
-    return one_day(returns, SCORES, dollars)
+    return one_day(returns, SCORES, dollars, **plan)
 
 
 def test_tied_scores_share_the_places():
@@ -76,6 +76,19 @@ def test_tied_scores_share_the_places():
 def test_a_gross_spread_below_the_cost_of_both_sides_is_a_loss():
     report = tied(0.0029, SMALL)
     assert report["main_bp"] == 30.0 - 120.0
+
+
+def test_what_a_signal_knows_is_asked_before_costs():
+    free, paid = tied(0.0029, SMALL, charged=False), tied(0.0029, SMALL)
+    # The gap is 30/29 * 0.29% = 30 bp, and both sides cost 60 bp.
+    assert free["main_bp"] == 30.0 and paid["main_bp"] == -90.0
+    assert free["favorites_bp"] - paid["favorites_bp"] == 60.0
+    assert free["least_liked_bp"] == paid["least_liked_bp"]
+    assert free["luck"] < paid["luck"]
+    assert free["before_costs"] and "before_costs" not in paid
+    returns = np.zeros(11)
+    returns[0] = 0.05
+    assert one_day(returns, events=[0], charged=False)["main_bp"] == 500.0
 
 
 def test_weights_of_a_cell():
