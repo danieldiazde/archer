@@ -12,8 +12,11 @@ from archer.ideas.check import (
     EVENTS_BP,
     RANKING_BP,
     SHARED,
+    TEAM_CHANCE,
+    TEAM_SHARE,
     UNMEASURED_BP,
     Card,
+    before_costs_bp,
     chance,
     check,
     counted,
@@ -30,6 +33,7 @@ RAW = {
     "name": "Silence",
     "claim": "Silent companies do worse for a month.",
     "why": "Nobody reads what is missing.",
+    "reason": "unread",
     "against": "Some price vendors sell this.",
     "new_information": True,
     "kind": "avoid",
@@ -76,15 +80,94 @@ def test_a_good_idea_may_go_and_its_numbers_can_be_checked_by_hand():
     assert answer(card()) == {
         "name": "Silence",
         "verdict": "go",
+        "reason": "unread",
         "reasons": [],
         "warnings": [],
         "new_information": True,
         "unseen_years": 10,
         "unseen_cases": 10_000,
-        "expected_bp": 150.0,
         "visible_bp": 104.9,
-        "chance": 0.98,
+        # Staying away from a stock costs nothing, so both questions are one.
+        "before_costs_bp": 150.0,
+        "chance_to_know": 0.98,
+        "after_costs_bp": 150.0,
+        "chance_to_pay": 0.98,
     }
+
+
+# World news through foreign sales, as it was known before its test: 9,240 cases a
+# year, a gap of 0.80% a month, and twelve unseen years.
+WORLD = {
+    "kind": "ranking",
+    "cases_a_year": 9240.0,
+    "effect_bp": 80.0,
+    "seen_from": 1990,
+    "seen_to": 2014,
+    "test_from": 2015,
+    "test_to": 2026,
+}
+
+
+def test_a_sign_that_cannot_pay_alone_may_still_be_tested_for_the_team():
+    # Half of 0.80% is left, and two trades cost 0.50%.
+    # 2.8 x 11% x sqrt(10/110,880 + 0.04 x 21 / 3,024) = 0.5909%.
+    got = answer(card(**WORLD))
+    assert (got["verdict"], got["visible_bp"]) == ("team", 59.1)
+    assert (got["before_costs_bp"], got["after_costs_bp"]) == (40.0, -10.0)
+    assert (got["chance_to_know"], got["chance_to_pay"]) == (0.47, 0.01)
+    assert got["reasons"] == ["Alone it would leave -0.10% after costs."]
+    # A sign that can pay alone is asked that, also if it could join a team.
+    assert answer(card(**WORLD | {"effect_bp": 240.0}))["verdict"] == "go"
+
+
+def test_a_place_in_the_team_needs_a_test_that_shows_the_effect_in_40_of_100():
+    visible = visible_bp(card(**WORLD), 12)
+    assert chance(TEAM_SHARE * visible, visible) == pytest.approx(TEAM_CHANCE)
+    edge = 2 * TEAM_SHARE * visible
+    good, bad = (answer(card(**WORLD | {"effect_bp": edge * x})) for x in (1.01, 0.99))
+    assert good["verdict"] == "team"
+    # One more year is enough for the other one.
+    assert bad["verdict"] == "log"
+    assert "is expected before costs" in bad["reasons"][0]
+    # Alone, 80% is asked for, as ever.
+    alone = visible + 50
+    pay, not_quite = (
+        answer(card(**WORLD | {"effect_bp": 2 * alone + x})) for x in (0.1, -0.1)
+    )
+    assert (pay["verdict"], not_quite["verdict"]) == ("go", "team")
+    assert "is expected after costs" in not_quite["reasons"][0]
+
+
+def test_more_real_signs_than_lucky_ones_get_a_place():
+    # One idea in ten is real. About 4 of 100 worthless signs look like they know
+    # something, as measured for the first study with two questions.
+    assert 0.1 * TEAM_CHANCE > 0.9 * 0.04
+
+
+def test_three_signs_together_have_to_pay_for_their_trades():
+    # In small stocks two trades cost 1.20%, and √3 x 0.69% is less than that.
+    one = WORLD | {"group": "small", "cases_a_year": 1e6}
+    short = answer(card(**one | {"effect_bp": 138.0}))
+    assert short["verdict"] == "stop"
+    assert short["reasons"] == [
+        "Three such signs together would earn 1.20% at best, and their trades cost "
+        "1.20%."
+    ]
+    assert answer(card(**one | {"effect_bp": 139.0}))["verdict"] == "team"
+
+
+def test_an_unmeasured_sign_gets_no_discount_for_the_team():
+    # A guess at the upper end has to be clearly visible. 1.50% before costs is, and
+    # what is left of it after costs is not.
+    one = unmeasured(kind="ranking", group="small", cases_a_year=1000)
+    visible = visible_bp(one, 10)
+    assert left_bp(one) < TEAM_SHARE * visible < visible < before_costs_bp(one)
+    assert left_bp(one) == 30.0
+    got = answer(one)
+    assert got["verdict"] == "team"
+    assert got["warnings"][0].startswith("Nobody has measured this, so 1.50% before")
+    few = answer(unmeasured(kind="ranking", group="small", cases_a_year=450))
+    assert few["verdict"] == "log" and "more than 1.50% before costs" in str(few)
 
 
 # What the finished studies really measured: kind, sessions held, cases, years, spread
@@ -138,7 +221,8 @@ def test_the_chance_to_see_an_effect():
     assert chance(100, 100) == pytest.approx(0.80, abs=0.001)
     assert chance(1.96, 2.8) == pytest.approx(0.5, abs=0.001)
     assert chance(0, 100) == pytest.approx(0.025)
-    assert answer(card(seen_to=2025, seen_from=2016))["chance"] == 0.0
+    used = answer(card(seen_to=2025, seen_from=2016))
+    assert used["chance_to_know"] == used["chance_to_pay"] == 0.0
 
 
 def test_more_cases_of_the_same_weeks_stop_helping():
@@ -179,9 +263,10 @@ def test_an_unmeasured_effect_pays_its_costs_too():
     assert left_bp(unmeasured()) == 150.0
     assert left_bp(unmeasured(kind="buy", group="small")) == 90.0
     assert left_bp(unmeasured(kind="ranking", group="large")) == 130.0
+    assert before_costs_bp(unmeasured(kind="ranking", group="small")) == 150.0
     got = answer(unmeasured(kind="ranking", group="small", horizon=5))
-    assert got["verdict"] == "stop"
-    assert got["reasons"][0].startswith("The largest plausible effect leaves -0.45%")
+    assert (got["verdict"], got["chance_to_pay"]) == ("team", 0.0)
+    assert got["reasons"] == ["Alone it would leave -0.45% after costs."]
 
 
 def test_years_that_someone_saw_do_not_count():
@@ -218,12 +303,13 @@ def test_a_lead_from_all_our_years_has_to_wait_for_new_cases():
 
 
 def test_an_idea_is_only_logged_if_the_answer_comes_within_three_years():
-    one = {"cases_a_year": 100, "effect_bp": 560.0}
-    needed = next(y for y in range(1, 31) if visible_bp(card(**one), y) <= 280)
-    assert needed == 5
+    # Half of 3.30% has to show in 40 of 100 tests.
+    one = {"cases_a_year": 100, "effect_bp": 330.0}
+    seen = (y for y in range(1, 31) if TEAM_SHARE * visible_bp(card(**one), y) <= 165)
+    assert next(seen) == 5
     assert answer(card(**one, test_from=2024))["verdict"] == "log"
     assert answer(card(**one, test_from=2025))["verdict"] == "stop"
-    assert answer(card(**one, test_from=2021))["verdict"] == "go"
+    assert answer(card(**one, test_from=2021))["verdict"] == "team"
 
 
 def test_too_few_cases_and_too_few_years_are_named():
@@ -254,10 +340,10 @@ def test_an_effect_that_no_test_can_see_stops():
 
 
 def test_an_effect_that_costs_eat_stops():
-    got = answer(card(kind="buy", cases_a_year=1e6, effect_bp=99.0))
+    got = answer(card(kind="buy", cases_a_year=1e6, effect_bp=49.8))
     assert got["verdict"] == "stop"
-    assert got["reasons"][0].startswith("Half of the effect leaves 0.24%")
-    assert "not worth" not in str(answer(card(kind="buy", effect_bp=100.0))["reasons"])
+    assert got["reasons"][0].startswith("Half of the effect is 0.25% before costs.")
+    assert "not worth" not in str(answer(card(kind="buy", effect_bp=50.0))["reasons"])
 
 
 @pytest.mark.parametrize("held", [5, 21, 63])
@@ -266,7 +352,7 @@ def test_an_idea_nobody_measured_needs_a_test_that_sees_a_plausible_size(held):
     one = {"horizon": held, "spread_from": "Counted"}
     edge = EVENTS_BP[held] * UNMEASURED_BP[held] / visible_bp(card(horizon=held), 10)
     good = answer(unmeasured(**one, spread_bp=edge * 0.999))
-    assert (good["verdict"], good["expected_bp"]) == ("go", None)
+    assert (good["verdict"], good["after_costs_bp"]) == ("go", None)
     assert good["warnings"][0].startswith("Nobody has measured this")
     bad = answer(unmeasured(**one, spread_bp=edge * 1.001))
     assert bad["verdict"] == "log"
@@ -299,7 +385,7 @@ def test_an_open_question_stops(changes, reason):
 
 def test_a_test_and_its_evidence_may_be_one_year_long():
     one = card(seen_from=2015, seen_to=2015, test_from=2025, test_to=2025)
-    assert not any("before" in reason for reason in answer(one)["reasons"])
+    assert not any("start" in reason for reason in answer(one)["reasons"])
 
 
 def test_a_known_study_and_a_sourced_spread_may_go():
@@ -311,6 +397,8 @@ def test_a_known_study_and_a_sourced_spread_may_go():
     "changes",
     [
         {"why": " "},
+        {"reason": "a good story"},
+        {"reason": None},
         {"searched": ""},
         {"difference": None},
         {"horizon": 10},
@@ -329,31 +417,42 @@ def test_a_card_with_a_wrong_field_is_refused(changes):
 
 
 def test_the_order_is_answer_then_new_then_measured_then_the_clearest():
-    line = {"new_information": True, "chance": 0.5, "expected_bp": 90.0}
+    line = {"new_information": True, "before_costs_bp": 90.0}
+    line |= {"chance_to_know": 0.5, "chance_to_pay": 0.5}
     rows = [
-        line | {"name": "ba", "verdict": "go", "expected_bp": None, "chance": 0.99},
-        line | {"name": "e", "verdict": "stop", "chance": 0.9},
-        line | {"name": "d", "verdict": "log"},
-        line | {"name": "c", "verdict": "go", "new_information": False},
-        line | {"name": "b", "verdict": "go"},
-        line | {"name": "a", "verdict": "go", "chance": 0.8},
+        line | {"name": "3", "verdict": "go", "before_costs_bp": None},
+        line | {"name": "8", "verdict": "stop", "chance_to_know": 0.9},
+        line | {"name": "7", "verdict": "log"},
+        line | {"name": "6", "verdict": "team", "chance_to_pay": 0.9},
+        line | {"name": "5", "verdict": "team", "chance_to_know": 0.7},
+        line | {"name": "4", "verdict": "go", "new_information": False},
+        line | {"name": "2", "verdict": "go", "chance_to_know": 0.9},
+        line | {"name": "1", "verdict": "go", "chance_to_pay": 0.8},
     ]
-    assert [row["name"] for row in in_order(rows)] == ["a", "b", "ba", "c", "d", "e"]
+    assert [row["name"] for row in in_order(rows)] == list("12345678")
 
 
 def test_the_text_holds_the_numbers_and_the_chance_of_luck():
-    text = describe([answer(card()), answer(unmeasured(name="Hunch"))])
-    assert text.splitlines()[:3] == [
+    hunch = answer(unmeasured(name="Hunch"))
+    news = answer(card(**WORLD, name="News", reason="unjoined"))
+    text = describe([hunch, news, answer(card())])
+    assert text.splitlines()[:4] == [
         "GO  Silence",
-        "    10,000 unseen cases in 10 years. Expected after costs: 1.50%. "
-        "Visible from 1.05%.",
-        "    If the effect is real, the test shows it in 98% of cases.",
+        "    10,000 unseen cases in 10 years. Clearly visible from 1.05%. Reason: "
+        "unread.",
+        "    Does it know something, before costs? Expected: 1.50%. If that is real, "
+        "the test shows it in 98% of cases.",
+        "    Does it pay alone, after costs? Expected: 1.50%. If that is real, the "
+        "test shows it in 98% of cases.",
     ]
-    assert "Expected after costs: unmeasured." in text
+    assert "Does it pay alone, after costs? Expected: unmeasured." in text
     assert (
-        "    Careful: Nobody has measured this, so 1.50% after costs was assumed."
+        "    Careful: Nobody has measured this, so 1.50% before costs was assumed."
         in text
     )
+    told = text[text.index("TEAM  News") :]
+    assert "Reason: unjoined." in told and "in 47% of cases" in told
+    assert "    Alone it would leave -0.10% after costs." in told
     luck = bench.lucky_chance(bench.ATTEMPTS + 1)
     assert text.endswith(f"has passed at least one is {luck:.0%}.")
 

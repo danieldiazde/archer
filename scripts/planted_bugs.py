@@ -1543,8 +1543,8 @@ BUGS = (
     Bug(
         "idea-unmeasured-costs-nothing",
         "ideas/check.py",
-        "return UNMEASURED_BP[card.horizon] - costs",
-        "return UNMEASURED_BP[card.horizon]",
+        "return before_costs_bp(card) - costs_bp(card)",
+        "return before_costs_bp(card) - costs_bp(card) * (card.effect_bp is not None)",
         tests="test_idea_check.py",
     ),
     Bug(
@@ -1851,6 +1851,42 @@ BUGS = (
         "if set(lost) & set(LARGEST) or len(lost) > MOST_PLACES_LOST:",
         "if set(lost) & set(LARGEST):",
         tests="test_foreign.py",
+    ),
+    # The two questions of the idea checker
+    Bug(
+        "idea-calls-every-team-sign-a-go",
+        "ideas/check.py",
+        'verdict, reasons = "team", _shortfalls(',
+        'verdict, reasons = "go", _shortfalls(',
+        tests="test_idea_check.py",
+    ),
+    Bug(
+        "idea-team-asks-after-costs",
+        "ideas/check.py",
+        "return enough(card, years, before_costs_bp(card), share)",
+        "return enough(card, years, left_bp(card), share)",
+        tests="test_idea_check.py",
+    ),
+    Bug(
+        "idea-team-discount-for-a-guess",
+        "ideas/check.py",
+        "share = 1.0 if card.effect_bp is None else TEAM_SHARE",
+        "share = TEAM_SHARE",
+        tests="test_idea_check.py",
+    ),
+    Bug(
+        "idea-team-never-pays-its-trades",
+        "ideas/check.py",
+        "if (together := sqrt(TEAM_LEAST) * before) <= (costs := costs_bp(card)):",
+        "if (together := sqrt(TEAM_LEAST) * before) <= (costs := 0.0):",
+        tests="test_idea_check.py",
+    ),
+    Bug(
+        "idea-alone-needs-as-little-as-a-team",
+        "ideas/check.py",
+        "return enough(card, years, left_bp(card))",
+        "return enough(card, years, left_bp(card), TEAM_SHARE)",
+        tests="test_idea_check.py",
     ),
 )
 

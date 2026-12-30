@@ -25,6 +25,15 @@ from ..records import Contract, Identifier
 
 # Published effects are about half as large in later years and after publication.
 KEPT = 0.5
+# A sign that has to pay alone needs a test that shows it 80% of the time. For a place
+# in the team less is enough, because the team is tested again. At 40%, more real signs
+# than lucky ones get a place even if only one idea in ten is real (docs/ideas.md).
+TEAM_CHANCE = 0.40
+# The share of the visible effect that shows that often.
+TEAM_SHARE = (NormalDist().inv_cdf(0.975) + NormalDist().inv_cdf(TEAM_CHANCE)) / VISIBLE
+# The smallest team. Three signs that have nothing in common earn √3 times as much as
+# one, and pay the costs once (docs/decisions/0022-team.md).
+TEAM_LEAST = 3
 # How much one case differs from the next, by sessions held: the middle of our finished
 # studies. Single events jump more than the many stocks of a ranking.
 EVENTS_BP = {5: 950.0, 21: 1800.0, 63: 3100.0}
@@ -48,6 +57,9 @@ Year = Annotated[int, Field(ge=1900, le=2100)]
 # US stocks trade in cents since April 2001. Our costs would be wrong before that.
 TestYear = Annotated[int, Field(ge=2002, le=2100)]
 Basis = Annotated[float, Field(gt=0)]
+# Why the price is slow. Signs of a team have to differ in this, so that they do not
+# all stop working at once.
+Reason = Literal["unread", "unjoined", "forced", "crowd", "risk"]
 
 
 class Card(Contract):
@@ -56,6 +68,7 @@ class Card(Contract):
     name: Identifier
     claim: Identifier  # one sentence that a test can prove wrong
     why: Identifier  # why the price does not show it yet
+    reason: Reason  # the same in one word, see docs/ideas.md
     against: Identifier  # the best evidence or argument against it
     new_information: bool
     kind: Literal["ranking", "buy", "avoid"]
@@ -171,17 +184,24 @@ def usual_spread(card: Card) -> float:
     return (RANKING_BP if card.kind == "ranking" else EVENTS_BP)[card.horizon]
 
 
+def before_costs_bp(card: Card) -> float:
+    """What is probably left of the effect. An effect that nobody has measured counts
+    as the largest plausible one."""
+    if card.effect_bp is None or card.effect_sessions is None:
+        return UNMEASURED_BP[card.horizon]
+    # A position that ends sooner gets only its share of a slow effect.
+    return KEPT * min(1.0, card.horizon / card.effect_sessions) * card.effect_bp
+
+
 def left_bp(card: Card) -> float:
-    """What is probably left of the effect after costs. An effect that nobody has
-    measured counts as the largest plausible one."""
+    """The same after costs, for a sign that is traded alone."""
+    return before_costs_bp(card) - costs_bp(card)
+
+
+def costs_bp(card: Card) -> float:
     # A ranking pays on both sides. Staying away from a stock costs nothing.
     trades = {"ranking": 2, "buy": 1, "avoid": 0}[card.kind]
-    costs = trades * COST_BP[card.group]
-    if card.effect_bp is None or card.effect_sessions is None:
-        return UNMEASURED_BP[card.horizon] - costs
-    # A position that ends sooner gets only its share of a slow effect.
-    share = min(1.0, card.horizon / card.effect_sessions)
-    return KEPT * share * card.effect_bp - costs
+    return trades * COST_BP[card.group]
 
 
 def chance(target: float, visible: float) -> float:
@@ -194,52 +214,77 @@ def stretches(card: Card, years: float) -> float:
     return years * YEAR / (HOLDINGS * card.horizon)
 
 
-def enough(card: Card, years: float, target: float) -> bool:
-    """Whether a common test of that many unseen years could show the effect."""
+def enough(card: Card, years: float, target: float, share: float = 1.0) -> bool:
+    """Whether a common test of that many unseen years could show the effect. `share`
+    is the part of the clearly visible effect that is asked for."""
     return (
-        card.cases_a_year * years >= Plan(card.kind).least
+        target >= SMALL_EDGE_BP
+        and card.cases_a_year * years >= Plan(card.kind).least
         and stretches(card, years) >= STRETCHES_LEAST
-        and visible_bp(card, years) <= target
+        and share * visible_bp(card, years) <= target
     )
 
 
-def check(card: Card, studies: frozenset[str], today: date) -> dict:
-    """Say `go`, `log` or `stop`, and why. `studies` are the names of those we know.
+def pays(card: Card, years: float) -> bool:
+    """Whether a test could show that the sign earns something after its own costs."""
+    return enough(card, years, left_bp(card))
 
-    `log` means that only unseen cases are missing, and that a free nightly log on paper
-    would collect them soon enough.
+
+def knows(card: Card, years: float) -> bool:
+    """Whether a test could show that the sign knows something, before any cost."""
+    # An unmeasured effect is a guess at its upper end, so nothing is given away there.
+    share = 1.0 if card.effect_bp is None else TEAM_SHARE
+    return enough(card, years, before_costs_bp(card), share)
+
+
+def check(card: Card, studies: frozenset[str], today: date) -> dict:
+    """Say `go`, `team`, `log` or `stop`, and why. `studies` are those that we know.
+
+    `team` means that the sign cannot pay alone, but that a test could show whether it
+    knows something. `log` means that only unseen cases are missing, and that a free
+    nightly log on paper would collect them soon enough.
     """
-    years, target = fresh_years(card, today), left_bp(card)
+    years = fresh_years(card, today)
+    alone, before = left_bp(card), before_costs_bp(card)
     visible = visible_bp(card, years)
-    reasons, verdict = _faults(card, studies, today, target), "go"
+    reasons = _faults(card, studies, today, before)
     if reasons:
         verdict = "stop"
-    elif not enough(card, years, target):
-        more = (m for m in range(1, LONGEST + 1) if enough(card, years + m, target))
-        wait = next(more, None)
+    elif pays(card, years):
+        verdict = "go"
+    elif knows(card, years):
+        verdict, reasons = "team", _shortfalls(card, years, alone, "after costs")
+    else:
+        later = (years + more for more in range(1, LONGEST + 1))
+        waits = (n for n, y in enumerate(later, 1) if pays(card, y) or knows(card, y))
+        wait = next(waits, None)
         verdict = "log" if wait is not None and wait <= LOG_YEARS else "stop"
-        reasons = _shortfalls(card, years, target)
+        reasons = _shortfalls(card, years, before, "before costs")
         reasons.append(
             f"Even {LONGEST} more years would not bring enough unseen cases."
             if wait is None
             else f"Enough unseen cases in about {_years(wait)} from now."
         )
+    measured = card.effect_bp is not None
     return {
         "name": card.name,
         "verdict": verdict,
+        "reason": card.reason,
         "reasons": reasons,
-        "warnings": _warnings(card, years, target),
+        "warnings": _warnings(card, years),
         "new_information": card.new_information,
         "unseen_years": round(years, 1),
         "unseen_cases": round(card.cases_a_year * years),
-        "expected_bp": None if card.effect_bp is None else round(target, 1),
         "visible_bp": round(visible, 1) if years else None,
-        "chance": round(chance(target, visible), 2) if years else 0.0,
+        "before_costs_bp": round(before, 1) if measured else None,
+        "chance_to_know": round(chance(before, visible), 2) if years else 0.0,
+        "after_costs_bp": round(alone, 1) if measured else None,
+        "chance_to_pay": round(chance(alone, visible), 2) if years else 0.0,
     }
 
 
 def _faults(
-    card: Card, studies: frozenset[str], today: date, target: float
+    card: Card, studies: frozenset[str], today: date, before: float
 ) -> list[str]:
     """What waiting would not repair."""
     reasons = []
@@ -267,18 +312,25 @@ def _faults(
         reasons.append(f"There is no study called {card.closest}.")
     if card.dollars > 0:
         reasons.append(f"It costs ${card.dollars:,.2f}. The owner decides on money.")
-    if target < SMALL_EDGE_BP:
-        what = "The largest plausible" if card.effect_bp is None else "Half of the"
+    if before < SMALL_EDGE_BP:
         reasons.append(
-            f"{what} effect leaves {_percent(target)} after costs. "
+            f"Half of the effect is {_percent(before)} before costs. "
             f"Below {_percent(SMALL_EDGE_BP)} it is not worth having."
+        )
+    if (together := sqrt(TEAM_LEAST) * before) <= (costs := costs_bp(card)):
+        reasons.append(
+            f"Three such signs together would earn {_percent(together)} at best, and "
+            f"their trades cost {_percent(costs)}."
         )
     return reasons
 
 
-def _shortfalls(card: Card, years: float, target: float) -> list[str]:
+def _shortfalls(card: Card, years: float, target: float, when: str) -> list[str]:
+    """Why a test cannot show an effect of this size, before or after costs."""
     if not years:
         return ["Every year of the test was already seen."]
+    if target < SMALL_EDGE_BP:
+        return [f"Alone it would leave {_percent(target)} {when}."]
     reasons, least = [], Plan(card.kind).least
     if (cases := card.cases_a_year * years) < least:
         reasons.append(f"Only {cases:,.0f} unseen cases. A test needs {least}.")
@@ -287,22 +339,24 @@ def _shortfalls(card: Card, years: float, target: float) -> list[str]:
         reasons.append(f"Only {_years(years)} unseen. A test needs {needed}.")
     if (visible := visible_bp(card, years)) > target:
         reasons.append(
-            f"The test sees an effect from {_percent(visible)}. "
+            f"The test clearly sees an effect from {_percent(visible)}. "
             + (
-                f"Nobody has measured it, and more than {_percent(target)} is rare."
+                f"Nobody has measured it, and more than {_percent(target)} {when} "
+                "is rare."
                 if card.effect_bp is None
-                else f"{_percent(target)} is expected."
+                else f"{_percent(target)} is expected {when}."
             )
         )
     return reasons
 
 
-def _warnings(card: Card, years: float, target: float) -> list[str]:
+def _warnings(card: Card, years: float) -> list[str]:
     """What a reader has to know, whatever the answer is."""
     warnings = []
     if card.effect_bp is None:
         warnings.append(
-            f"Nobody has measured this, so {_percent(target)} after costs was assumed. "
+            f"Nobody has measured this, so {_percent(before_costs_bp(card))} before "
+            "costs was assumed. "
             "If a page gives a number for it or for something close, that one decides."
         )
     if STRETCHES_LEAST <= stretches(card, years) < FEW_STRETCHES:
@@ -323,15 +377,15 @@ def _percent(bp: float) -> str:
 
 
 def in_order(answers: list[dict]) -> list[dict]:
-    """Go, log, stop. Within each, new information first, then measured effects, then
-    the clearest test. The chance of an unmeasured one only rests on an assumption."""
+    """Go, team, log, stop. Within each, new information first, then measured effects,
+    then the clearest test. The chance of an unmeasured one rests on an assumption."""
     return sorted(
         answers,
         key=lambda a: (
-            ("go", "log", "stop").index(a["verdict"]),
+            ("go", "team", "log", "stop").index(a["verdict"]),
             not a["new_information"],
-            a["expected_bp"] is None,
-            -a["chance"],
+            a["before_costs_bp"] is None,
+            -a["chance_to_pay" if a["verdict"] == "go" else "chance_to_know"],
         ),
     )
 
@@ -341,15 +395,21 @@ def describe(answers: list[dict]) -> str:
     for answer in in_order(answers):
         lines.append(f"{answer['verdict'].upper()}  {answer['name']}")
         if answer["visible_bp"] is not None:
-            expected = answer["expected_bp"]
-            hope = "unmeasured" if expected is None else _percent(expected)
-            lines += [
+            lines.append(
                 f"    {answer['unseen_cases']:,} unseen cases in "
-                f"{_years(answer['unseen_years'])}. Expected after costs: {hope}. "
-                f"Visible from {_percent(answer['visible_bp'])}.",
-                f"    If the effect is real, the test shows it in {answer['chance']:.0%} "
-                "of cases.",
-            ]
+                f"{_years(answer['unseen_years'])}. Clearly visible from "
+                f"{_percent(answer['visible_bp'])}. Reason: {answer['reason']}."
+            )
+            for question, size, seen in (
+                ("Does it know something, before costs?", "before_costs", "know"),
+                ("Does it pay alone, after costs?", "after_costs", "pay"),
+            ):
+                expected = answer[f"{size}_bp"]
+                hope = "unmeasured" if expected is None else _percent(expected)
+                lines.append(
+                    f"    {question} Expected: {hope}. If that is real, the test shows "
+                    f"it in {answer[f'chance_to_{seen}']:.0%} of cases."
+                )
         lines += [f"    {reason}" for reason in answer["reasons"]]
         lines += [f"    Careful: {warning}" for warning in answer["warnings"]]
     lines.append(
