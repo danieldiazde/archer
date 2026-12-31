@@ -6,7 +6,7 @@ A test costs days and one more [attempt](decisions/0015-stopping-rule.md#attempt
 | --- | --- | --- | --- |
 | [Briefing](#the-briefing) | Every week | Code | Facts that nobody has to invent |
 | [Scout](#what-the-scout-may-read) | Every week | An AI outside this repository | A few written ideas, called cards |
-| [Checker](#the-checker) | For every card | Code | `go`, `log` or `stop` |
+| [Checker](#the-checker) | For every card | Code | `go`, `team`, `log` or `stop` |
 | Choice | When there is time | The owner | At most one new test at a time |
 
 Zero ideas is a good week. This helps Archer to choose tests. It is not new information itself.
@@ -66,23 +66,63 @@ Search and confirmation stay apart only if whoever looks for ideas does not lear
 uv run --frozen python -m archer.ideas cards.json
 ```
 
-The file holds `{"cards": [...]}`. The fields of a card are in [`ideas/check.py`](../src/archer/ideas/check.py). Among them are a sentence that a test can prove wrong, the reason why the price does not show it yet, the best argument against it, who counted the cases, where someone looked for a measured effect, in which years it was found, and the closest study we already have. A card with a missing field is refused.
+The file holds `{"cards": [...]}`. The fields of a card are in [`ideas/check.py`](../src/archer/ideas/check.py). Among them are a sentence that a test can prove wrong, the reason why the price does not show it yet, in a sentence and in [one word](#different-reasons), the best argument against it, who counted the cases, where someone looked for a measured effect, in which years it was found, and the closest study we already have. A card with a missing field is refused.
 
 It asks:
 
 1. **How many unseen cases are there?** Years that were used to find the effect do not count, unless the test uses other stocks. The running year counts as far as it has come.
-2. **What is left of the effect?** Half of the measured one, minus the cost of every trade. A position that ends sooner gets only its share.
-3. **Could our test see that?** It must show an effect of this size 80% of the time, with at least 100 cases and enough separate periods for the [common test](bench.md).
+2. **What is left of the effect?** Half of the measured one. A position that ends sooner gets only its share.
+3. **Could our test see that?** With at least 100 cases and enough separate periods for the [common test](bench.md), it asks the [two questions](decisions/0022-team.md) of every study. Does the sign pay alone, after the cost of every trade? Does it know something, before costs? The costliest trading group counts, unless the card names a lower average cost and who counted it. The answer then repeats both.
 4. **Is it a repeat?** It must name the closest study, or say why none is close.
 5. **Is it free?** Anything that costs money goes to the owner.
 
 | Answer | Meaning |
 | --- | --- |
-| `go` | A test on past data could answer it. Next is [step 2](building.md#the-steps) of building |
+| `go` | A test on past data could show that it pays alone. Next is [step 2](building.md#the-steps) of building |
+| `team` | A test could not show that it pays alone, but it could show that it knows something. Then it gets a place in the team. The same next step |
 | `log` | Only unseen cases are missing, and at most three more years would bring them. Record it on paper every night |
 | `stop` | Something above speaks against it, and the answer says what |
 
-Each answer also says how often the test would show the effect if it is real. Below 80% there is no `go`, but 60% and 10% are not the same.
+Each answer also says how often the test would show the effect if it is real, for both questions.
+
+| | `go` | `team` |
+| --- | --- | --- |
+| Which ideas | All | Rankings with at least 100 stocks each time |
+| What has to show | What is left after its own costs | What is there before costs |
+| How often the test has to show it | 80% | 45% |
+| Least size | 0.25% | 0.25%, and at most five such signs together have to leave 0.25% after costs |
+
+**Why only large rankings.** Signs share their costs if they speak about the same stocks at the same time. Signs of rare events, and rankings of a few stocks, hardly ever meet in the same stock, so each of them pays for its own trades. Staying away from a stock costs nothing, so there both questions are one.
+
+**Why 45%.** The team is tested again, on its own, after costs. So its members do not have to be certain, but luck must not outnumber them. In invented markets 3 to 5 of 100 worthless signs looked as if they knew something. If only one idea in ten is real, a test that shows 45% of the real ones lets in no more lucky signs than real ones. Nothing is given away, and 80% is asked for, in two cases: if nobody has measured the effect, because then it is a guess at its upper end, and with fewer than 15 separate periods, because then more worthless signs look good.
+
+**Why five.** Signs that have nothing in common add up. Four of them earn twice as much as one, and pay the costs once. We know [five reasons](#different-reasons) why a price can be slow, so more than five such signs are not to be expected. Real signs overlap, so even five is hopeful.
+
+**What a place is worth.** Not much alone. Four signs like the [first one](studies/foreign-sales.md) would leave 0.25% after costs, and a test of that team would show it in 22% of cases. For 80% it would take about nine such signs, or fewer strong ones. So a place in the team is a reason to keep a sign and never a promise.
+
+These limits were fixed on December 30, 2026, before anyone had read the result of the [first study with two questions](studies/foreign-sales.md#result). But it was known where that study stands, and it stands right at the limit. If all of 2015 counts as unseen, the answer is `team` with 47%. A year of which a part was seen counts as seen, though. Then it is `log` with 44%, one year too early.
+
+**What it changes.** For a ranking over 21 sessions of large and middle stocks, with 9,000 cases a year, an old study must have found at least this much in a month:
+
+| Unseen years | To pay alone | For the team |
+| --- | --- | --- |
+| 5 | 2.84% | 1.21% |
+| 12 | 2.19% | 0.78% |
+| 22 | 1.88% | 0.68% |
+
+Hardly any published effect reaches the first column, and some reach the second one. So the checker still turns most ideas away.
+
+### Different reasons
+
+Signs that are slow for the same reason can stop working on the same day. So every card names its reason in one word, before any test, and a [team](decisions/0022-team.md) needs three different ones.
+
+| `reason` | Why the price is slow | Example |
+| --- | --- | --- |
+| `unread` | It is public, but hardly anyone looks | A late notice, a rewritten report |
+| `unjoined` | Each fact is known, but nobody has put them together | Who sells in a country whose market fell |
+| `forced` | Someone has to trade, whatever the price | A fund that has to sell |
+| `crowd` | People overdo it | A jump without any news |
+| `risk` | Others do not want to hold it, and pay whoever does | Stocks that fall most in a crisis |
 
 It never looks at a result, so checking an idea is not an attempt. The answer is advice. The owner can test a stopped idea and writes down why.
 
@@ -116,11 +156,11 @@ Even so, it needs many cases. The numbers are rounded up to the next 50. A dash 
 | Buy, 5 | 2,500 | 500 | 200 |
 | Buy, 21 | – | 1,950 | 200 |
 | Buy, 63 | – | – | – |
-| Ranking, 5 | 16,250 | 3,700 | 1,350 |
-| Ranking, 21 | 43,550 | 1,800 | 600 |
-| Ranking, 63 | – | – | 1,900 |
+| Ranking, 5 | 16,250, for the team 5,500 | 3,700 | 1,350 |
+| Ranking, 21 | 43,550, for the team 7,100 | 1,800, for the team 1,200 | 600 |
+| Ranking, 63 | – | – | 1,900, for the team 1,250 |
 
-So short holding times are easier to test than long ones. If an AI has to read the texts, only cases after the end of its training are unseen. Then only a few shapes can reach `log`: holding for 5 sessions, or a ranking over 21 sessions with several thousand cases a year. Anything slower needs the owner to say that it is worth the wait.
+So short holding times are easier to test than long ones. If an AI has to judge the texts, only cases after the end of its training are unseen. A fact that it copies from a dated text, such as a country or a customer, [uses up no year](decisions/0022-team.md#decision). With judgements only a few shapes can reach `log`: holding for 5 sessions, or a ranking over 21 sessions with several thousand cases a year. Anything slower needs the owner to say that it is worth the wait.
 
 ### How it knows what a test can see
 
@@ -137,7 +177,7 @@ The spread is how much one case differs from the next. These are the middles of 
 | Single events (`buy`, `avoid`) | 9.5% | 18% | 31% |
 | `ranking` | 7.4% | 11% | 23% |
 
-A card may name another spread with its source, but not less than 0.6 of these. The 0.04 is fitted to six results of two finished studies with eleven years of data each. There the formula is off by at most a quarter, and a [test](../tests/test_idea_check.py) checks that. Parts of the same studies are off by up to 1.6 times.
+A card may name another spread with its source, but not less than 0.6 of these. The 0.04 is fitted to six results of two finished studies with eleven years of data each. There the formula is off by at most a quarter, and a [test](../tests/test_idea_check.py) checks that. Parts of the same studies are off by up to 1.6 times. [Foreign sales](studies/foreign-sales.md#result), which came later, was seen 1.3 times as clearly as expected over 21 sessions and more than twice as clearly over 63. So for some rankings held for a quarter the checker is too strict. One study is no reason to change the formula, so the next ones are compared in the same way.
 
 In simulated markets the common test passed 77% to 85% of the time where the formula says 80%. Two things make it worse than that. If all cases fall into a few weeks of the year, 80% became about 60%. And with fewer than 15 separate periods, worthless ideas pass more often than they should, so the checker warns.
 
@@ -149,9 +189,12 @@ The same questions, with what was known before each test.
 | --- | --- | --- | --- | --- | --- |
 | [Crowd jumps](studies/crowd-jumps.md) | 1,348 | 2.35% | 1.68% | `go` | Passed, then not confirmed |
 | [Late reports](studies/late-filings-fair.md) | 599 | 2.50% | 4.34% | `stop` | Inconclusive |
-| [AI reader, one season](studies/unseen-releases.md), large and middle stocks | 1,927 | Unmeasured | 4.20% | `stop` | Inconclusive, season 2 follows |
+| [AI reader, one season](studies/unseen-releases.md), large and middle stocks | 1,927 | Unmeasured | 4.20% | `stop`, now `log` | Inconclusive, season 2 follows |
 | [Rewritten reports](studies/report-changes.md) | 5,326 | 0.00% | 7.06% | `stop` | Inconclusive |
 | [Small buyback offers](studies/small-offers.md) | 18 | Unmeasured | 11.92% | `stop` | Inconclusive |
+| [World news through foreign sales](studies/foreign-sales.md) | About 110,000 | 0.40% before costs, −0.15% after | 0.59% | `stop`, now `log` or `team` | Inconclusive |
+
+"Now" means with the second question, since December 30, 2026. It changes two lines. World news stands right at the limit, as said above. And in about two years enough releases could show whether the AI's ranking knows something, though not that it pays.
 
 This is an illustration and no proof. The cards were written afterwards, and the spreads come from the same studies.
 

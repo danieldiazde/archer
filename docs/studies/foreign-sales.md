@@ -135,4 +135,32 @@ The [private runner](../decisions/0019-waiting-jobs.md) does the same once after
 
 ## Result
 
-Not run yet.
+**Inconclusive, and it is not shown that the sign knows something.** Run once on December 30, 2026, with prices through December 21, 2026. Input fingerprint `c4b51c877549`. It covers 90,054 cases of 1,201 companies in 137 months, from April 2015 to August 2026.
+
+| Best fifth minus worst fifth | Gap | 95% range | Shuffled signals did as well in |
+| --- | --- | --- | --- |
+| **Does it know something?** 21 sessions, before costs | **+0.29%** | −0.05% to 0.62% | 1.1% of the draws |
+| **Does it pay alone?** 63 sessions, after costs | **−0.26%** | −0.87% to 0.40% | 86% |
+| The second question before 2021 | −0.62% | −1.28% to 0.16% | 94% |
+| The second question from 2021 on | −0.01% | −0.88% to 0.96% | 51% |
+
+The first question needed a range entirely above zero, and it begins just below. A second calculation from the saved signals, written apart from the first one, gives +0.29% and −0.26% too.
+
+| Without a vote | Gap | 95% range |
+| --- | --- | --- |
+| First question, 5 sessions | +0.10% | −0.07% to 0.28% |
+| First question, 63 sessions | +0.24% | −0.37% to 0.89% |
+| First question, large stocks | +0.38% | 0.02% to 0.74% |
+| First question, middle stocks | −0.09% | −0.54% to 0.37% |
+| First question, small stocks | +0.71% | 0.00% to 1.43% |
+| First question, only after big moves | +0.33% | −1.04% to 1.53% |
+| First question, January 2012 to March 2015 | +0.47% | −0.07% to 0.96% |
+
+**What to make of it.**
+
+- By the [table above](#what-each-result-means), nothing is built on it: no place in the team, no monthly log and no larger map. These years are used up for this question.
+- The gap has the right sign and about a third of the published size. That fits a weak real effect, and it fits luck. The study cannot tell them apart.
+- If a weak effect is real, it does not wait to be used. After 63 sessions the gap is no larger than after 21, so there is no slow drift that would pay for the trades.
+- One look afterwards, so it proves nothing: companies that simply sell more abroad, whatever happened there, did better by 0.37%. That is as much as the sign itself shows. The news may have added nothing.
+- Large and small stocks look better and middle ones worse. Nothing about the idea explains that, and picking the better groups now would be choosing after the race.
+- The test saw more than the [checker's formula](../ideas.md#how-it-knows-what-a-test-can-see) expected: clearly from about 0.48% instead of 0.63%.
