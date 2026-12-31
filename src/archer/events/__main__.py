@@ -9,7 +9,18 @@ from ..reader.calls import Calls
 from ..reader.earnings import parse
 from ..reader.errand import Errand
 from ..reader.models import HAIKU_BATCH, study_limit
-from . import changes, crowd, earnings, fair, foreign, late, offers, prices, unseen
+from . import (
+    changes,
+    crowd,
+    earnings,
+    fair,
+    foreign,
+    late,
+    offers,
+    prices,
+    similar,
+    unseen,
+)
 from .edgar import Edgar, Pace
 from .files import read_rows
 from .study import clock_check, collect, measure
@@ -88,6 +99,18 @@ def _foreign(args: argparse.Namespace) -> dict:
     return foreign.measure(root)
 
 
+def _similar(args: argparse.Namespace) -> dict:
+    root = args.root
+    if args.command == "similar-collect":
+        return similar.collect(Edgar(), root, only=args.only)
+    if args.command == "similar-prices":
+        return similar.save_prices(root)
+    if args.command == "similar-read":
+        pace = Pace()
+        return similar.read(root, edgar=lambda: Edgar(pace=pace))
+    return similar.measure(root)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
@@ -152,12 +175,17 @@ def main() -> None:
         ("foreign-prices", "freeze prices for those companies and for the places"),
         ("foreign-companies", "save when each report became public"),
         ("foreign-measure", "judge the study of foreign sales"),
+        ("similar-collect", "save the companies of the study of similar companies"),
+        ("similar-prices", "freeze their prices"),
+        ("similar-read", "save how each company describes its business"),
+        ("similar-measure", "draw the maps and judge the study"),
     ):
         step = commands.add_parser(name, help=text)
-        if name == "foreign-collect":
+        if name in ("foreign-collect", "similar-collect"):
             step.add_argument("--only", nargs="+", help="some tickers, for a check")
     args = parser.parse_args()
     own = {"changes": _changes, "fair": _fair, "foreign": _foreign, "unseen": _unseen}
+    own["similar"] = _similar
     if run := own.get(args.command.partition("-")[0]):
         report = run(args)
     elif args.command == "collect":

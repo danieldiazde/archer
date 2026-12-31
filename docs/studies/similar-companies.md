@@ -34,7 +34,7 @@ The same map can answer other questions later. One is who should worry when a ne
 | Reports | Annual reports on form 10-K, published from January 1, 2012. Corrected versions are ignored, and for each period the first filing counts. A report counts from the minute it is public until a newer one replaces it, at most 460 days. It is read only if its stock traded at least $2 million on a usual day at the end of a quarter in that time |
 | Description | The part "Business" (Item 1) of the main document: from its heading to the heading of the next item. If several parts fit, the longest counts, because the table of contents has the same headings. Parts that a reader cannot see are removed first. Below 200 different words there is no description |
 | Words | Runs of at least three letters, in lower case. Each different word counts once. Words that only one company uses, or more than a quarter of them, are left out, separately for every map |
-| Similar | The number of common words, divided by the square root of the product of both numbers of words (the cosine). The most similar 1% of all pairs are linked. Two companies that file the same report are never a pair |
+| Similar | The number of common words, divided by the square root of the product of both numbers of words (the cosine). Words that were left out count nowhere. The most similar 1% of all pairs are linked. Two companies that file the same report are never a pair |
 | Map | Drawn on the last session of March, June, September and December, from the reports that count at that close. It is used until the next one |
 | Signal | At the close of the last session of each month: the plain average of what a company's linked companies earned in the last 21 sessions. Only linked companies that trade at least $2 million on a usual day count, and there have to be three |
 | Return | From the next open to the close 21 or 63 sessions later |
@@ -67,7 +67,7 @@ The map itself stays useful in any case, because it says who is like whom. It is
 
 ### The map and new listings
 
-SpaceX and Anthropic went public in 2026, and OpenAI may follow. Their prospectuses describe the business in the same way as an annual report. So after the test, the runner puts every followed [new listing](../listings.md) that raised at least $1 billion on the last map and writes down the ten most similar companies. No return is looked at, and nothing is bought or avoided.
+SpaceX and Anthropic went public in 2026, and OpenAI may follow. Their prospectuses describe the business in the same way as an annual report. So after the test, the nightly watch puts every followed [new listing](../listings.md) on the last map that raised at least $1 billion or that the owner named. It writes down the ten most similar companies. No return is looked at, and nothing is bought or avoided.
 
 What new rivals do to the prices of similar companies is a question of its own. [One study](https://leeds-faculty.colorado.edu/bhagat/newgamein%20townipos.pdf) found that competitors fall when a large listing is completed and rise when one is called off. It needs a plan, a checker's answer and its own row in the [list of attempts](../decisions/0015-stopping-rule.md#attempts-so-far).
 

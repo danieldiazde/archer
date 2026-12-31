@@ -65,6 +65,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A registered [test of similar companies](docs/studies/similar-companies.md). The likeness comes from the words with which each company describes its business in its annual report. The years up to 2021, which other studies saw, come first. The later ones are opened only if the map works there. Not run yet.
+- Every [large or named new listing](docs/listings.md#the-watch) is put on the same map, so the status page names the listed companies most like it.
 - The [idea checker](docs/ideas.md#the-checker) asks two questions, like every new study: could a test show that the sign pays alone, and could it show that the sign knows something? The new answer `team` stands for the second one, and only a ranking of many stocks can get it. Every idea names in one word [why the price is slow](docs/ideas.md#different-reasons), because a team needs three different reasons.
 - The [company table](docs/company-table.md) checks each share count against the public float that companies report, leaves out funds, joins the figures of a company that changed its number, and is compared with published market values before a score relies on it. It accepts every stock exchange, so companies on the new Texas Stock Exchange are no longer missing. The first real table held clear errors.
 - Requests to the SEC wait longer and are repeated after a gateway time-out. A page that keeps failing is read from the full filing.
