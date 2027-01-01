@@ -39,6 +39,7 @@ Surviving earns a prospective paper record. It does not authorize real money, wh
 | [Three more signs for the size of market moves](../studies/market-signs.md) | Passed, December 28, 2026. It makes a risk forecast better and is no signal to trade, but the attempt counts |
 | [Foreign sales and world news](../studies/foreign-sales.md) | **Inconclusive** on December 30, 2026. Before costs +0.29% in 21 sessions, range −0.05% to 0.62%, so it is not shown that it [knows something](0022-team.md). After costs −0.26% in 63 sessions |
 | [Similar companies](../studies/similar-companies.md) | Not run. Known years first, then the unseen ones. It says apart whether the sign [knows something](0022-team.md) and whether it pays alone |
+| [Rivals of a new listing](../studies/new-rivals.md) | Not run. The plan is fixed, the code is not written |
 | [The kind of an SEC filing alone](../studies/filing-sweep.md) | Inconclusive, December 29, 2026. One of 27 signs passed 2004 to 2014, write-downs with −1.59% in a month. Since 2015 it was −0.39%, which does not repeat it |
 
 [Tests from a form](../test-forms.md) are registered in the private runner, which counts them and remembers what they used. A form that passes, and any form that others should know about, gets a row here.

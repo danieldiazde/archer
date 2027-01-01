@@ -21,6 +21,7 @@ Every idea counts as an attempt, also the failed ones. The [full list](docs/deci
 | [Judge a stock by the kind of report its company files](docs/studies/filing-sweep.md) | One of 27 kinds looked useful from 2004 to 2014. It did not repeat after 2015 |
 | [Follow world news to the companies that sell there](docs/studies/foreign-sales.md) | No clear answer: a gap of 0.29% in a month before costs, which may be luck, and a loss after them |
 | [Follow a stock when the companies most like it have just moved](docs/studies/similar-companies.md) | Not run yet. The likeness comes from how companies describe their own business |
+| [Stay away from the companies most like one that has just gone public](docs/studies/new-rivals.md) | Planned. It uses the same map |
 | [Avoid companies that rewrite their reports](docs/studies/report-changes.md) | No sign of it in 58,294 reports: those that changed least did 0.18% worse after costs |
 
 If no idea survives its costs by December 31, 2027, Archer [gives up the goal of making money](docs/decisions/0015-stopping-rule.md) and stays a research project.

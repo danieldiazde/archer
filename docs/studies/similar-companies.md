@@ -10,7 +10,7 @@ Everyone sees that pair. But 2,000 companies have two million pairs, and most of
 
 What would Archer know here that the price does not show yet? Who is like whom. Every company describes its own business once a year, in its annual report. Two companies that use the same rare words do similar things, whatever their industry code says. Each description is public. The map of all pairs has to be built.
 
-The same map can answer other questions later. One is who should worry when a new rival such as OpenAI comes to the stock market. That question needs [its own plan](#the-map-and-new-listings).
+The same map can answer other questions later. One is who should worry when a new rival such as OpenAI comes to the stock market. That question has [its own plan](new-rivals.md).
 
 ## What is known
 
@@ -72,7 +72,7 @@ The map itself stays useful in any case, because it says who is like whom. It is
 
 SpaceX and Anthropic went public in 2026, and OpenAI may follow. Their prospectuses describe the business in the same way as an annual report. So after the test, the nightly watch puts every followed [new listing](../listings.md) on the last map that raised at least $1 billion or that the owner named. It writes down the ten most similar companies. No return is looked at, and nothing is bought or avoided.
 
-What new rivals do to the prices of similar companies is a question of its own. [One study](https://leeds-faculty.colorado.edu/bhagat/newgamein%20townipos.pdf) found that competitors fall when a large listing is completed and rise when one is called off. It needs a plan, a checker's answer and its own row in the [list of attempts](../decisions/0015-stopping-rule.md#attempts-so-far).
+What [new rivals](new-rivals.md) do to the prices of similar companies is a question of its own. [One study](https://leeds-faculty.colorado.edu/bhagat/newgamein%20townipos.pdf) found that competitors fall when a large listing is completed and rise when one is called off. It has its own plan and its own row in the [list of attempts](../decisions/0015-stopping-rule.md#attempts-so-far).
 
 ## Is the comparison fair?
 
