@@ -62,6 +62,8 @@ def text(words):
         ("Item 1. Business", "Item 1C. Cybersecurity"),
         ("PART I - ITEM 1. BUSINESS", "PART I, ITEM 1A. RISK FACTORS"),
         ("Item I. Business", "Risk Factors"),
+        ("Item 1. Business", "Item 1. A. Risk Factors"),
+        ("Item 1. Business", "Item 1 (a) Risk Factors"),
     ],
 )
 def test_the_business_part_lies_between_two_headings(before, after):
@@ -86,6 +88,7 @@ def test_a_later_mention_of_the_item_does_not_replace_the_part():
 
 def test_a_mention_within_a_sentence_does_not_end_the_part():
     whole = page("Item 1. Business", text(ABOUT[:150]) + " see Item 1A of this report")
+    whole += page("Risk factors that matter to us are many.")
     whole += page(text(ABOUT[150:]), "Item 1A. Risk Factors")
     assert set(ABOUT) <= similar.description(whole)
 
@@ -102,7 +105,8 @@ def test_a_short_part_and_hidden_words_describe_nothing():
 def test_a_prospectus_has_headings_without_numbers():
     contents = page("Business", "Management", "Underwriting")
     risk = page("Risk Factors", "Our business may suffer.", text(OTHER))
-    whole = contents + risk + page("BUSINESS", text(ABOUT), "MANAGEMENT", text(OTHER))
+    parts = ("BUSINESS", text(ABOUT[:150]), "Management believes in rockets.")
+    whole = contents + risk + page(*parts, text(ABOUT[150:]), "MANAGEMENT", text(OTHER))
     found = similar.newcomer(whole)
     assert set(ABOUT) <= found and not found & set(OTHER)
 
@@ -261,6 +265,16 @@ def test_a_long_text_that_is_a_little_like_everyone_is_on_no_list(monkeypatch):
     ]
 
 
+def test_the_usual_likeness_is_the_median_of_the_other_company():
+    alike = np.array([[np.nan, 0.5, 0.9], [0.2, np.nan, 0.3], [0.8, 0.1, np.nan]])
+    # The columns have medians of 0.5, 0.3 and 0.6.
+    beyond = similar._beyond(alike)
+    assert beyond[0, 1:] == pytest.approx([0.2, 0.3])
+    assert beyond[2, :2] == pytest.approx([0.3, -0.2])
+    four = np.array([[0.1, 0.2, 0.3, 0.9]]).T
+    assert similar._beyond(four)[3, 0] == pytest.approx(0.65)
+
+
 def test_companies_with_one_common_report_are_never_linked(monkeypatch):
     monkeypatch.setattr(similar, "COMMON", 1.0)
     monkeypatch.setattr(similar, "LEAST_LINKED", 1)
@@ -379,6 +393,33 @@ def test_companies_that_report_together_do_not_move_each_other(two_kinds):
     found = scores(similar.signals(two_kinds, *market(NAMES), INDEX), "2013-03-28")
     # A and B have only C and D left. C and D still have three.
     assert set(found) == {"C", "D", "E", "F", "G", "H"}
+
+
+def test_a_list_has_a_direction(two_kinds, monkeypatch):
+    # A lists F, G and H, and everyone else lists A, B and C.
+    lists = np.zeros((8, 8), dtype=bool)
+    lists[0, 5:] = lists[1:, :3] = True
+    np.fill_diagonal(lists, False)
+    monkeypatch.setattr(similar, "links", lambda texts, reports: lists)
+    for company in two_kinds[1:]:
+        company["sector"] = "other"
+    found = similar.signals(two_kinds, *market(NAMES), INDEX)
+    assert scores(found, "2013-03-28") == {
+        "A": 0.07, "D": 0.02, "E": 0.02, "F": 0.02, "G": 0.02, "H": 0.02
+    }  # fmt: skip
+    elsewhere = scores(found, "2013-03-28", "elsewhere")
+    # Only A has three links to another industry. The others have A alone.
+    assert elsewhere.pop("A") == 0.07 and np.isnan(list(elsewhere.values())).all()
+    mapped = [(c, c["reports"][0]) for c in two_kinds]
+    for i, (_, newest) in enumerate(mapped):
+        newest["words"] = np.arange(100 * (i + 1))
+    assert similar._shape(mapped) == {
+        "companies": 8,
+        # Eighteen of 22 links: all but the three of A and those of the others to A.
+        "links_within_an_industry": round((lists.sum() - 3 - 7) / lists.sum(), 3),
+        "most_often_linked": 7,
+        "words": [135, 450, 765],
+    }
 
 
 def test_links_to_other_industries_are_counted_apart(two_kinds):
@@ -772,6 +813,27 @@ def test_a_new_company_is_put_on_the_last_map(worlds):
     assert found[0]["alike"] == round(80 / np.sqrt(90 * 120), 3)
     assert found[0]["name"] == "S010 Corp" and found[0]["sector"]
     assert found[10]["ticker"] == "S020"
+    # Whoever has no word in common with it is not named.
+    assert len(similar.nearest(path, words, top=50)[1]) == 20
+
+
+def test_a_long_text_is_not_the_first_neighbor_of_a_new_company(tmp_path, monkeypatch):
+    monkeypatch.setattr(similar, "COMMON", 1.0)
+    kinds = [[f"{kind}{i}" for i in range(20)] for kind in "abcde"]
+    rows = {f"{w[0][0]}{n}": w[n : n + 12] for w in kinds for n in (0, 8)}
+    rows["LONG"] = [word for w in kinds for word in w]
+    companies = [
+        {"ticker": name, "name": name, "sector": "x", "words": " ".join(words)}
+        for name, words in rows.items()
+    ]
+    path = tmp_path / "map.json.gz"
+    content = json.dumps({"day": "2026-12-31", "companies": companies})
+    path.write_bytes(gzip.compress(content.encode()))
+    _, found = similar.nearest(path, [word for w in kinds[:3] for word in w[:4]], 11)
+    assert [row["ticker"] for row in found[:3]] == ["a0", "b0", "c0"]
+    # By likeness alone, the long text would come first.
+    long = {row["ticker"]: row["alike"] for row in found}["LONG"]
+    assert long > found[0]["alike"]
 
 
 # Reading from a made-up SEC.

@@ -54,9 +54,9 @@ The years are used in two steps.
 
 **It passes** if the answer to both questions in step 2 is yes, by the same limits as in step 1, and the second gap is above zero both before and from July 1, 2024. **It fails** if the whole range of the first question is below 0.25%, in step 1 or in step 2. Anything else is inconclusive. An inconclusive result says whether the sign knows something.
 
-Reported as well, without a vote: how long the descriptions are, how often the most popular company is linked, and how many links stay within an industry. And only for the steps that were opened: the first question over 5 and 63 sessions, the second over 21, both without the comparison with similar stocks, and only with linked companies **from another industry**.
+Reported as well, without a vote: how long the descriptions are, how often the most popular company is linked, and how many links stay within an industry, all for the last map. And only for the steps that were opened: the first question over 5 and 63 sessions, the second over 21, both without the comparison with similar stocks, and only with linked companies **from another industry**.
 
-**Changed later on December 31, 2026, after an independent review and before any report or price was collected.** The first rule linked the most similar 1% of all pairs, as the closest study did. On 85 real companies, without any price, long descriptions looked similar to everyone: the average likeness of a company followed its number of words almost exactly (0.94). A few industries with many companies could also have taken most of the links. So now every company gets its own list, and the usual likeness is subtracted. The first long part counts instead of the longest, because a later sentence can begin with the same item. Blank check companies are left out. The known years end three months earlier. The questions, the horizons and the rule for pass and fail did not change.
+**Changed later on December 31, 2026, after an independent review and before any report or price was collected.** The first rule linked the most similar 1% of all pairs, as the closest study did. On 84 real companies, without any price, long descriptions looked similar to everyone: the average likeness of a company followed its number of words almost exactly (0.94). A few industries with many companies could also have taken most of the links. So now every company gets its own list, and the usual likeness is subtracted. The first long part counts instead of the longest, because a later sentence can begin with the same item. Blank check companies are left out. The known years end three months earlier. The questions, the horizons and the rule for pass and fail did not change.
 
 ## What each result means
 
@@ -84,7 +84,7 @@ What new rivals do to the prices of similar companies is a question of its own. 
 
 ## What it can detect
 
-From 150 invented markets per line, with a fast stand-in for the common test: 2,200 companies in groups of ten similar ones, 108 known and 57 unseen months (the plan now has 105 known ones), a spread per stock of 9%, 12% and 15% a month, and costs that take about 0.55% from the gap. A hidden taste means that the market also likes or dislikes the whole best fifth by a random amount of that size each month. Nobody knows how large it is, so three sizes are shown: none, 1% and 2% a month. In the [last study](foreign-sales.md#result) the gap swung by about 2% a month in all.
+From 150 invented markets per line, with a fast stand-in for the common test: 2,200 companies in groups of ten similar ones, 108 known and 57 unseen months (the plan now has 105 known ones and 56 or 57 unseen ones), a spread per stock of 9%, 12% and 15% a month, and costs that take about 0.55% from the gap. A hidden taste means that the market also likes or dislikes the whole best fifth by a random amount of that size each month. Nobody knows how large it is, so three sizes are shown: none, 1% and 2% a month. In the [last study](foreign-sales.md#result) the gap swung by about 2% a month in all.
 
 | True gap before costs, in one month and in three | Step 2 is opened | It knows something | It passes | It fails |
 | --- | --- | --- | --- | --- |
@@ -101,14 +101,15 @@ So the test sees the published gap clearly. Half of it, the 0.45%, it may well m
 
 - **Companies that left the market are missing.** Free price sources drop them. A company whose rivals went bankrupt looks here as if it had fewer rivals.
 - Companies choose their own words, and lawyers copy them. Two banks look more alike than two makers of robots.
-- Every company gets a list, also one that does something unique. Its links then mean little.
-- Foreign companies with other yearly forms (20-F, 40-F) have no 10-K and are missing. So are large companies whose 10-K only points to other pages: 10 of 122 real reports, among them those of Citigroup, General Electric, Intel and McDonald's.
+- Every company gets a list, also one that does something unique. Its links then mean little: among 84 real companies, Exxon's list held Texas Instruments. That weakens the signal.
+- Foreign companies with other yearly forms (20-F, 40-F) have no 10-K and are missing. So are large companies whose 10-K only points to other pages: 9 of 122 real reports, among them those of Citigroup, General Electric, Intel and McDonald's.
 - A company that was a blank check company before it bought a real business has old reports that say little. Its first years are on the map.
 - The map says who is alike, and not who sells to whom.
 - Finding the part "Business" in old and unusual reports can go wrong. The number without a description is reported.
 - A company's industry is today's.
 - Costs are assumed by trading group.
-- The simulation gives every company nine similar ones, and all of them really are similar.
+- The simulation gives every company nine similar ones, and all of them really are similar. So its table is somewhat too hopeful.
+- Two companies that file one report together can both be on a third one's list, and then count twice.
 
 ## Run it
 

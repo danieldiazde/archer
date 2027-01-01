@@ -82,9 +82,9 @@ LEFT_OUT = ("fund", "blank check")
 
 # "Item 1" but not "Item 10" or "Item 1A", at the start of a line. Then the next item.
 _LEAD = r"(?m)^[^\w\n]*(?:part\W{1,9}i\W{1,9})?"
-_START = re.compile(_LEAD + r"items?\W{0,20}(?:1|i)(?!\w)(?![^\w\n]?[abc]\b)")
+_START = re.compile(_LEAD + r"items?\W{0,20}(?:1|i)(?!\w)(?![^\w\n]{0,3}[abc]\b)")
 _END = re.compile(
-    _LEAD + r"(?:items?\W{0,20}(?:1[^\w\n]?[abc]|2|3)\b|risk factors[^\w\n]*$)"
+    _LEAD + r"(?:items?\W{0,20}(?:1[^\w\n]{0,3}[abc]|2|3)\b|risk factors[^\w\n]*$)"
 )
 # A prospectus has no numbered items.
 _BUSINESS = re.compile(r"(?m)^[^\w\n]*(?:our )?business[^\w\n]*$")
@@ -462,6 +462,7 @@ def nearest(path: Path, words: Collection[str], top: int) -> tuple[str, list[dic
         {key: rows[i][key] for key in ("ticker", "name", "sector")}
         | {"alike": round(float(alike[i]), 3)}
         for i in best
+        if alike[i] > 0
     ]
 
 
