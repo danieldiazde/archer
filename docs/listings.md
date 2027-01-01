@@ -45,6 +45,7 @@ Once a night, the [private runner](decisions/0014-forecast-host.md) reads the SE
 
 - **Every new listing** on a stock exchange is followed for two years: first price, money raised, lock-up, first report. Companies that reported before, blank check companies and funds are left out.
 - **Names that the owner asks for** are watched from their first public filing. Each step opens one issue: filed, withdrawn, priced, first report, lock-up about to end. The watch compares names as filed. A company that files under another name needs its SEC number in the list.
+- **Who does the same?** Each named company, and each one that raised at least $1 billion, is put on the [map of similar companies](studies/similar-companies.md#the-map-and-new-listings) by the words of its prospectus. The status page names the five listed companies most like it. This is no signal.
 - **A number that cannot be read with certainty stays empty**, with a link to the prospectus.
 
 The code is [`events/listings.py`](../src/archer/events/listings.py).

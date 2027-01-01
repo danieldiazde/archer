@@ -215,20 +215,59 @@ def compare(
     """
     companies = _companies(root)
     sessions, column, group = _groups(root)
+
+    def work(sec: Edgar, company: dict, counts: dict) -> tuple[dict | None, list[str]]:
+        if company["ticker"] not in column:
+            return company | {"note": "no prices", "sic": None, "reports": []}, []
+        stock = group[:, column[company["ticker"]]]
+        return _company(sec, company, sessions, stock, counts, until)
+
+    visit(
+        root,
+        [c for c in companies if _left(root, c, column)],
+        work,
+        partial(_save, root),
+        edgar=edgar,
+        workers=workers,
+        until=until,
+    )
+    left = sum(_left(root, c, column) for c in companies)
+    rows = table(root)
+    return {
+        "companies": len(companies),
+        "finished": len(companies) - left,
+        "left": left,
+        "reports": len(rows),
+        "scored": int(rows["why"].isna().sum()),
+    }
+
+
+def visit(
+    root: Path,
+    companies: list[dict],
+    work: Callable[[Edgar, dict, dict], tuple[dict | None, list[str]]],
+    save: Callable[[dict], None],
+    *,
+    edgar: Callable[[], Edgar],
+    workers: int,
+    until: Callable[[], bool],
+) -> None:
+    """Do the work for every company, several at once, and save what is finished.
+
+    `work` gets the counts of earlier failures. It returns a company's file, or None if
+    it is unfinished, and the pages that failed.
+    """
     (root / "reports").mkdir(exist_ok=True)
     path = root / "failures.json"
     counts = json.loads(path.read_text()) if path.is_file() else {}
     local = threading.local()
 
-    def work(company: dict) -> tuple[dict | None, list[str]]:
-        if company["ticker"] not in column:
-            return company | {"note": "no prices", "sic": None, "reports": []}, []
+    def one(company: dict) -> tuple[dict | None, list[str]]:
         if not hasattr(local, "edgar"):
             local.edgar = edgar()
-        stock = group[:, column[company["ticker"]]]
-        return _company(local.edgar, company, sessions, stock, counts, until)
+        return work(local.edgar, company, counts)
 
-    waiting = iter([c for c in companies if _left(root, c, column)])
+    waiting = iter(companies)
     running: set = set()
     failed: list[str] = []
     stopped, down, error = False, False, None
@@ -241,7 +280,7 @@ def compare(
                 if company is None or until():
                     stopped = True
                 else:
-                    running.add(pool.submit(work, company))
+                    running.add(pool.submit(one, company))
             if not running:
                 break
             done, running = wait(running, return_when=FIRST_COMPLETED)
@@ -258,7 +297,7 @@ def compare(
                 if found and keys:
                     held.append(found)
                 elif found:
-                    _save(root, found)
+                    save(found)
     if error:
         raise error
     if down:
@@ -268,16 +307,7 @@ def compare(
             counts[key] = counts.get(key, 0) + 1
         _write(path, json.dumps(counts, sort_keys=True).encode())
     for found in held:
-        _save(root, found)
-    left = sum(_left(root, c, column) for c in companies)
-    rows = table(root)
-    return {
-        "companies": len(companies),
-        "finished": len(companies) - left,
-        "left": left,
-        "reports": len(rows),
-        "scored": int(rows["why"].isna().sum()),
-    }
+        save(found)
 
 
 class _Stuck(Exception):
@@ -350,7 +380,9 @@ def _words_of(edgar: Edgar, url: str) -> Counter[str]:
     return found
 
 
-def _pages(edgar: Edgar, company: dict) -> tuple[str | None, list[dict] | None]:
+def _pages(
+    edgar: Edgar, company: dict, forms: Collection[str] = FORMS
+) -> tuple[str | None, list[dict] | None]:
     """A company's industry code and reports, or no reports for a fund."""
     with _reading():
         page = edgar.about(company["cik"])
@@ -358,7 +390,7 @@ def _pages(edgar: Edgar, company: dict) -> tuple[str | None, list[dict] | None]:
     if is_fund(company["name"], sic):
         return sic, None
     with _reading():
-        reports = list(edgar.reports(company["cik"], FORMS, page))
+        reports = list(edgar.reports(company["cik"], forms, page))
         for report in reports:
             _published(report), date.fromisoformat(report["period"])
     return sic, reports
@@ -565,9 +597,11 @@ def _sessions(root: Path) -> tuple[date, ...]:
     return earnings.frozen_sessions(root, PRICES_FROM)
 
 
-def _groups(root: Path) -> tuple[tuple[date, ...], dict[str, int], np.ndarray]:
+def _groups(
+    root: Path, start: date = PRICES_FROM
+) -> tuple[tuple[date, ...], dict[str, int], np.ndarray]:
     """The trading group of every stock in every session, computed once."""
-    sessions = _sessions(root)
+    sessions = earnings.frozen_sessions(root, start)
     names = sorted(_priced(root))
     path = root / "groups.npz"
     if path.is_file():

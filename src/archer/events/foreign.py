@@ -314,23 +314,28 @@ def month_ends(index: pd.DatetimeIndex) -> np.ndarray:
     return np.flatnonzero(months[1:] != months[:-1])
 
 
+def past_month(frame: pd.DataFrame, index: pd.DatetimeIndex) -> pd.Series:
+    """What one stock earned in the 21 sessions up to each close, or no number if a
+    price in between is broken."""
+    frame = frame.reindex(index)
+    bad = broken(frame)
+    price = frame["Adj Close"].where(earnings.usable(frame) & ~bad)
+    breaks = pd.Series(bad, index=index).cumsum()
+    whole = breaks.eq(breaks.shift(MONTH))
+    return (price / price.shift(MONTH) - 1).where(whole)
+
+
 def moves(
     frames: dict[str, pd.DataFrame], index: pd.DatetimeIndex
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """What each fund earned beyond SPY in the 21 sessions up to each close, and
     whether that was a big move for it. Unknown moves are not numbers."""
 
-    def gains(name: str) -> pd.Series:
-        frame = frames[name].reindex(index)
-        bad = broken(frame)
-        price = frame["Adj Close"].where(earnings.usable(frame) & ~bad)
-        breaks = pd.Series(bad, index=index).cumsum()
-        whole = breaks.eq(breaks.shift(MONTH))
-        return (price / price.shift(MONTH) - 1).where(whole)
-
-    market = gains(earnings.MARKET)
+    market = past_month(frames[earnings.MARKET], index)
     funds = sorted(FUNDS & frames.keys())
-    moved = pd.DataFrame({name: gains(name) - market for name in funds}, index=index)
+    moved = pd.DataFrame(
+        {name: past_month(frames[name], index) - market for name in funds}, index=index
+    )
     # The sessions before this move, so that it does not define what is usual.
     usual = moved.rolling(YEAR).std().shift(MONTH)
     return moved, moved.abs() > BIG * usual

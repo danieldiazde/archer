@@ -90,6 +90,9 @@ by_hand = [
     "OFFER", "Terms", "filing", "index", "listed", "one_each", "save_prices", "terms",
 ]
 "archer.events.prices" = ["check"]
+"archer.events.similar" = [
+    "collect", "keep_reports", "measure", "nearest", "newcomer", "read", "save_prices",
+]
 "archer.events.unseen" = [
     "DROPPED", "STARTS", "both", "collect", "measure", "save_prices", "save_texts",
     "wanted",
