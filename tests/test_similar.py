@@ -60,6 +60,8 @@ def text(words):
         ("Items 1 and 2. Business and Properties", "Item 1A. Risk Factors"),
         ("Items 1 and 2. Business and Properties", "Item 3. Legal Proceedings"),
         ("Item 1. Business", "Item 1C. Cybersecurity"),
+        ("PART I - ITEM 1. BUSINESS", "PART I, ITEM 1A. RISK FACTORS"),
+        ("Item I. Business", "Risk Factors"),
     ],
 )
 def test_the_business_part_lies_between_two_headings(before, after):
@@ -73,6 +75,13 @@ def test_other_items_do_not_open_the_business_part():
     for heading in ("Item 1A. Risk", "Item 10. Directors", "Item 1 B.", "Our item 1"):
         whole = page(heading, text(OTHER), "Item 2. Properties")
         assert similar.description(whole) == set()
+
+
+def test_a_later_mention_of_the_item_does_not_replace_the_part():
+    later = "Item 1, Business Segments, provides more. " + text(OTHER)
+    whole = page("Item 1. Business", text(ABOUT), "Item 1A. Risk Factors")
+    found = similar.description(whole + page(later, "Item 3. Legal Proceedings"))
+    assert set(ABOUT) <= found and not found & set(OTHER)
 
 
 def test_a_mention_within_a_sentence_does_not_end_the_part():
@@ -215,35 +224,63 @@ def test_a_quarter_of_the_companies_may_share_a_word(sharing, counts):
     assert alike[0, 1] == pytest.approx(1.0 if counts else 0.0)
 
 
-def test_only_the_most_similar_pairs_are_linked(monkeypatch):
+def test_every_company_gets_the_same_number_of_links():
     rng = np.random.default_rng(2)
-    texts = [np.sort(rng.choice(3000, 400, replace=False)) for _ in range(60)]
-    names = [str(i) for i in range(60)]
+    sizes = rng.integers(300, 900, 450)
+    texts = [np.sort(rng.choice(9000, size, replace=False)) for size in sizes]
+    names = [str(i) for i in range(450)]
     linked = similar.links(texts, names)
-    pairs = np.triu_indices(60, 1)
-    alike = similar.likeness(texts)[pairs]
-    # One percent of 1,770 pairs, rounded up.
-    assert linked[pairs].sum() == 18 and linked.sum() == 36
-    assert alike[linked[pairs]].min() > alike[~linked[pairs]].max()
-    assert not linked.diagonal().any() and (linked == linked.T).all()
+    # One percent of the 449 others, rounded up.
+    assert linked.sum(axis=1).min() == 5 and linked.sum() < 5 * 450 + 50
+    assert not linked.diagonal().any()
+    alike = similar.likeness(texts)
+    np.fill_diagonal(alike, np.nan)
+    beyond = alike[7] - np.nanmedian(alike, axis=0)
+    beyond[7] = -9
+    assert set(np.flatnonzero(linked[7])) >= set(np.argsort(-beyond)[:5])
+    # A small map still needs three.
+    assert similar.links(texts[:60], names[:60]).sum(axis=1).min() == 3
 
 
-def test_companies_with_one_common_report_are_no_pair(monkeypatch):
+def test_a_long_text_that_is_a_little_like_everyone_is_on_no_list(monkeypatch):
     monkeypatch.setattr(similar, "COMMON", 1.0)
-    monkeypatch.setattr(similar, "LINKED", 0.4)
+    monkeypatch.setattr(similar, "LEAST_LINKED", 1)
+    # Five pairs of short texts with a little in common, and one text with it all.
+    words = [[f"{kind}{i}" for i in range(20)] for kind in "abcde"]
+    texts = [" ".join(w[i : i + 12]) for w in words for i in (0, 8)]
+    everything = coded(*texts, " ".join(word for w in words for word in w))
+    alike = similar.likeness(everything)
+    # By likeness alone, it would be the first choice of every other company.
+    assert alike[0, -1] > alike[0, 1]
+    linked = similar.links(everything, [str(i) for i in range(11)])
+    assert [np.flatnonzero(linked[i]).tolist() for i in range(4)] == [
+        [1],
+        [0],
+        [3],
+        [2],
+    ]
+
+
+def test_companies_with_one_common_report_are_never_linked(monkeypatch):
+    monkeypatch.setattr(similar, "COMMON", 1.0)
+    monkeypatch.setattr(similar, "LEAST_LINKED", 1)
     texts = coded("a b c", "a b c", "a b d", "x y")
     linked = similar.links(texts, ["r1", "r1", "r2", "r3"])
     assert linked[0].tolist() == [False, False, True, False]
-    # Nothing in common is no link, however few pairs there are.
+    # Nothing in common is no link, however short the list is.
     assert not linked[3].any()
     assert similar.links(texts[:1], ["r1"]).tolist() == [[False]]
+    assert not similar.links(texts[:2], ["r1", "r1"]).any()
 
 
 def filer(name, *reports, sector="tech"):
     rows = [
         {"accession": key, "words": words, "why": None} for _, key, words in reports
     ]
-    times = [datetime.fromisoformat(f"{day}T12:00:00+00:00") for day, *_ in reports]
+    times = [
+        datetime.fromisoformat(day if "T" in day else f"{day}T12:00:00+00:00")
+        for day, *_ in reports
+    ]
     return {"ticker": name, "sector": sector, "reports": rows, "times": times}
 
 
@@ -263,7 +300,7 @@ NAMES = list("ABCDEFGH")
 def two_kinds(monkeypatch):
     """A to D fly, and E to H lend."""
     monkeypatch.setattr(similar, "COMMON", 0.7)
-    monkeypatch.setattr(similar, "LINKED", 12 / 28)
+    monkeypatch.setattr(similar, "LINKED", 3 / 7)
     return [
         filer(name, ("2013-02-20", f"r{name}", SPACE if name < "E" else MONEY))
         for name in NAMES
@@ -312,8 +349,9 @@ def test_a_company_that_trades_too_little_at_the_quarter_is_not_on_the_map(two_k
 
 
 def test_the_newest_public_report_decides_and_a_map_holds_for_a_quarter(two_kinds):
-    # A starts to lend. Its new report comes out after the close of June 28, 2013.
-    new = filer("A", ("2013-02-20", "rA", SPACE), ("2013-07-01", "rA2", MONEY))
+    # A starts to lend. Its new report is out one second after the close of June 28.
+    second = "2013-06-28T20:00:01+00:00"
+    new = filer("A", ("2013-02-20", "rA", SPACE), (second, "rA2", MONEY))
     found = similar.signals([new, *two_kinds[1:]], *market(NAMES), INDEX)
     for day, score in (
         ("2013-06-28", 0.03),
@@ -321,12 +359,26 @@ def test_the_newest_public_report_decides_and_a_map_holds_for_a_quarter(two_kind
         ("2013-09-30", 0.065),
     ):
         assert scores(found, day)["A"] == score
+    on_time = filer(
+        "A",
+        ("2013-02-20", "rA", SPACE),
+        ("2013-06-28T20:00:00+00:00", "rA2", MONEY),
+    )
+    found = similar.signals([on_time, *two_kinds[1:]], *market(NAMES), INDEX)
+    assert scores(found, "2013-06-28")["A"] == 0.065
     # A newer report without a description takes the company off the map.
     empty = np.array([], dtype=int)
     gone = filer("A", ("2013-02-20", "rA", SPACE), ("2013-05-01", "rA2", empty))
     found = similar.signals([gone, *two_kinds[1:]], *market(NAMES), INDEX)
     assert "A" in scores(found, "2013-05-31")
     assert "A" not in scores(found, "2013-06-28")
+
+
+def test_companies_that_report_together_do_not_move_each_other(two_kinds):
+    two_kinds[1]["reports"][0]["accession"] = "rA"
+    found = scores(similar.signals(two_kinds, *market(NAMES), INDEX), "2013-03-28")
+    # A and B have only C and D left. C and D still have three.
+    assert set(found) == {"C", "D", "E", "F", "G", "H"}
 
 
 def test_links_to_other_industries_are_counted_apart(two_kinds):
@@ -435,8 +487,8 @@ def worlds(tmp_path_factory):
 @pytest.fixture(autouse=True)
 def few_links(monkeypatch, request):
     if "worlds" in request.fixturenames:
-        # Every pair of the same kind.
-        monkeypatch.setattr(similar, "LINKED", KINDS * EACH * (EACH - 1) / 2 / 7140)
+        # All others of the same kind.
+        monkeypatch.setattr(similar, "LINKED", (EACH - 1) / (len(STOCKS) - 1))
 
 
 def test_a_market_where_similar_stocks_follow_is_told_from_the_others(worlds):
@@ -445,14 +497,23 @@ def test_a_market_where_similar_stocks_follow_is_told_from_the_others(worlds):
     assert slow["knows"]["main_bp"] > 60
     assert slow["companies"] == len(STOCKS) and slow["median_linked"] == EACH - 1
     known, knows = slow["known_years"], slow["knows"]
-    # The first reports are public at the map of December 2012.
-    assert (known["first_month"], known["last_month"]) == ("2013-01-31", "2015-12-31")
+    # The first reports are public at the map of December 2012. The known years end
+    # so early that no return of theirs reaches into 2016.
+    assert (known["first_month"], known["last_month"]) == ("2013-01-31", "2015-09-30")
+    assert INDEX[list(DAYS).index(date(2015, 9, 30)) + 63].year == 2015
     assert (knows["first_month"], knows["last_month"]) == ("2016-01-29", "2018-03-29")
-    assert known["events"] == 36 * len(STOCKS) and knows["events"] == 27 * len(STOCKS)
+    assert known["events"] == 33 * len(STOCKS) and knows["events"] == 27 * len(STOCKS)
     assert slow["pays"]["events"] == knows["events"]
     halves = [slow[k]["events"] for k in ("before_halfway", "from_halfway")]
     assert halves == [14 * len(STOCKS), 13 * len(STOCKS)]
     assert slow["tries"] == bench.ATTEMPTS
+    assert slow["last_map"] == {
+        "companies": len(STOCKS),
+        "links_within_an_industry": 0.444,
+        "most_often_linked": EACH - 1,
+        "words": [121, 121, 121],
+        "day": "2018-06-29",
+    }
     # Large stocks cost 0.10% a side, and only the second question pays them.
     free, paid = (
         slow["others"][f"{x}_sessions"]["main_bp"]
@@ -469,10 +530,27 @@ def test_the_later_years_stay_closed_if_the_known_ones_show_nothing(worlds):
     assert report["verdict"] in ("fail", "inconclusive")
     assert not report.keys() & {"knows", "pays", "before_halfway", "others"}
     rows = pd.read_csv(worlds["quick"] / "signals.csv.gz")
-    assert rows["month_end"].max() == "2015-12-31"
+    assert rows["month_end"].max() == "2015-09-30"
     similar.measure(worlds["slow"])
     slow = pd.read_csv(worlds["slow"] / "signals.csv.gz")
     assert slow["month_end"].max() == "2018-03-29"
+    assert not slow["month_end"].between("2015-10-01", "2015-12-31").any()
+
+
+def test_closed_years_are_not_even_counted(worlds, tmp_path):
+    root = copied(worlds["quick"], tmp_path)
+    # Ten companies report for the first time after the known years.
+    for number in range(1, 11):
+        keep_reports(root, number, slice(4, None))
+    report = similar.measure(root)
+    assert not report["opened"] and report["companies"] == len(STOCKS) - 10
+
+
+def keep_reports(root, number, part):
+    path = root / "reports" / f"{number}.json"
+    row = json.loads(path.read_text())
+    row["reports"] = row["reports"][part]
+    path.write_text(json.dumps(row))
 
 
 def test_an_effect_that_ended_knows_nothing_today(worlds):
@@ -522,7 +600,8 @@ def test_every_question_is_asked_as_registered(worlds, tmp_path, monkeypatch):
 
     def judge(signals, data, index, plan, *, draws):
         days = index[signals["at"].to_numpy()]
-        asked.append((plan, f"{days.min():%Y-%m}", f"{days.max():%Y-%m}", data))
+        score = round(float(signals["score"].abs().sum()), 6)
+        asked.append((plan, f"{days.min():%Y-%m}", f"{days.max():%Y-%m}", data, score))
         return judged() | {"events": len(signals)}
 
     monkeypatch.setattr(bench, "judge", judge)
@@ -541,7 +620,7 @@ def test_every_question_is_asked_as_registered(worlds, tmp_path, monkeypatch):
     ]
     ours = [plan(21, False), *[plan(63, True)] * 3]
     assert [a[0] for a in asked] == [plan(21, False), *side, *ours, *side]
-    known, unseen = ("2013-01", "2015-12"), ("2016-01", "2018-03")
+    known, unseen = ("2013-01", "2015-09"), ("2016-01", "2018-03")
     halves = [("2016-01", "2017-02"), ("2017-03", "2018-03")]
     assert [a[1:3] for a in asked] == [
         *[known] * 7,
@@ -553,7 +632,44 @@ def test_every_question_is_asked_as_registered(worlds, tmp_path, monkeypatch):
     beyond = asked[0][3]["return_21"]
     plain = [i for i, a in enumerate(asked) if a[3]["return_21"] is not beyond]
     assert plain == [4, 5, 14, 15]
+    # Only the last question of each step uses other scores.
+    assert {asked[i][4] for i in range(6)} == {asked[0][4]} != {asked[6][4]}
+    assert {asked[i][4] for i in (7, 8, *range(11, 16))} == {asked[7][4]}
+    assert asked[16][4] != asked[7][4]
     assert report["verdict"] == "pass" and report["opened"]
+
+
+@pytest.mark.parametrize("half", [9, 10])
+def test_both_halves_have_to_pay(worlds, tmp_path, monkeypatch, half):
+    calls = []
+
+    def judge(*a, **k):
+        calls.append(1)
+        return judged(main_bp=-1.0 if len(calls) == half + 1 else 50.0)
+
+    monkeypatch.setattr(bench, "judge", judge)
+    report = similar.measure(copied(worlds["slow"], tmp_path))
+    assert report["verdict"] == "inconclusive" and report["knows_something"]
+
+
+def test_similar_stocks_come_from_the_same_industry_without_funds(
+    worlds, tmp_path, monkeypatch
+):
+    seen = []
+    real = similar.fair.compared
+
+    def compared(frames, index, funds, sectors):
+        seen.append((funds, sectors))
+        return real(frames, index, funds, sectors)
+
+    monkeypatch.setattr(similar.fair, "compared", compared)
+    root = copied(worlds["quick"], tmp_path)
+    change(root, 2, note="blank check", reports=[])
+    change(root, 1, note="fund")
+    similar.measure(root)
+    funds, sectors = seen[0]
+    assert funds == set(STOCKS[:2]) and sectors.keys() == set(STOCKS[2:])
+    assert len(set(sectors.values())) == 2
 
 
 @pytest.mark.parametrize(
@@ -605,8 +721,17 @@ def test_an_unfinished_reading_and_lost_prices_stop_the_study(worlds, tmp_path):
 
 def test_too_few_signals_stop_the_study(worlds, tmp_path, monkeypatch):
     monkeypatch.setattr(similar, "FEWEST_A_MONTH", 121)
-    with pytest.raises(ValueError, match="Only 4,320 signals in 36 months"):
+    with pytest.raises(ValueError, match="Only 3,960 signals in 33 months"):
         similar.measure(copied(worlds["slow"], tmp_path))
+
+
+def test_too_few_later_signals_stop_it_too(worlds, tmp_path, monkeypatch):
+    root = copied(worlds["slow"], tmp_path)
+    for number in range(1, 61):
+        keep_reports(root, number, slice(0, 4))
+    monkeypatch.setattr(similar, "FEWEST_A_MONTH", 90)
+    with pytest.raises(ValueError, match="signals in 27 months"):
+        similar.measure(root)
 
 
 def test_a_fund_is_neither_a_signal_nor_a_link(worlds, tmp_path):
@@ -624,6 +749,12 @@ def test_a_result_belongs_to_its_inputs(worlds, tmp_path):
     similar.measure(worlds["slow"])
     shutil.copytree(worlds["slow"], root)
     change(root, 1, note="fund")
+    with pytest.raises(ValueError, match="inputs changed"):
+        similar.measure(root)
+    shutil.copy(worlds["slow"] / "reports" / "1.json", root / "reports")
+    assert similar.measure(root)["opened"]
+    with (root / "prices" / "S005.csv").open("a") as out:
+        out.write("\n")
     with pytest.raises(ValueError, match="inputs changed"):
         similar.measure(root)
 
@@ -660,7 +791,7 @@ class Site:
             return Reply(page(text(ABOUT)))
         if url.endswith(".json"):
             cik = int(url[-15:-5])
-            if cik > 3:
+            if cik > 6:
                 return Reply({"filings": {}})
             years = range(2013, 2018)
             recent = {
@@ -674,7 +805,8 @@ class Site:
                 "primaryDocument": ["a.htm"] * 2 * len(years),
             }
             filings = {"recent": recent, "files": []}
-            return Reply({"sic": "3571", "filings": filings})
+            sic = "6770" if cik == 5 else "3571"
+            return Reply({"sic": sic, "filings": filings})
         words = text(ABOUT)
         # Company 2 only lists page numbers in 2015.
         body = "see page 3" if "22015k" in url else words
@@ -686,9 +818,12 @@ class Site:
 def reading(tmp_path, monkeypatch):
     root = tmp_path / "study"
     (root / "prices").mkdir(parents=True)
-    names = ["SPY", "A", "B", "F", "N"]
-    for name in names[:-1]:
-        moved(np.zeros(len(DAYS))).to_csv(root / "prices" / f"{name}.csv")
+    for name in ("SPY", "A", "B", "F", "P", "Q"):
+        frame = moved(np.zeros(len(DAYS)))
+        # Q trades enough only from 2017 on.
+        if name == "Q":
+            frame.loc[:"2016-12-31", "Volume"] = 1000.0
+        frame.to_csv(root / "prices" / f"{name}.csv")
     rows = [
         {"cik": cik, "ticker": t, "name": n}
         for cik, t, n in (
@@ -696,6 +831,8 @@ def reading(tmp_path, monkeypatch):
             (2, "B", "B"),
             (3, "F", "F ETF"),
             (4, "N", "N"),
+            (5, "P", "P"),
+            (6, "Q", "Q"),
         )
     ]
     text_ = "".join(json.dumps(row) + "\n" for row in rows)
@@ -713,7 +850,7 @@ def saved(root, cik):
 
 def test_the_words_of_every_annual_report_are_saved(reading):
     root, site = reading
-    assert similar.read(root, edgar=client) == {"companies": 3, "left": 0}
+    assert similar.read(root, edgar=client) == {"companies": 5, "left": 0}
     first = saved(root, 1)
     assert first["sic"] == "3571" and first["note"] is None
     assert [r["accession"] for r in first["reports"]] == [
@@ -727,7 +864,10 @@ def test_the_words_of_every_annual_report_are_saved(reading):
     assert second["2-2015k"] == ("", "no description")
     assert second["2-2016k"][1] is None
     assert (saved(root, 3)["note"], saved(root, 3)["reports"]) == ("fund", [])
+    assert (saved(root, 5)["note"], saved(root, 5)["reports"]) == ("blank check", [])
     assert not (root / "reports" / "4.json").exists()
+    # The first map of 2017 is drawn in March, with the report of that year.
+    assert [r["accession"] for r in saved(root, 6)["reports"]] == ["6-2017k"]
     # Nothing is asked twice.
     asked = len(site.asked)
     similar.read(root, edgar=client)
@@ -756,7 +896,7 @@ def test_reading_stops_and_goes_on(reading):
     root, _ = reading
     calls = iter([False, True])
     found = similar.read(root, edgar=client, workers=1, until=lambda: next(calls, True))
-    assert found["left"] == 2
+    assert found["left"] == 4
     assert similar.read(root, edgar=client)["left"] == 0
 
 

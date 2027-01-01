@@ -9,6 +9,7 @@ import hashlib
 import html
 import json
 import re
+import warnings
 from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Collection
 from datetime import date, datetime, timedelta
@@ -52,6 +53,7 @@ from .foreign import (
     past_month,
     verdict,
 )
+from .listings import BLANK_CHECK
 
 FORMS = ("10-K",)
 PRICES_FROM = date(2011, 1, 3)
@@ -75,13 +77,18 @@ FEWEST_COMPANIES, FEWEST_A_MONTH = 4000, 500
 MOST_UNREADABLE, MOST_WITHOUT_PART = 0.02, 0.15
 DRAWS = 5000
 UNLOADED = ("does not load", "not found")
+# These describe no business of their own.
+LEFT_OUT = ("fund", "blank check")
 
 # "Item 1" but not "Item 10" or "Item 1A", at the start of a line. Then the next item.
-_START = re.compile(r"(?m)^\W*items?\W*1(?!\d)(?!\W{0,3}[abc]\b)")
-_END = re.compile(r"(?m)^\W*items?\W*(?:1\W{0,3}[abc]|2|3)\b")
+_LEAD = r"(?m)^[^\w\n]*(?:part\W{1,9}i\W{1,9})?"
+_START = re.compile(_LEAD + r"items?\W{0,20}(?:1|i)(?!\w)(?![^\w\n]?[abc]\b)")
+_END = re.compile(
+    _LEAD + r"(?:items?\W{0,20}(?:1[^\w\n]?[abc]|2|3)\b|risk factors[^\w\n]*$)"
+)
 # A prospectus has no numbered items.
-_BUSINESS = re.compile(r"(?m)^\W*(?:our )?business\W*$")
-_MANAGEMENT = re.compile(r"(?m)^\W*(?:our )?management\W*$")
+_BUSINESS = re.compile(r"(?m)^[^\w\n]*(?:our )?business[^\w\n]*$")
+_MANAGEMENT = re.compile(r"(?m)^[^\w\n]*(?:our )?management[^\w\n]*$")
 
 
 # Reading.
@@ -93,14 +100,16 @@ def description(page: str, start=_START, end=_END) -> set[str]:
     text = _TAG.sub("", _BLOCK.sub("\n", text))
     text = html.unescape(text).replace("\xa0", " ").lower()
     ends = [found.start() for found in end.finditer(text)]
-    longest = ""
     for found in start.finditer(text):
         # The heading itself may name both items, as in "Items 1 and 2".
         at = bisect_left(ends, found.end())
-        if at < len(ends) and ends[at] - found.start() > len(longest):
-            longest = text[found.start() : ends[at]]
-    words = set(_WORD.findall(longest))
-    return words if len(words) >= LEAST_WORDS else set()
+        if at < len(ends):
+            words = set(_WORD.findall(text[found.start() : ends[at]]))
+            # The table of contents has the same headings with little between them.
+            # Later mentions of the item no longer matter.
+            if len(words) >= LEAST_WORDS:
+                return words
+    return set()
 
 
 def newcomer(page: str) -> set[str]:
@@ -215,8 +224,9 @@ def _company(
         if problem:
             return company | {"note": problem, "sic": None, "reports": []}, failed
         sic, reports = found
-        if reports is None:
-            return company | {"note": "fund", "sic": sic, "reports": []}, failed
+        if reports is None or str(sic) == BLANK_CHECK:
+            note = "fund" if reports is None else "blank check"
+            return company | {"note": note, "sic": sic, "reports": []}, failed
         for report in wanted(reports, closes, traded):
             key, url = report["accession"], report["url"]
             bad = len(failed)
@@ -279,18 +289,29 @@ def likeness(texts: list[np.ndarray]) -> np.ndarray:
     return np.nan_to_num(alike, posinf=0.0)
 
 
+def _beyond(alike: np.ndarray) -> np.ndarray:
+    """Likeness beyond what the other company usually reaches. Long descriptions share
+    some words with everyone and would otherwise be on every list."""
+    return alike - np.nan_to_num(np.nanmedian(alike, axis=0))
+
+
 def links(texts: list[np.ndarray], reports: list[str]) -> np.ndarray:
-    """Which pairs of companies are among the most similar 1%."""
+    """For each company, which ones are among the 1% that are most like it."""
     alike = likeness(texts)
     # Companies that file one report together describe themselves in the same words.
+    # This leaves out the company itself too.
     one = pd.factorize(np.array(reports))[0]
-    alike[one[:, None] == one[None, :]] = 0.0
-    pairs = alike[np.triu_indices(len(texts), 1)]
-    if not len(pairs):
+    alike[one[:, None] == one[None, :]] = np.nan
+    if len(texts) <= LEAST_LINKED:
         return np.zeros(alike.shape, dtype=bool)
-    most = ceil(LINKED * len(pairs))
-    least = np.partition(pairs, len(pairs) - most)[len(pairs) - most]
-    return (alike >= least) & (alike > 0)
+    with warnings.catch_warnings():
+        # Where all file one report together, there is nothing to compare.
+        warnings.simplefilter("ignore", RuntimeWarning)
+        beyond = _beyond(alike)
+    beyond[~(alike > 0)] = -np.inf
+    count = max(LEAST_LINKED, ceil(round(LINKED * (len(texts) - 1), 6)))
+    least = np.partition(beyond, -count, axis=1)[:, -count][:, None]
+    return (beyond >= least) & np.isfinite(beyond)
 
 
 def _on_the_map(
@@ -399,14 +420,31 @@ def _keep_map(
     root: Path, mapped: list[tuple[dict, dict]], numbers: dict[str, int], day: date
 ) -> None:
     """Save the last map, so that a new company can be put on it later."""
-    names = np.array(list(numbers))
+    names = list(numbers)
     rows = [
         {key: company[key] for key in ("ticker", "name", "sector")}
-        | {"words": " ".join(names[report["words"]])}
+        | {"words": " ".join(names[code] for code in report["words"])}
         for company, report in mapped
     ]
     text = json.dumps({"day": str(day), "companies": rows})
     _write(root / "map.json.gz", gzip.compress(text.encode(), mtime=0))
+
+
+def _shape(mapped: list[tuple[dict, dict]]) -> dict:
+    """What the map looks like, to see whether a few companies or long texts rule it."""
+    linked = links(
+        [report["words"] for _, report in mapped],
+        [report["accession"] for _, report in mapped],
+    )
+    sectors = np.array([company["sector"] for company, _ in mapped])
+    same = linked & (sectors[:, None] == sectors[None, :])
+    words = [len(report["words"]) for _, report in mapped]
+    return {
+        "companies": len(mapped),
+        "links_within_an_industry": round(float(same.sum() / max(1, linked.sum())), 3),
+        "most_often_linked": int(linked.sum(axis=0).max()),
+        "words": [int(x) for x in np.quantile(words, (0.05, 0.5, 0.95))],
+    }
 
 
 def nearest(path: Path, words: Collection[str], top: int) -> tuple[str, list[dict]]:
@@ -416,8 +454,10 @@ def nearest(path: Path, words: Collection[str], top: int) -> tuple[str, list[dic
     rows = saved["companies"]
     numbers: dict[str, int] = {}
     texts = [numbered(row["words"].split(), numbers) for row in rows]
-    alike = likeness([*texts, numbered(words, numbers)])[-1, :-1]
-    best = np.argsort(-alike, kind="stable")[:top]
+    table = likeness([*texts, numbered(words, numbers)])
+    np.fill_diagonal(table, np.nan)
+    alike = table[-1, :-1]
+    best = np.argsort(-_beyond(table)[-1, :-1], kind="stable")[:top]
     return saved["day"], [
         {key: rows[i][key] for key in ("ticker", "name", "sector")}
         | {"alike": round(float(alike[i]), 3)}
@@ -448,14 +488,16 @@ def measure(root: Path) -> dict:
     for name, at in column.items():
         if name in frames:
             earned[:, at] = past_month(frames[name], index)
-    chosen = [row for row in companies if row["note"] != "fund"]
+    chosen = [row for row in companies if row["note"] not in LEFT_OUT]
     found = signals(chosen, earned, group, column, index)
     last = quarter_ends(index)[-1]
     day = index[last].date()
-    _keep_map(root, _on_the_map(chosen, last, group, column, day), numbers, day)
+    mapped = _on_the_map(chosen, last, group, column, day)
+    _keep_map(root, mapped, numbers, day)
+    shape = _shape(mapped) | {"day": str(day)}
     del earned
 
-    funds = {row["ticker"] for row in companies if row["note"] == "fund"}
+    funds = {row["ticker"] for row in companies if row["note"] in LEFT_OUT}
     sectors = {row["ticker"]: row["sector"] for row in chosen}
     data, similar = fair.compared(frames, index, funds, sectors)
     # Both questions are asked about the same months, those that are over for both.
@@ -463,6 +505,11 @@ def measure(root: Path) -> dict:
     place = pd.Index(data["names"]).get_indexer(over["ticker"])
     in_group = crowd.groups(data["dollars"])[over["at"], place] >= 0
     over = over[(place >= 0) & in_group].reset_index(drop=True)
+    # No return of the known years may reach into the unseen ones. The months between
+    # them belong to neither.
+    opens = int(index.searchsorted(pd.Timestamp(UNSEEN_FROM)))
+    over = over[(over["at"] + LONGER < opens) | (over["at"] >= opens)]
+    over = over.reset_index(drop=True)
     days = index[over["at"].to_numpy()]
     unseen = days >= pd.Timestamp(UNSEEN_FROM)
     for part in (~unseen, unseen):
@@ -496,29 +543,30 @@ def measure(root: Path) -> dict:
         }
 
     known = judge(~unseen, HOLD, charged=False)
+    opened = known["verdict"] == "pass"
+    shown = over if opened else over[~unseen]
     report = {
         "prices_through": str(index[-1].date()),
         "inputs": inputs,
-        "companies": int(over["ticker"].nunique()),
+        "companies": int(shown["ticker"].nunique()),
         "without_prices": lost,
         "reports": sum(len(row["reports"]) for row in chosen),
         "without_description": sum(
             r["why"] == "no description" for row in chosen for r in row["reports"]
         ),
-        "median_linked": float(over["linked"].median()),
-        "last_map": str(day),
+        "median_linked": float(shown["linked"].median()),
+        "last_map": shape,
         "tries": bench.ATTEMPTS,
         "lucky_chance": round(bench.lucky_chance(bench.ATTEMPTS), 4),
         "known_years": known | _span(days[~unseen]),
         "known_others": others(~unseen),
-        "opened": known["verdict"] == "pass",
+        "opened": opened,
         "knows_something": False,
     }
-    if not report["opened"]:
+    if not opened:
         # Nothing about the later years is computed, saved or shown.
         failed = known["verdict"] == "fail"
         report["verdict"] = "fail" if failed else "inconclusive"
-        over = over[~unseen]
     else:
         knows = judge(unseen, HOLD, charged=False)
         pays = judge(unseen, LONGER, charged=True)
@@ -533,7 +581,7 @@ def measure(root: Path) -> dict:
             "from_halfway": since,
             "others": others(unseen),
         }
-    _write(root / "signals.csv.gz", _with_returns(over, similar, index))
+    _write(root / "signals.csv.gz", _with_returns(shown, similar, index))
     # The result is written last. Its presence means that the study is measured.
     _write(result, (json.dumps(report, indent=2, allow_nan=False) + "\n").encode())
     return report

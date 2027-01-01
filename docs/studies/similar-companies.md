@@ -22,7 +22,7 @@ The same map can answer other questions later. One is who should worry when a ne
 | [Bekkerman and others](https://ideas.repec.org/a/oup/rasset/v13y2023i1p99-145..html) | The texts of patents: 1.29% a month. The simpler patent classes no longer worked as well |
 | Against it: [Ali and Hirshleifer](https://www.nber.org/system/files/working_papers/w25201/revisions/w25201.rev0.pdf) | Once you know which companies share the same analysts, patents and most other links add nothing. They did not test this map |
 
-**Why words and not patents.** The idea began with patents. The tables of new patents now need an [account at the patent office](https://github.com/puntolabs/innovation-in-production), the [free table with stock names](https://zenodo.org/records/13619821) ends in 2021, and most companies have no patents. Every listed company describes its business.
+**Why words and not patents.** The idea began with patents. The tables of new patents now need an [account at the patent office](https://github.com/puntolabs/innovation-in-production), the [free table with stock names](https://zenodo.org/records/13619821) ends in 2021, and most companies have no patents. Every US company with an annual report describes its business.
 
 **What the checker says.** The [idea checker](../ideas.md#the-checker) has only five unseen years here, because the closest study ends in 2021. With the 0.90% of larger stocks it answers `log`: about three more years are needed to see half of it. With 1.67% it answers `team`. The owner asked for the test. So this plan uses the known years as a [first gate](#plan), and the unseen years are opened only behind it.
 
@@ -30,11 +30,12 @@ The same map can answer other questions later. One is who should worry when a ne
 
 | Choice | Fixed value |
 | --- | --- |
-| Companies | Every company on the SEC's list with a stock exchange, one ticker each, without funds. Its stock has to have traded at least $2 million on a usual day at some time |
+| Companies | Every company on the SEC's list with a stock exchange, one ticker each, without funds and without blank check companies (industry code 6770), which have no business yet. Its stock has to have traded at least $2 million on a usual day at some time |
 | Reports | Annual reports on form 10-K, published from January 1, 2012. Corrected versions are ignored, and for each period the first filing counts. A report counts from the minute it is public until a newer one replaces it, at most 460 days. It is read only if its stock traded at least $2 million on a usual day at the end of a quarter in that time |
-| Description | The part "Business" (Item 1) of the main document: from its heading to the heading of the next item. If several parts fit, the longest counts, because the table of contents has the same headings. Parts that a reader cannot see are removed first. Below 200 different words there is no description |
+| Description | The part "Business" (Item 1) of the main document: from its heading to the heading of the next item or of the risk factors. The first part with at least 200 different words counts, because the table of contents has the same headings with little between them. Parts that a reader cannot see are removed first. Without such a part there is no description |
 | Words | Runs of at least three letters, in lower case. Each different word counts once. Words that only one company uses, or more than a quarter of them, are left out, separately for every map |
-| Similar | The number of common words, divided by the square root of the product of both numbers of words (the cosine). Words that were left out count nowhere. The most similar 1% of all pairs are linked. Two companies that file the same report are never a pair |
+| Similar | The number of common words, divided by the square root of the product of both numbers of words (the cosine). Words that were left out count nowhere. From this, the other company's usual likeness is subtracted: the median of its likeness to all others. Otherwise long descriptions, which share some words with everyone, would be on every list |
+| Linked | For each company, the 1% of the others that are most similar to it, and at least three. With 2,500 companies that is 25. Two companies that file the same report are never linked, and neither are two without a common word |
 | Map | Drawn on the last session of March, June, September and December, from the reports that count at that close. It is used until the next one |
 | Signal | At the close of the last session of each month: the plain average of what a company's linked companies earned in the last 21 sessions. Only linked companies that trade at least $2 million on a usual day count, and there have to be three |
 | Return | From the next open to the close 21 or 63 sessions later |
@@ -46,14 +47,16 @@ The same map can answer other questions later. One is who should worry when a ne
 
 The years are used in two steps.
 
-1. **Known years, January 2013 to December 2021.** The published studies saw them. The question is only whether our map shows here what others measured: the gap over 21 sessions, before costs. If the whole 95% range is not above zero, or shuffled signals do as well in more than 2.5% of the draws, the test ends and the later years stay closed.
+1. **Known years, January 2013 to September 2021.** The published studies saw them. They end in September, so that no return of theirs reaches into 2022. The question is only whether our map shows here what others measured: the gap over 21 sessions, before costs. If the whole 95% range is not above zero, or shuffled signals do as well in more than 2.5% of the draws, the test ends and the later years stay closed.
 2. **Unseen years, from January 2022.** They get the [two questions](../decisions/0022-team.md) of every ranking.
    - **Does it know something?** The gap over 21 sessions, before costs.
    - **Does it pay alone?** The gap over 63 sessions, after the costs of both sides.
 
 **It passes** if the answer to both questions in step 2 is yes, by the same limits as in step 1, and the second gap is above zero both before and from July 1, 2024. **It fails** if the whole range of the first question is below 0.25%, in step 1 or in step 2. Anything else is inconclusive. An inconclusive result says whether the sign knows something.
 
-Reported as well, without a vote and only for the steps that were opened: the first question over 5 and 63 sessions, the second over 21, both without the comparison with similar stocks, and only with linked companies **from another industry**.
+Reported as well, without a vote: how long the descriptions are, how often the most popular company is linked, and how many links stay within an industry. And only for the steps that were opened: the first question over 5 and 63 sessions, the second over 21, both without the comparison with similar stocks, and only with linked companies **from another industry**.
+
+**Changed later on December 31, 2026, after an independent review and before any report or price was collected.** The first rule linked the most similar 1% of all pairs, as the closest study did. On 85 real companies, without any price, long descriptions looked similar to everyone: the average likeness of a company followed its number of words almost exactly (0.94). A few industries with many companies could also have taken most of the links. So now every company gets its own list, and the usual likeness is subtracted. The first long part counts instead of the longest, because a later sentence can begin with the same item. Blank check companies are left out. The known years end three months earlier. The questions, the horizons and the rule for pass and fail did not change.
 
 ## What each result means
 
@@ -81,7 +84,7 @@ What new rivals do to the prices of similar companies is a question of its own. 
 
 ## What it can detect
 
-From 150 invented markets per line, with a fast stand-in for the common test: 2,200 companies in groups of ten similar ones, 108 known and 57 unseen months, a spread per stock of 9%, 12% and 15% a month, and costs that take about 0.55% from the gap. A hidden taste means that the market also likes or dislikes the whole best fifth by a random amount of that size each month. Nobody knows how large it is, so three sizes are shown: none, 1% and 2% a month. In the [last study](foreign-sales.md#result) the gap swung by about 2% a month in all.
+From 150 invented markets per line, with a fast stand-in for the common test: 2,200 companies in groups of ten similar ones, 108 known and 57 unseen months (the plan now has 105 known ones), a spread per stock of 9%, 12% and 15% a month, and costs that take about 0.55% from the gap. A hidden taste means that the market also likes or dislikes the whole best fifth by a random amount of that size each month. Nobody knows how large it is, so three sizes are shown: none, 1% and 2% a month. In the [last study](foreign-sales.md#result) the gap swung by about 2% a month in all.
 
 | True gap before costs, in one month and in three | Step 2 is opened | It knows something | It passes | It fails |
 | --- | --- | --- | --- | --- |
@@ -98,12 +101,14 @@ So the test sees the published gap clearly. Half of it, the 0.45%, it may well m
 
 - **Companies that left the market are missing.** Free price sources drop them. A company whose rivals went bankrupt looks here as if it had fewer rivals.
 - Companies choose their own words, and lawyers copy them. Two banks look more alike than two makers of robots.
-- The most similar 1% are spread unevenly. Banks and drug makers have many links, and a company that does something unique has none and gets no signal.
+- Every company gets a list, also one that does something unique. Its links then mean little.
+- Foreign companies with other yearly forms (20-F, 40-F) have no 10-K and are missing. So are large companies whose 10-K only points to other pages: 10 of 122 real reports, among them those of Citigroup, General Electric, Intel and McDonald's.
+- A company that was a blank check company before it bought a real business has old reports that say little. Its first years are on the map.
 - The map says who is alike, and not who sells to whom.
 - Finding the part "Business" in old and unusual reports can go wrong. The number without a description is reported.
 - A company's industry is today's.
 - Costs are assumed by trading group.
-- The simulation gives every company the same number of similar ones.
+- The simulation gives every company nine similar ones, and all of them really are similar.
 
 ## Run it
 
