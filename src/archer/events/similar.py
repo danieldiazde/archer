@@ -8,6 +8,7 @@ import gzip
 import hashlib
 import html
 import json
+import lzma
 import re
 import warnings
 from bisect import bisect_left, bisect_right
@@ -260,6 +261,21 @@ def _described(edgar: Edgar, url: str) -> set[str]:
     if len(set(_WORD.findall(_TAG.sub(" ", page.lower())))) < NO_REPORT:
         raise _Unreadable(url)
     return description(page)
+
+
+def keep_reports(root: Path) -> Path:
+    """Put the words of all reports into one small file, so that a later test of the
+    same map reads no report again. It holds one line for each company's file."""
+    path = root / "reports.jsonl.xz"
+    part = path.with_name(f"{path.name}.part")
+    # Reports of one company repeat most words, which packs them to a tenth.
+    with lzma.open(part, "wb", preset=6) as out:
+        for company in _companies(root):
+            file = _file(root, company)
+            if file.is_file():
+                out.write(file.read_bytes().strip() + b"\n")
+    part.replace(path)
+    return path
 
 
 # The map.

@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import lzma
 import shutil
 import sys
 from datetime import UTC, date, datetime, timedelta
@@ -934,6 +935,17 @@ def test_the_words_of_every_annual_report_are_saved(reading):
     asked = len(site.asked)
     similar.read(root, edgar=client)
     assert len(site.asked) == asked
+
+
+def test_the_words_are_kept_for_a_later_test(reading):
+    root, _ = reading
+    similar.read(root, edgar=client)
+    path = similar.keep_reports(root)
+    lines = lzma.decompress(path.read_bytes()).decode().splitlines()
+    assert [json.loads(line) for line in lines] == [
+        saved(root, cik) for cik in (1, 2, 3, 5, 6)
+    ]
+    assert [p.name for p in root.glob("reports.jsonl*")] == ["reports.jsonl.xz"]
 
 
 def test_a_report_that_never_loads_is_given_up_after_three_runs(reading):

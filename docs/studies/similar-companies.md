@@ -121,7 +121,7 @@ uv run --frozen python -m archer.events runs/similar similar-read
 uv run --frozen python -m archer.events runs/similar similar-measure
 ```
 
-Reading downloads about 25,000 annual reports and takes a few hours. It can be stopped and repeated. The [private runner](../decisions/0019-waiting-jobs.md) does it once after the merge.
+Reading downloads about 25,000 annual reports and takes a few hours. It can be stopped and repeated. The [private runner](../decisions/0019-waiting-jobs.md) does it once after the merge. It keeps the words of every description, so that a later test of the same map reads no report again.
 
 ## Result
 

@@ -91,7 +91,7 @@ by_hand = [
 ]
 "archer.events.prices" = ["check"]
 "archer.events.similar" = [
-    "collect", "measure", "nearest", "newcomer", "read", "save_prices",
+    "collect", "keep_reports", "measure", "nearest", "newcomer", "read", "save_prices",
 ]
 "archer.events.unseen" = [
     "DROPPED", "STARTS", "both", "collect", "measure", "save_prices", "save_texts",
